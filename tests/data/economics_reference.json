@@ -1,0 +1,1479 @@
+{
+  "description": "Deterministic economic reference captured before the Polars migration at 0f8a5dd; unequal replication sizes, paired strategies, and shared price uncertainty.",
+  "patients": [
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "a",
+      "cost": 100.0,
+      "qaly": 1.1,
+      "life_years": 1.1,
+      "cost_undiscounted": 100.0,
+      "qaly_undiscounted": 1.1,
+      "life_years_undiscounted": 1.1
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "b",
+      "cost": 107.3,
+      "qaly": 1.131,
+      "life_years": 1.131,
+      "cost_undiscounted": 107.3,
+      "qaly_undiscounted": 1.131,
+      "life_years_undiscounted": 1.131
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "c",
+      "cost": 114.6,
+      "qaly": 1.162,
+      "life_years": 1.162,
+      "cost_undiscounted": 114.6,
+      "qaly_undiscounted": 1.162,
+      "life_years_undiscounted": 1.162
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "a",
+      "cost": 121.0,
+      "qaly": 1.21,
+      "life_years": 1.21,
+      "cost_undiscounted": 121.0,
+      "qaly_undiscounted": 1.21,
+      "life_years_undiscounted": 1.21
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "b",
+      "cost": 128.3,
+      "qaly": 1.241,
+      "life_years": 1.241,
+      "cost_undiscounted": 128.3,
+      "qaly_undiscounted": 1.241,
+      "life_years_undiscounted": 1.241
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "c",
+      "cost": 135.6,
+      "qaly": 1.272,
+      "life_years": 1.272,
+      "cost_undiscounted": 135.6,
+      "qaly_undiscounted": 1.272,
+      "life_years_undiscounted": 1.272
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "a",
+      "cost": 121.3,
+      "qaly": 1.26,
+      "life_years": 1.26,
+      "cost_undiscounted": 121.3,
+      "qaly_undiscounted": 1.26,
+      "life_years_undiscounted": 1.26
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "b",
+      "cost": 128.6,
+      "qaly": 1.291,
+      "life_years": 1.291,
+      "cost_undiscounted": 128.6,
+      "qaly_undiscounted": 1.291,
+      "life_years_undiscounted": 1.291
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "c",
+      "cost": 135.9,
+      "qaly": 1.322,
+      "life_years": 1.322,
+      "cost_undiscounted": 135.9,
+      "qaly_undiscounted": 1.322,
+      "life_years_undiscounted": 1.322
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "a",
+      "cost": 121.6,
+      "qaly": 1.31,
+      "life_years": 1.31,
+      "cost_undiscounted": 121.6,
+      "qaly_undiscounted": 1.31,
+      "life_years_undiscounted": 1.31
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "b",
+      "cost": 128.9,
+      "qaly": 1.341,
+      "life_years": 1.341,
+      "cost_undiscounted": 128.9,
+      "qaly_undiscounted": 1.341,
+      "life_years_undiscounted": 1.341
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "c",
+      "cost": 136.2,
+      "qaly": 1.372,
+      "life_years": 1.372,
+      "cost_undiscounted": 136.2,
+      "qaly_undiscounted": 1.372,
+      "life_years_undiscounted": 1.372
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "a",
+      "cost": 142.0,
+      "qaly": 1.32,
+      "life_years": 1.32,
+      "cost_undiscounted": 142.0,
+      "qaly_undiscounted": 1.32,
+      "life_years_undiscounted": 1.32
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "b",
+      "cost": 149.3,
+      "qaly": 1.351,
+      "life_years": 1.351,
+      "cost_undiscounted": 149.3,
+      "qaly_undiscounted": 1.351,
+      "life_years_undiscounted": 1.351
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "c",
+      "cost": 156.6,
+      "qaly": 1.382,
+      "life_years": 1.382,
+      "cost_undiscounted": 156.6,
+      "qaly_undiscounted": 1.382,
+      "life_years_undiscounted": 1.382
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "a",
+      "cost": 142.3,
+      "qaly": 1.37,
+      "life_years": 1.37,
+      "cost_undiscounted": 142.3,
+      "qaly_undiscounted": 1.37,
+      "life_years_undiscounted": 1.37
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "b",
+      "cost": 149.60000000000002,
+      "qaly": 1.401,
+      "life_years": 1.401,
+      "cost_undiscounted": 149.60000000000002,
+      "qaly_undiscounted": 1.401,
+      "life_years_undiscounted": 1.401
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "c",
+      "cost": 156.9,
+      "qaly": 1.432,
+      "life_years": 1.432,
+      "cost_undiscounted": 156.9,
+      "qaly_undiscounted": 1.432,
+      "life_years_undiscounted": 1.432
+    }
+  ],
+  "events": [
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "a",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "a",
+      "resource": "screening",
+      "cost": 20.0
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "b",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "b",
+      "resource": "screening",
+      "cost": 20.0
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "c",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 0,
+      "woman_id": "0-0",
+      "strategy": "c",
+      "resource": "screening",
+      "cost": 20.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "a",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "a",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "b",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "b",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "c",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-0",
+      "strategy": "c",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "a",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "a",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "b",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "b",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "c",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-1",
+      "strategy": "c",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "a",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "a",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "b",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "b",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "c",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 1,
+      "woman_id": "1-2",
+      "strategy": "c",
+      "resource": "screening",
+      "cost": 21.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "a",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "a",
+      "resource": "screening",
+      "cost": 22.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "b",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "b",
+      "resource": "screening",
+      "cost": 22.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "c",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-0",
+      "strategy": "c",
+      "resource": "screening",
+      "cost": 22.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "a",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "a",
+      "resource": "screening",
+      "cost": 22.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "b",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "b",
+      "resource": "screening",
+      "cost": 22.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "c",
+      "resource": "prediction",
+      "cost": 10.0
+    },
+    {
+      "replication": 2,
+      "woman_id": "2-1",
+      "strategy": "c",
+      "resource": "screening",
+      "cost": 22.0
+    }
+  ],
+  "expected": {
+    "summary": [
+      {
+        "strategy": "a",
+        "replications": 3,
+        "computational_sample_size": 6,
+        "average_cohort_size": 2.0,
+        "cost": 121.15000000000002,
+        "average_cohort_total_cost": 249.4,
+        "computational_total_cost": 748.2,
+        "life_years": 1.235,
+        "average_cohort_total_life_years": 2.523333333333334,
+        "computational_total_life_years": 7.570000000000001,
+        "qaly": 1.235,
+        "average_cohort_total_qaly": 2.523333333333334,
+        "computational_total_qaly": 7.570000000000001,
+        "cost_undiscounted": 121.15000000000002,
+        "average_cohort_total_cost_undiscounted": 249.4,
+        "computational_total_cost_undiscounted": 748.2,
+        "life_years_undiscounted": 1.235,
+        "average_cohort_total_life_years_undiscounted": 2.523333333333334,
+        "computational_total_life_years_undiscounted": 7.570000000000001,
+        "qaly_undiscounted": 1.235,
+        "average_cohort_total_qaly_undiscounted": 2.523333333333334,
+        "computational_total_qaly_undiscounted": 7.570000000000001
+      },
+      {
+        "strategy": "b",
+        "replications": 3,
+        "computational_sample_size": 6,
+        "average_cohort_size": 2.0,
+        "cost": 128.45000000000002,
+        "average_cohort_total_cost": 264.0,
+        "computational_total_cost": 792.0000000000001,
+        "life_years": 1.266,
+        "average_cohort_total_life_years": 2.585333333333333,
+        "computational_total_life_years": 7.756,
+        "qaly": 1.266,
+        "average_cohort_total_qaly": 2.585333333333333,
+        "computational_total_qaly": 7.756,
+        "cost_undiscounted": 128.45000000000002,
+        "average_cohort_total_cost_undiscounted": 264.0,
+        "computational_total_cost_undiscounted": 792.0000000000001,
+        "life_years_undiscounted": 1.266,
+        "average_cohort_total_life_years_undiscounted": 2.585333333333333,
+        "computational_total_life_years_undiscounted": 7.756,
+        "qaly_undiscounted": 1.266,
+        "average_cohort_total_qaly_undiscounted": 2.585333333333333,
+        "computational_total_qaly_undiscounted": 7.756
+      },
+      {
+        "strategy": "c",
+        "replications": 3,
+        "computational_sample_size": 6,
+        "average_cohort_size": 2.0,
+        "cost": 135.75,
+        "average_cohort_total_cost": 278.6,
+        "computational_total_cost": 835.8,
+        "life_years": 1.297,
+        "average_cohort_total_life_years": 2.647333333333334,
+        "computational_total_life_years": 7.942,
+        "qaly": 1.297,
+        "average_cohort_total_qaly": 2.647333333333334,
+        "computational_total_qaly": 7.942,
+        "cost_undiscounted": 135.75,
+        "average_cohort_total_cost_undiscounted": 278.6,
+        "computational_total_cost_undiscounted": 835.8,
+        "life_years_undiscounted": 1.297,
+        "average_cohort_total_life_years_undiscounted": 2.647333333333334,
+        "computational_total_life_years_undiscounted": 7.942,
+        "qaly_undiscounted": 1.297,
+        "average_cohort_total_qaly_undiscounted": 2.647333333333334,
+        "computational_total_qaly_undiscounted": 7.942
+      }
+    ],
+    "replication_outcomes": [
+      {
+        "replication": 0,
+        "strategy": "a",
+        "cost": 100.0,
+        "life_years": 1.1,
+        "qaly": 1.1,
+        "cost_undiscounted": 100.0,
+        "life_years_undiscounted": 1.1,
+        "qaly_undiscounted": 1.1,
+        "cohort_size": 1,
+        "cohort_total_cost": 100.0,
+        "cohort_total_life_years": 1.1,
+        "cohort_total_qaly": 1.1,
+        "cohort_total_cost_undiscounted": 100.0,
+        "cohort_total_life_years_undiscounted": 1.1,
+        "cohort_total_qaly_undiscounted": 1.1,
+        "reference": "a",
+        "incremental_cost": 0.0,
+        "incremental_life_years": 0.0,
+        "incremental_qaly": 0.0,
+        "incremental_cost_undiscounted": 0.0,
+        "incremental_life_years_undiscounted": 0.0,
+        "incremental_qaly_undiscounted": 0.0
+      },
+      {
+        "replication": 0,
+        "strategy": "b",
+        "cost": 107.3,
+        "life_years": 1.131,
+        "qaly": 1.131,
+        "cost_undiscounted": 107.3,
+        "life_years_undiscounted": 1.131,
+        "qaly_undiscounted": 1.131,
+        "cohort_size": 1,
+        "cohort_total_cost": 107.3,
+        "cohort_total_life_years": 1.131,
+        "cohort_total_qaly": 1.131,
+        "cohort_total_cost_undiscounted": 107.3,
+        "cohort_total_life_years_undiscounted": 1.131,
+        "cohort_total_qaly_undiscounted": 1.131,
+        "reference": "a",
+        "incremental_cost": 7.299999999999997,
+        "incremental_life_years": 0.031,
+        "incremental_qaly": 0.031,
+        "incremental_cost_undiscounted": 7.299999999999997,
+        "incremental_life_years_undiscounted": 0.031,
+        "incremental_qaly_undiscounted": 0.031
+      },
+      {
+        "replication": 0,
+        "strategy": "c",
+        "cost": 114.6,
+        "life_years": 1.162,
+        "qaly": 1.162,
+        "cost_undiscounted": 114.6,
+        "life_years_undiscounted": 1.162,
+        "qaly_undiscounted": 1.162,
+        "cohort_size": 1,
+        "cohort_total_cost": 114.6,
+        "cohort_total_life_years": 1.162,
+        "cohort_total_qaly": 1.162,
+        "cohort_total_cost_undiscounted": 114.6,
+        "cohort_total_life_years_undiscounted": 1.162,
+        "cohort_total_qaly_undiscounted": 1.162,
+        "reference": "a",
+        "incremental_cost": 14.599999999999994,
+        "incremental_life_years": 0.062,
+        "incremental_qaly": 0.062,
+        "incremental_cost_undiscounted": 14.599999999999994,
+        "incremental_life_years_undiscounted": 0.062,
+        "incremental_qaly_undiscounted": 0.062
+      },
+      {
+        "replication": 1,
+        "strategy": "a",
+        "cost": 121.3,
+        "life_years": 1.26,
+        "qaly": 1.26,
+        "cost_undiscounted": 121.3,
+        "life_years_undiscounted": 1.26,
+        "qaly_undiscounted": 1.26,
+        "cohort_size": 3,
+        "cohort_total_cost": 363.9,
+        "cohort_total_life_years": 3.780000000000001,
+        "cohort_total_qaly": 3.780000000000001,
+        "cohort_total_cost_undiscounted": 363.9,
+        "cohort_total_life_years_undiscounted": 3.780000000000001,
+        "cohort_total_qaly_undiscounted": 3.780000000000001,
+        "reference": "a",
+        "incremental_cost": 0.0,
+        "incremental_life_years": 0.0,
+        "incremental_qaly": 0.0,
+        "incremental_cost_undiscounted": 0.0,
+        "incremental_life_years_undiscounted": 0.0,
+        "incremental_qaly_undiscounted": 0.0
+      },
+      {
+        "replication": 1,
+        "strategy": "b",
+        "cost": 128.6,
+        "life_years": 1.291,
+        "qaly": 1.291,
+        "cost_undiscounted": 128.6,
+        "life_years_undiscounted": 1.291,
+        "qaly_undiscounted": 1.291,
+        "cohort_size": 3,
+        "cohort_total_cost": 385.79999999999995,
+        "cohort_total_life_years": 3.873,
+        "cohort_total_qaly": 3.873,
+        "cohort_total_cost_undiscounted": 385.79999999999995,
+        "cohort_total_life_years_undiscounted": 3.873,
+        "cohort_total_qaly_undiscounted": 3.873,
+        "reference": "a",
+        "incremental_cost": 7.299999999999997,
+        "incremental_life_years": 0.031,
+        "incremental_qaly": 0.031,
+        "incremental_cost_undiscounted": 7.299999999999997,
+        "incremental_life_years_undiscounted": 0.031,
+        "incremental_qaly_undiscounted": 0.031
+      },
+      {
+        "replication": 1,
+        "strategy": "c",
+        "cost": 135.9,
+        "life_years": 1.322,
+        "qaly": 1.322,
+        "cost_undiscounted": 135.9,
+        "life_years_undiscounted": 1.322,
+        "qaly_undiscounted": 1.322,
+        "cohort_size": 3,
+        "cohort_total_cost": 407.70000000000005,
+        "cohort_total_life_years": 3.966000000000001,
+        "cohort_total_qaly": 3.966000000000001,
+        "cohort_total_cost_undiscounted": 407.70000000000005,
+        "cohort_total_life_years_undiscounted": 3.966000000000001,
+        "cohort_total_qaly_undiscounted": 3.966000000000001,
+        "reference": "a",
+        "incremental_cost": 14.600000000000009,
+        "incremental_life_years": 0.062,
+        "incremental_qaly": 0.062,
+        "incremental_cost_undiscounted": 14.600000000000009,
+        "incremental_life_years_undiscounted": 0.062,
+        "incremental_qaly_undiscounted": 0.062
+      },
+      {
+        "replication": 2,
+        "strategy": "a",
+        "cost": 142.15,
+        "life_years": 1.345,
+        "qaly": 1.345,
+        "cost_undiscounted": 142.15,
+        "life_years_undiscounted": 1.345,
+        "qaly_undiscounted": 1.345,
+        "cohort_size": 2,
+        "cohort_total_cost": 284.3,
+        "cohort_total_life_years": 2.69,
+        "cohort_total_qaly": 2.69,
+        "cohort_total_cost_undiscounted": 284.3,
+        "cohort_total_life_years_undiscounted": 2.69,
+        "cohort_total_qaly_undiscounted": 2.69,
+        "reference": "a",
+        "incremental_cost": 0.0,
+        "incremental_life_years": 0.0,
+        "incremental_qaly": 0.0,
+        "incremental_cost_undiscounted": 0.0,
+        "incremental_life_years_undiscounted": 0.0,
+        "incremental_qaly_undiscounted": 0.0
+      },
+      {
+        "replication": 2,
+        "strategy": "b",
+        "cost": 149.45000000000002,
+        "life_years": 1.376,
+        "qaly": 1.376,
+        "cost_undiscounted": 149.45000000000002,
+        "life_years_undiscounted": 1.376,
+        "qaly_undiscounted": 1.376,
+        "cohort_size": 2,
+        "cohort_total_cost": 298.90000000000003,
+        "cohort_total_life_years": 2.752,
+        "cohort_total_qaly": 2.752,
+        "cohort_total_cost_undiscounted": 298.90000000000003,
+        "cohort_total_life_years_undiscounted": 2.752,
+        "cohort_total_qaly_undiscounted": 2.752,
+        "reference": "a",
+        "incremental_cost": 7.300000000000011,
+        "incremental_life_years": 0.031,
+        "incremental_qaly": 0.031,
+        "incremental_cost_undiscounted": 7.300000000000011,
+        "incremental_life_years_undiscounted": 0.031,
+        "incremental_qaly_undiscounted": 0.031
+      },
+      {
+        "replication": 2,
+        "strategy": "c",
+        "cost": 156.75,
+        "life_years": 1.407,
+        "qaly": 1.407,
+        "cost_undiscounted": 156.75,
+        "life_years_undiscounted": 1.407,
+        "qaly_undiscounted": 1.407,
+        "cohort_size": 2,
+        "cohort_total_cost": 313.5,
+        "cohort_total_life_years": 2.814,
+        "cohort_total_qaly": 2.814,
+        "cohort_total_cost_undiscounted": 313.5,
+        "cohort_total_life_years_undiscounted": 2.814,
+        "cohort_total_qaly_undiscounted": 2.814,
+        "reference": "a",
+        "incremental_cost": 14.599999999999994,
+        "incremental_life_years": 0.062,
+        "incremental_qaly": 0.062,
+        "incremental_cost_undiscounted": 14.599999999999994,
+        "incremental_life_years_undiscounted": 0.062,
+        "incremental_qaly_undiscounted": 0.062
+      }
+    ],
+    "incremental_outcomes": [
+      {
+        "strategy": "a",
+        "reference": "a",
+        "replications": 3,
+        "confidence_level": 0.95,
+        "incremental_cost": 0.0,
+        "cost_se": 0.0,
+        "cost_ci_lower": 0.0,
+        "cost_ci_upper": 0.0,
+        "cost_precision_status": "paired_replication_t_interval",
+        "incremental_life_years": 0.0,
+        "life_years_se": 0.0,
+        "life_years_ci_lower": 0.0,
+        "life_years_ci_upper": 0.0,
+        "life_years_precision_status": "paired_replication_t_interval",
+        "incremental_qaly": 0.0,
+        "qaly_se": 0.0,
+        "qaly_ci_lower": 0.0,
+        "qaly_ci_upper": 0.0,
+        "qaly_precision_status": "paired_replication_t_interval",
+        "incremental_cost_undiscounted": 0.0,
+        "cost_undiscounted_se": 0.0,
+        "cost_undiscounted_ci_lower": 0.0,
+        "cost_undiscounted_ci_upper": 0.0,
+        "cost_undiscounted_precision_status": "paired_replication_t_interval",
+        "incremental_life_years_undiscounted": 0.0,
+        "life_years_undiscounted_se": 0.0,
+        "life_years_undiscounted_ci_lower": 0.0,
+        "life_years_undiscounted_ci_upper": 0.0,
+        "life_years_undiscounted_precision_status": "paired_replication_t_interval",
+        "incremental_qaly_undiscounted": 0.0,
+        "qaly_undiscounted_se": 0.0,
+        "qaly_undiscounted_ci_lower": 0.0,
+        "qaly_undiscounted_ci_upper": 0.0,
+        "qaly_undiscounted_precision_status": "paired_replication_t_interval",
+        "icer": null,
+        "icer_status": "reference",
+        "icer_null_reason": "Reference strategy has zero incremental outcomes."
+      },
+      {
+        "strategy": "b",
+        "reference": "a",
+        "replications": 3,
+        "confidence_level": 0.95,
+        "incremental_cost": 7.300000000000002,
+        "cost_se": 5e-15,
+        "cost_ci_lower": 7.299999999999981,
+        "cost_ci_upper": 7.300000000000022,
+        "cost_precision_status": "paired_replication_t_interval",
+        "incremental_life_years": 0.031,
+        "life_years_se": 7.40193856795408e-17,
+        "life_years_ci_lower": 0.031,
+        "life_years_ci_upper": 0.031,
+        "life_years_precision_status": "paired_replication_t_interval",
+        "incremental_qaly": 0.031,
+        "qaly_se": 7.40193856795408e-17,
+        "qaly_ci_lower": 0.031,
+        "qaly_ci_upper": 0.031,
+        "qaly_precision_status": "paired_replication_t_interval",
+        "incremental_cost_undiscounted": 7.300000000000002,
+        "cost_undiscounted_se": 5e-15,
+        "cost_undiscounted_ci_lower": 7.299999999999981,
+        "cost_undiscounted_ci_upper": 7.300000000000022,
+        "cost_undiscounted_precision_status": "paired_replication_t_interval",
+        "incremental_life_years_undiscounted": 0.031,
+        "life_years_undiscounted_se": 7.40193856795408e-17,
+        "life_years_undiscounted_ci_lower": 0.031,
+        "life_years_undiscounted_ci_upper": 0.031,
+        "life_years_undiscounted_precision_status": "paired_replication_t_interval",
+        "incremental_qaly_undiscounted": 0.031,
+        "qaly_undiscounted_se": 7.40193856795408e-17,
+        "qaly_undiscounted_ci_lower": 0.031,
+        "qaly_undiscounted_ci_upper": 0.031,
+        "qaly_undiscounted_precision_status": "paired_replication_t_interval",
+        "icer": 235.48387096774317,
+        "icer_status": "more_effective_more_costly",
+        "icer_null_reason": null
+      },
+      {
+        "strategy": "c",
+        "reference": "a",
+        "replications": 3,
+        "confidence_level": 0.95,
+        "incremental_cost": 14.6,
+        "cost_se": 5e-15,
+        "cost_ci_lower": 14.599999999999978,
+        "cost_ci_upper": 14.600000000000021,
+        "cost_precision_status": "paired_replication_t_interval",
+        "incremental_life_years": 0.062,
+        "life_years_se": 7.40329361392753e-17,
+        "life_years_ci_lower": 0.062,
+        "life_years_ci_upper": 0.062,
+        "life_years_precision_status": "paired_replication_t_interval",
+        "incremental_qaly": 0.062,
+        "qaly_se": 7.40329361392753e-17,
+        "qaly_ci_lower": 0.062,
+        "qaly_ci_upper": 0.062,
+        "qaly_precision_status": "paired_replication_t_interval",
+        "incremental_cost_undiscounted": 14.6,
+        "cost_undiscounted_se": 5e-15,
+        "cost_undiscounted_ci_lower": 14.599999999999978,
+        "cost_undiscounted_ci_upper": 14.600000000000021,
+        "cost_undiscounted_precision_status": "paired_replication_t_interval",
+        "incremental_life_years_undiscounted": 0.062,
+        "life_years_undiscounted_se": 7.40329361392753e-17,
+        "life_years_undiscounted_ci_lower": 0.062,
+        "life_years_undiscounted_ci_upper": 0.062,
+        "life_years_undiscounted_precision_status": "paired_replication_t_interval",
+        "incremental_qaly_undiscounted": 0.062,
+        "qaly_undiscounted_se": 7.40329361392753e-17,
+        "qaly_undiscounted_ci_lower": 0.062,
+        "qaly_undiscounted_ci_upper": 0.062,
+        "qaly_undiscounted_precision_status": "paired_replication_t_interval",
+        "icer": 235.483870967742,
+        "icer_status": "more_effective_more_costly",
+        "icer_null_reason": null
+      }
+    ],
+    "nmb": [
+      {
+        "strategy": "a",
+        "reference": "a",
+        "wtp": 0.0,
+        "nmb": -121.15000000000002,
+        "incremental_nmb": 0.0,
+        "incremental_nmb_se": 0.0,
+        "incremental_nmb_ci_lower": 0.0,
+        "incremental_nmb_ci_upper": 0.0,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "a",
+        "reference": "a",
+        "wtp": 100.0,
+        "nmb": 2.350000000000023,
+        "incremental_nmb": 0.0,
+        "incremental_nmb_se": 0.0,
+        "incremental_nmb_ci_lower": 0.0,
+        "incremental_nmb_ci_upper": 0.0,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "a",
+        "reference": "a",
+        "wtp": 1000.0,
+        "nmb": 1113.8500000000001,
+        "incremental_nmb": 0.0,
+        "incremental_nmb_se": 0.0,
+        "incremental_nmb_ci_lower": 0.0,
+        "incremental_nmb_ci_upper": 0.0,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "b",
+        "reference": "a",
+        "wtp": 0.0,
+        "nmb": -128.45000000000002,
+        "incremental_nmb": -7.300000000000002,
+        "incremental_nmb_se": 5e-15,
+        "incremental_nmb_ci_lower": -7.300000000000022,
+        "incremental_nmb_ci_upper": -7.299999999999981,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "b",
+        "reference": "a",
+        "wtp": 100.0,
+        "nmb": -1.849999999999999,
+        "incremental_nmb": -4.200000000000018,
+        "incremental_nmb_se": 1.2e-14,
+        "incremental_nmb_ci_lower": -4.20000000000007,
+        "incremental_nmb_ci_upper": -4.199999999999966,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "b",
+        "reference": "a",
+        "wtp": 1000.0,
+        "nmb": 1137.5500000000002,
+        "incremental_nmb": 23.699999999999836,
+        "incremental_nmb_se": 7.8e-14,
+        "incremental_nmb_ci_lower": 23.6999999999995,
+        "incremental_nmb_ci_upper": 23.700000000000173,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "c",
+        "reference": "a",
+        "wtp": 0.0,
+        "nmb": -135.75,
+        "incremental_nmb": -14.6,
+        "incremental_nmb_se": 5e-15,
+        "incremental_nmb_ci_lower": -14.600000000000021,
+        "incremental_nmb_ci_upper": -14.599999999999978,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "c",
+        "reference": "a",
+        "wtp": 100.0,
+        "nmb": -6.049999999999993,
+        "incremental_nmb": -8.4,
+        "incremental_nmb_se": 7e-15,
+        "incremental_nmb_ci_lower": -8.400000000000029,
+        "incremental_nmb_ci_upper": -8.399999999999972,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      },
+      {
+        "strategy": "c",
+        "reference": "a",
+        "wtp": 1000.0,
+        "nmb": 1161.2500000000002,
+        "incremental_nmb": 47.39999999999998,
+        "incremental_nmb_se": 7.4e-14,
+        "incremental_nmb_ci_lower": 47.39999999999966,
+        "incremental_nmb_ci_upper": 47.4000000000003,
+        "incremental_nmb_precision_status": "paired_replication_t_interval"
+      }
+    ],
+    "frontier": [
+      {
+        "strategy": "a",
+        "cost": 121.15000000000002,
+        "qaly": 1.235,
+        "frontier_status": "efficient",
+        "comparator": null,
+        "incremental_cost": null,
+        "incremental_qaly": null,
+        "icer": null,
+        "icer_status": "frontier_origin",
+        "icer_null_reason": "The least-cost efficient strategy has no preceding frontier comparator."
+      },
+      {
+        "strategy": "b",
+        "cost": 128.45000000000002,
+        "qaly": 1.266,
+        "frontier_status": "extendedly_dominated",
+        "comparator": null,
+        "incremental_cost": null,
+        "incremental_qaly": null,
+        "icer": null,
+        "icer_status": "extendedly_dominated",
+        "icer_null_reason": "A combination of other strategies provides QALYs at a lower or equal incremental cost per QALY."
+      },
+      {
+        "strategy": "c",
+        "cost": 135.75,
+        "qaly": 1.297,
+        "frontier_status": "efficient",
+        "comparator": "a",
+        "incremental_cost": 14.59999999999998,
+        "incremental_qaly": 0.062,
+        "icer": 235.4838709677414,
+        "icer_status": "frontier_increment",
+        "icer_null_reason": null
+      }
+    ],
+    "psa_draws": [
+      {
+        "draw": 0,
+        "screening_multiplier": 0.762712274171574,
+        "prediction_multiplier": 0.359168987065024
+      },
+      {
+        "draw": 1,
+        "screening_multiplier": 0.90348223843646,
+        "prediction_multiplier": 0.512025516239501
+      },
+      {
+        "draw": 2,
+        "screening_multiplier": 0.837531590014532,
+        "prediction_multiplier": 0.359692014167827
+      },
+      {
+        "draw": 3,
+        "screening_multiplier": 1.395660033120745,
+        "prediction_multiplier": 1.262266165693716
+      },
+      {
+        "draw": 4,
+        "screening_multiplier": 1.246377642264229,
+        "prediction_multiplier": 3.566969012325078
+      },
+      {
+        "draw": 5,
+        "screening_multiplier": 1.033916410769662,
+        "prediction_multiplier": 0.873046070585306
+      },
+      {
+        "draw": 6,
+        "screening_multiplier": 1.052993717232841,
+        "prediction_multiplier": 0.50398506572791
+      },
+      {
+        "draw": 7,
+        "screening_multiplier": 0.567925418226248,
+        "prediction_multiplier": 0.361791792432746
+      },
+      {
+        "draw": 8,
+        "screening_multiplier": 1.333731936073804,
+        "prediction_multiplier": 1.042311587451071
+      },
+      {
+        "draw": 9,
+        "screening_multiplier": 0.81339686129057,
+        "prediction_multiplier": 1.519222520324596
+      },
+      {
+        "draw": 10,
+        "screening_multiplier": 1.042537027850843,
+        "prediction_multiplier": 2.10814661634751
+      },
+      {
+        "draw": 11,
+        "screening_multiplier": 0.528181239917208,
+        "prediction_multiplier": 1.633733903154577
+      }
+    ],
+    "psa_strategy_outcomes": [
+      {
+        "draw": 0,
+        "strategy": "a",
+        "cost": 109.75864762825329,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 0,
+        "strategy": "b",
+        "cost": 117.05864762825331,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000026,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 0,
+        "strategy": "c",
+        "cost": 124.3586476282533,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000009,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 1,
+        "strategy": "a",
+        "cost": 114.24338216956066,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 1,
+        "strategy": "b",
+        "cost": 121.54338216956069,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000026,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 1,
+        "strategy": "c",
+        "cost": 128.84338216956067,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000009,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 2,
+        "strategy": "a",
+        "cost": 111.33508353198343,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 2,
+        "strategy": "b",
+        "cost": 118.63508353198345,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000026,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 2,
+        "strategy": "c",
+        "cost": 125.93508353198344,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000009,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 3,
+        "strategy": "a",
+        "cost": 132.0815223524728,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 3,
+        "strategy": "b",
+        "cost": 139.38152235247284,
+        "qaly": 1.266,
+        "incremental_cost": 7.30000000000004,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 3,
+        "strategy": "c",
+        "cost": 146.68152235247283,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000023,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 4,
+        "strategy": "a",
+        "cost": 151.99362061079958,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 4,
+        "strategy": "b",
+        "cost": 159.2936206107996,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000011,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 4,
+        "strategy": "c",
+        "cost": 166.59362061079958,
+        "qaly": 1.297,
+        "incremental_cost": 14.599999999999994,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 5,
+        "strategy": "a",
+        "cost": 120.59270533201595,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 5,
+        "strategy": "b",
+        "cost": 127.89270533201599,
+        "qaly": 1.266,
+        "incremental_cost": 7.30000000000004,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 5,
+        "strategy": "c",
+        "cost": 135.19270533201598,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000023,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 6,
+        "strategy": "a",
+        "cost": 117.30271871916875,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 6,
+        "strategy": "b",
+        "cost": 124.60271871916878,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000026,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 6,
+        "strategy": "c",
+        "cost": 131.90271871916877,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000023,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 7,
+        "strategy": "a",
+        "cost": 105.69435170707865,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 7,
+        "strategy": "b",
+        "cost": 112.99435170707869,
+        "qaly": 1.266,
+        "incremental_cost": 7.30000000000004,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 7,
+        "strategy": "c",
+        "cost": 120.29435170707868,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000023,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 8,
+        "strategy": "a",
+        "cost": 128.58148653206058,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 8,
+        "strategy": "b",
+        "cost": 135.8814865320606,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000011,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 8,
+        "strategy": "c",
+        "cost": 143.18148653206057,
+        "qaly": 1.297,
+        "incremental_cost": 14.599999999999994,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 9,
+        "strategy": "a",
+        "cost": 122.42355929034792,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 9,
+        "strategy": "b",
+        "cost": 129.72355929034796,
+        "qaly": 1.266,
+        "incremental_cost": 7.30000000000004,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 9,
+        "strategy": "c",
+        "cost": 137.02355929034795,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000023,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 10,
+        "strategy": "a",
+        "cost": 133.1247437483428,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 10,
+        "strategy": "b",
+        "cost": 140.42474374834282,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000011,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 10,
+        "strategy": "c",
+        "cost": 147.7247437483428,
+        "qaly": 1.297,
+        "incremental_cost": 14.599999999999994,
+        "incremental_qaly": 0.062
+      },
+      {
+        "draw": 11,
+        "strategy": "a",
+        "cost": 117.57914506980713,
+        "qaly": 1.235,
+        "incremental_cost": 0.0,
+        "incremental_qaly": 0.0
+      },
+      {
+        "draw": 11,
+        "strategy": "b",
+        "cost": 124.87914506980715,
+        "qaly": 1.266,
+        "incremental_cost": 7.300000000000026,
+        "incremental_qaly": 0.031
+      },
+      {
+        "draw": 11,
+        "strategy": "c",
+        "cost": 132.17914506980713,
+        "qaly": 1.297,
+        "incremental_cost": 14.600000000000009,
+        "incremental_qaly": 0.062
+      }
+    ],
+    "ceac": [
+      {
+        "wtp": 0.0,
+        "strategy": "a",
+        "probability_best": 1.0,
+        "expected_nmb": -122.05924722432428,
+        "highest_expected_nmb": true,
+        "highest_probability_best": true,
+        "draws": 12
+      },
+      {
+        "wtp": 0.0,
+        "strategy": "b",
+        "probability_best": 0.0,
+        "expected_nmb": -129.35924722432432,
+        "highest_expected_nmb": false,
+        "highest_probability_best": false,
+        "draws": 12
+      },
+      {
+        "wtp": 0.0,
+        "strategy": "c",
+        "probability_best": 0.0,
+        "expected_nmb": -136.65924722432433,
+        "highest_expected_nmb": false,
+        "highest_probability_best": false,
+        "draws": 12
+      },
+      {
+        "wtp": 100.0,
+        "strategy": "a",
+        "probability_best": 1.0,
+        "expected_nmb": 1.440752775675718,
+        "highest_expected_nmb": true,
+        "highest_probability_best": true,
+        "draws": 12
+      },
+      {
+        "wtp": 100.0,
+        "strategy": "b",
+        "probability_best": 0.0,
+        "expected_nmb": -2.759247224324329,
+        "highest_expected_nmb": false,
+        "highest_probability_best": false,
+        "draws": 12
+      },
+      {
+        "wtp": 100.0,
+        "strategy": "c",
+        "probability_best": 0.0,
+        "expected_nmb": -6.95924722432429,
+        "highest_expected_nmb": false,
+        "highest_probability_best": false,
+        "draws": 12
+      },
+      {
+        "wtp": 1000.0,
+        "strategy": "a",
+        "probability_best": 0.0,
+        "expected_nmb": 1112.9407527756757,
+        "highest_expected_nmb": false,
+        "highest_probability_best": false,
+        "draws": 12
+      },
+      {
+        "wtp": 1000.0,
+        "strategy": "b",
+        "probability_best": 0.0,
+        "expected_nmb": 1136.6407527756755,
+        "highest_expected_nmb": false,
+        "highest_probability_best": false,
+        "draws": 12
+      },
+      {
+        "wtp": 1000.0,
+        "strategy": "c",
+        "probability_best": 1.0,
+        "expected_nmb": 1160.3407527756756,
+        "highest_expected_nmb": true,
+        "highest_probability_best": true,
+        "draws": 12
+      }
+    ],
+    "psa_summary": [
+      {
+        "strategy": "a",
+        "reference": "a",
+        "draws": 12,
+        "mean_cost": 122.05924722432428,
+        "mean_incremental_cost": 0.0,
+        "incremental_cost_p025": 0.0,
+        "incremental_cost_p975": 0.0,
+        "prediction_price_cancels": true,
+        "incremental_prediction_cost_multiplier_coefficient": 0.0
+      },
+      {
+        "strategy": "b",
+        "reference": "a",
+        "draws": 12,
+        "mean_cost": 129.35924722432432,
+        "mean_incremental_cost": 7.300000000000026,
+        "incremental_cost_p025": 7.300000000000011,
+        "incremental_cost_p975": 7.30000000000004,
+        "prediction_price_cancels": true,
+        "incremental_prediction_cost_multiplier_coefficient": 0.0
+      },
+      {
+        "strategy": "c",
+        "reference": "a",
+        "draws": 12,
+        "mean_cost": 136.65924722432433,
+        "mean_incremental_cost": 14.600000000000009,
+        "incremental_cost_p025": 14.599999999999994,
+        "incremental_cost_p975": 14.600000000000023,
+        "prediction_price_cancels": true,
+        "incremental_prediction_cost_multiplier_coefficient": 0.0
+      }
+    ]
+  }
+}

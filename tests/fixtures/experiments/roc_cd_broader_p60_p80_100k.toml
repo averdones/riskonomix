@@ -1,0 +1,18 @@
+# Shared 100,000-woman research population; broader screening policy.
+id = "roc_cd_broader_p60_p80_100k"
+title = "Models C versus D — ROC scores, broader screening (60th/80th percentiles) — 100,000 evaluation women — 20 × 5,000"
+defaults = "../../../config/baseline.toml"
+method = "roc"
+model_cards = ["../../../config/models/model_c_roc_low_fpr/model.toml", "../../../config/models/model_d_roc_high_fpr/model.toml"]
+reference = "model_c_roc_low_fpr"
+comparators = []
+
+[overrides.screening]
+# Both models: below p60 every 3 years; p60 to below p80 every 2; p80+ annually.
+percentiles = [0.60, 0.80]
+
+[overrides.population]
+# Each replication has different women; models and policies share their histories.
+# Calibration and validation use 2,000 each: 104,000 retained women overall.
+cohort_n = 5000
+replications = 20

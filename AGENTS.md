@@ -1,0 +1,102 @@
+# Working on Riskonomix
+
+Riskonomix is an individual-level breast screening research microsimulation. Experiments apply selected synthetic prediction models to the same women. Software verification and scientific validation are separate: do not describe illustrative inputs or the sanity check as a validated reproduction of CISNET Model W.
+
+## Environment and checks
+
+Use Python 3.15.2 and `uv`. Keep the lockfile consistent with dependency changes.
+
+```sh
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked ty check
+uv run --locked pytest
+```
+
+The agreed end-to-end sanity check is:
+
+```sh
+uv run --locked riskonomix run --config config/verification/sanity_check.toml
+```
+
+Keep reusable implementation here. Research designs, private source records, source import checks and paper-specific reports belong to calling applications. Reusable illustrative cards live under `config/models/`; current-format test configurations live under `tests/fixtures/experiments/`. Do not add application-specific schemas, model names, source checks or orchestration to the engine.
+
+Run `riskonomix run --config EXPERIMENT.toml` without a named-study selector. The active baseline publishes the latest successful result at `results/v0.1.0/<experiment_id>/`, using hidden work directories, per-experiment writer locks and recoverable replacement. Failed runs retain numerical artifacts without replacing previous successful results. Preserve explicit output-root overrides and temporary test directories. Shared research population defaults remain 100,000 evaluation women (20 × 5,000), with 2,000 calibration and 2,000 validation women. The verification configuration explicitly retains 1,000 evaluation women (2 × 500), only its two C-index models and no optional analyses. The sanity check publishes under `.riskonomix/verification/sanity_check/`; caches live under `.riskonomix/cache/` and development previews under `.riskonomix/previews/`. Both `.riskonomix/` and `results/` are ignored. Preserve paired histories, fixed scores and shared price draws when comparing policies.
+
+Use the packaged `riskonomix run`, `riskonomix report BUNDLE`, and `riskonomix inspect BUNDLE` commands for operational tasks. Keep Python API examples in `docs/`, using `sanity_check` for tutorial execution. Do not add standalone launcher or inspection scripts. Inspection must be read-only and must not run simulation.
+
+Use focused tests while changing a mechanism, then the required full checks. Harrell concordance uses NumPy grouped cumulative counts; test against an independent pairwise oracle, including time/score ties and integer bootstrap multiplicities. Keep application analysis and rendering behind public callbacks and test failure preservation. Fixtures should test scientific or public-interface contracts, especially boundary timing, paired histories, economic reconciliation, artifact reuse, and failure preservation. Test result reload and report generation independently from simulation.
+
+## Versions and experiment records
+
+- Bump the package version only when the user explicitly requests it. Recommend a new version when scientific mechanisms, result-affecting fixes, public configuration/bundle formats or substantial capabilities change; adding an experiment using existing capabilities does not itself require a bump.
+- Use annotated Git tags (`v0.1.0`, `v0.2.0`, etc.); GitHub Releases are not required. A tag names one committed checkpoint. Never move an existing version tag to include later experiments or fixes.
+- When the user requests a version transition, preserve the previous committed checkpoint with its version tag before editing, update `pyproject.toml` and `uv.lock`, update the active baseline output root to `results/v<VERSION>`, and keep these instructions and `docs/developer.html` consistent. Complete the required checks and sanity check before committing and tagging the new version. Keep commits and tags local unless the user asks to push.
+- Commit paper experiment configurations before running them. A later configuration-only commit may still use the same package version; its exact commit and saved snapshots distinguish it. If code has changed since a version tag, do not describe the run as a clean execution of that tag. Source exports and installed wheels without checkout provenance must report it as unavailable, never borrow an unrelated working directory's Git identity.
+
+## Configuration and public API
+
+Riskonomix is a prototype. Support only the current code, configuration, and bundle formats. Update writers, readers, tests, and documentation together when a format changes; do not add backward compatibility or migrations unless explicitly requested.
+
+- Keep shared adjustable scientific, economic, fitting, execution, analysis and presentation defaults in annotated `config/baseline.toml`; model specifications belong in their reusable cards and checked experiment overrides in their experiment files. Study drivers and examples should contain no scientific parameter values.
+- Validate full resolved settings with Pydantic. Reject unknown inputs, conflicting paths, unsupported mechanisms, and off-grid schedules. Preserve recursively immutable runtime settings and records.
+- Keep `Study.from_toml`, `Study.prepare`, `Study.run`, `PreparedStudy.run`, and `StudyResults` result accessors import-safe. Reading results or rendering a saved report must not start simulation.
+- Support immutable keyed model collections with arbitrary configured IDs and references. Every risk model in an experiment uses its declared `auc`, `cindex`, `roc` or `empirical` method; missing specifications fail without fallback. Model cards own stable noise identities and source evidence. Explicit conditions may select different methods; declared draw groups couple ranking quantiles across paired representations. Read ROC files only for selected ROC experiments; unused specifications must not affect scientific cache identities. The sanity check retains its two Gaussian C-index models. AUC generation and conventional-screening capabilities remain supported.
+- Preserve the method-specific occult score assumptions: ordinary noise for C-index, ordinary Gaussian noise for scalar AUC (the midpoint for equal binormal), and Uniform(0,1) for ROC. AUC cards may explicitly interpolate matched native case/control quantiles for occult women before score rescaling. Occult women remain excluded from discrimination metrics and contribute to frozen screening percentiles. These are illustrative assumptions, not evidence about prevalent-cancer discrimination. Scalar cards separate source-reported evidence from scenario targets, validate metric/horizon conventions and record acknowledged endpoint/censoring transfers. Prediction preparation uses 2,000 calibration and 2,000 validation women; research uses 500 bootstrap resamples and the sanity check keeps 100.
+
+## Explaining prediction construction and validation
+
+Before explaining or changing score construction or validation, read the population roles and Gaussian reference in `docs/methods.html` and `#prediction-construction-validation` in `docs/developer.html`. Keep these distinctions explicit:
+
+- Gaussian AUC supports `construction = "analytic"` and `"fit"`. Analytic construction computes `b = sqrt(2) * noise_sd * Phi_inverse(target_auc)`; the user supplies AUC, not b. It needs no calibration sample to determine b and targets population discrimination. Numerical AUC fitting instead adjusts b against one fixed simulated calibration sample; it remains an optional finite-sample objective, not a requirement of AUC reconstruction. Both assume equal-variance Gaussian ranking scores. The non-case scale transformation does not require refitting b. Check the selected card: the schema default is `fit`.
+- Scalar AUC also supports unequal and proper binormal, both Lehmann orientations, equal-scale bilogistic and concave beta ROC families. Their shape settings and target determine a population curve without finite-sample fitting. Keep chosen family and occult assumptions in model identities and saved diagnostics. Supplied ROC cards use their given curve.
+- The current C-index construction numerically fits its onset-time signal multiplier; its mapping depends on histories and censoring and has no analogous simple universal inverse. ROC and empirical constructions do not fit b. Calibration women also determine percentile cutoffs when selected, but hard cutoffs are supplied settings. Independent simulated validation does not retune the construction; evaluation women provide the reported clinical and economic outcomes. Clinical cure and detection references are separate again.
+- Patient-held-out source checks belong to applications, separate from simulated calibration/validation/evaluation. Do not describe completed execution, point-estimate proximity or overlapping intervals as scientific validation or equivalence.
+
+## Scientific information boundaries
+
+- Preserve one shared potential history containing episode-specific tumor records and background mortality per woman. Start a fresh clinical state for each strategy. Predictions affect screening decisions, never cancer generation.
+- Use the `six_month` ordering and a 0.5-year cycle. Process administrative censoring and other-cause death before living actions. Follow the Model W screening-before-breast-cancer-death route: true-positive screening proceeds through treatment; other routes check breast cancer death before symptomatic diagnosis. Record within-boundary event order, including forced terminal diagnosis without a new death draw. Progress existing uncured disease across an interval; initialize new onset at its ending boundary without same-interval growth.
+- Screening supports percentile cutoffs (default 0.80/0.95) or hard final-score cutoffs (default 0.017/0.030) for every prediction method. Hard values use the selected score units without implying calibration. Equality receives the more intensive band; identical final scores stay together. ROC rescaling permits intentional atoms on true control-CDF plateaus, including finite boundary atoms, while rejecting infinite generated scores and accidental numerical collapse.
+- Keep attendance separate from test sensitivity/specificity. Keep baseline predictions fixed and calibration percentile cutoffs frozen throughout follow-up. Stop routine screening after diagnosis.
+- Assign subtype at diagnosis using shared episode-specific latent draws and diagnosis-specific probabilities; if undiagnosed distant progression happens earlier, freeze its hidden subtype from the clinical distribution. Cure stops untreated progression and cancels cancer death. Diagnosis never resets survival anchored to first distant progression.
+- Undetected LMP regression restores onset eligibility. A resolved pre-entry tumor does not exclude a later incident prediction endpoint. Diagnosis stops eligibility for subsequent episodes; post-diagnosis recurrence, second primaries, and overdiagnosis remain explicitly unavailable.
+- Keep random domains independent of repository names (`simulation-rng-v1`, `diagnostic-bootstrap-v1`). Use stable random keys for role, replication, woman, process, and event. Share appropriate clinical draws between strategies; separate model noise and PSA randomness. Execution order and worker count must not change scientific results.
+
+## Sources and assumptions
+
+Read `docs/methods.html`, especially its mathematical reference and sources/provenance appendix, before changing disease or economic mechanisms. Keep source location, units, provenance, and limitations in that guide and `src/riskonomix/data/assumptions.json`. Use the 2018 Model W article as principal source and identify the July 2013 historical profile separately. Document the adopted forward APC lag (biological onset precedes clinical incidence), treat the opposite source expression as a typographical error, and preserve the nodal equation with inferred month units. Distinguish incidence rates from annual death/detection probabilities. Preserve the supplied survival workbook, selected source versions, pooled subtype/stage approximation, and approximate treatment-effect derivation. Do not claim these reproduce an unavailable original calibration.
+
+Keep the two authoritative guides in `docs/`: `methods.html` for scientific explanation without displayed code or dependence on particular prediction-model names, and `developer.html` for commands, interfaces, report/bundle operations, maintenance, and dated verification evidence. Both must remain standalone HTML with inline styles, scripts, SVG, and native MathML; no build step, server, or external rendering dependencies. Keep every packaged processed input row and column in the scientific electronic appendix at stored precision, updating it when inputs change. Keep current verification evidence and limitations explicit; research applications own their historical study evidence. The README is the short entry point; do not introduce parallel Markdown guides or pointer files.
+
+Keep original raw data untouched. Run packaged `riskonomix inputs convert --source SOURCE` only when maintaining sources or transformations; studies load validated processed CSVs offline. Keep conversion dependencies in the optional inputs extra. Clinical cure calibration uses an independent unscreened, treatment-eligible reference; count terminal diagnoses separately and never treat them as fully curable. Preserve the historical all-cause annual-odds calculation, support counts, raw/applied probabilities, residuals and separate calculation-defined/boundary/target-matched indicators. Digital mammography has separate calibration and independent validation references, includes LMP renewal, and uses 12-month exam attribution. Reference-only DBT archives must not enter runtime inputs or cache identities. Defined converged mismatches remain visible; they are not successful target matches. Undefined fits must stop preparation. Never silently replace source inputs, cure failures, prices or utilities with invented verified values. Record source transfers and implementation approximations explicitly. A source-mapped equation does not establish that the full simulator is calibrated.
+
+## Ledgers, economics, and bundles
+
+- Keep clinical resources unpriced. Value boundary events at event time; discount ongoing costs and health at interval midpoints with no additional half-cycle correction. Apply temporary harms by overlap with alive intervals and respect utility bounds.
+- Evaluate CEACs on the configured dense `psa.ceac_points` grid, retaining every summary WTP threshold. More evaluated thresholds do not add PSA draws. Save the full numerical grid before rendering; compact summary tables and detail panels use those saved values only.
+- Reconcile cost categories with totals. Compute paired replication differences, ICER statuses, NMB, frontier, and CEAC independently of presentation. Do not report an undefined ratio or unavailable endpoint as zero.
+- Preserve distinctions between clinical-calibration reference tumors, retained prediction calibration/validation women, evaluation women, clinical branches, excluded preparation candidates, per-woman means, average cohort totals, and computational totals.
+- Save numerical results before presentation. Preserve completed artifacts and failure reasons if a later analysis or rendering stage fails.
+- Fingerprint each stage by its actual dependencies; reject stale prepared inputs. A compatible price change should reuse clinical pathways. Reusing calibration points requires the same histories, score construction, and noise identity.
+- Keep bundles portable, with schemas, hashes, processed input snapshots, configuration snapshots, provenance, assumptions, diagnostics, retained episode histories, ordered ledgers, and stage statuses. Offline reports use packaged autoescaped Jinja templates with `StrictUndefined`, inline CSS, and embedded figures. Regenerating a relocated bundle must not change numerical artifacts or consume scientific randomness.
+
+The `sanity_check` experiment has only `model_a_cindex_070` and `model_b_cindex_075`, A as reference, and no optional analyses. Research experiments default to price PSA and general sensitivity across disease, treatment, quality of life and nonreference-model accuracy for every prediction method; ROC diagnostics remain part of preparation. Combined stress scenarios require explicit selection. Sensitivity children inherit enabled PSA and disable recursion. Additional analyses or comparators must not silently expand the sanity check.
+
+## Commit-Message Handoff
+
+At the end of an implementation turn, include one suggested commit message in
+the final response. Do not suggest a commit message after answers,
+explanations, reviews, plans, or other turns that do not modify the repository.
+
+Normally use one short imperative line describing what changed, without
+requiring a Conventional Commits prefix. Add a body only in the rare case that
+important motivation or constraints are not clear from the subject and diff.
+The subject explains what changed, the optional body explains why, and the diff
+shows how.
+
+When a change is clearly a bug fix, start the subject with `Fix` and identify
+the broken behavior or outcome being corrected, rather than only describing the
+underlying file edit. For example: `Fix duplicate SOP instances overwriting
+catalog data`.

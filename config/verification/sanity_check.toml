@@ -1,0 +1,20 @@
+id = "sanity_check"
+title = "Software sanity check"
+defaults = "../baseline.toml"
+method = "cindex"
+model_cards = ["../models/model_a_cindex_070/model.toml", "../models/model_b_cindex_075/model.toml"]
+reference = "model_a_cindex_070"
+comparators = []
+
+[overrides]
+analyses = []
+[overrides.population]
+# Small software verification scope, independent of the research population.
+calibration_n = 2000
+validation_n = 2000
+cohort_n = 500
+replications = 2
+[overrides.prediction]
+bootstrap_samples = 100
+[overrides.execution]
+output_root = ".riskonomix/verification"

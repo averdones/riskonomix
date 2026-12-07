@@ -1,0 +1,184 @@
+{
+  "dataset": "cisnet_selected_v3",
+  "schema_version": 3,
+  "sources": {
+    "appendix_spreadsheet_online_supp.xls": {
+      "description": "User-supplied original supplement; ER and ERHER2 survival by age, stage, size, years 1\u201320",
+      "kind": "original",
+      "sha256": "e580616c9856ed18dd8c10927a3d6b961d363f396af9ab31af5a8735d89182e5",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6635303/"
+    },
+    "baseline_utilities_cisnet_2024_table_a4.csv": {
+      "description": "General-health utility, constant within age bands.",
+      "kind": "reviewed_table_transcription",
+      "location": "Appendix A Table 4, printed 81 / PDF 91",
+      "sha256": "d90d9e099ed0729a7c2abf6ecd723ce9ec39ec807a4f90351dfcf7816509671e",
+      "source": "cisnet-2024-report.pdf",
+      "use": "runtime"
+    },
+    "bcmort-other_cause.csv": {
+      "description": "Central y is annual other-cause death probability per 100,000; y0/y1 are uncertainty limits",
+      "kind": "original",
+      "sha256": "ebb9571da73bd842a9be810adb842ed5bb4ed8a73d97d1f68e921584a7c5cca0",
+      "url": "https://resources.cisnet.cancer.gov/projects/projects/bcr/pubs/bcmort/data/bcmort-other_cause.csv"
+    },
+    "cisnet-2024-report.pdf": {
+      "description": "Appendix A Table 3, printed p80 / PDF p90, overall-population subtype percentages",
+      "kind": "original",
+      "sha256": "827034180376bc357357a49d98fdd75c497a42523f5aa26dfa437810cece3dd3",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK603560/pdf/Bookshelf_NBK603560.pdf"
+    },
+    "cisnet-common-2018.pdf": {
+      "description": "Table 2 printed 15S / PDF 7 density prevalence and invasive relative risks; Table 3 mammography performance; Table 5 example treatment effects",
+      "kind": "original",
+      "sha256": "45638c946556cd15e2e89c2a63f40549acd19e26722e5aeae4ca75c799cbf571",
+      "url": "https://rgangnon.org/publication/mandelblatt-2018/mandelblatt-2018.pdf"
+    },
+    "data-di-comb.csv": {
+      "description": "APC combined DCIS/invasive no-screening annual incidence per 100,000 woman-years",
+      "kind": "original",
+      "sha256": "d675c8bafec3083d6c212291c233162e85b069a34731aee8943fbfb871f12410",
+      "url": "https://resources.cisnet.cancer.gov/projects/projects/bcr/pubs/apc/data/data-di-comb.csv"
+    },
+    "density_cisnet_2018_table_2.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Table 2, printed 15S / PDF 7; risk referent is average population density; 65-74 applied to 65+ as documented extrapolation.",
+      "sha256": "49dec7af98127629b8e4586ee8ad3bfa78e4e57d27baccdafcb61d0d03308bdd",
+      "source": "cisnet-common-2018.pdf",
+      "use": "runtime"
+    },
+    "density_mammography_trentham_dietz_2016_appendix_3.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Chapter 9 Appendix Table 3, printed 253-254 / PDF 255-256. BI-RADS A-D; annual 9-18, biennial 19-30, triennial 31-42 months. Sensitivity/specificity probabilities; biopsy percent. Prevalence and biopsy retained only for reference.",
+      "sha256": "6604b6491ad4c6750b3832c8fa0d48bde292eee5f70977cf4147df071c926893",
+      "source": "vandenbroek-2019-thesis.pdf",
+      "use": "runtime"
+    },
+    "mammography_performance_cisnet_2018_table_3.csv": {
+      "description": "All-density BCSC probabilities; source DCIS maps to the in-situ model stage.",
+      "kind": "reviewed_table_transcription",
+      "location": "Table 3, printed 16S / PDF 8",
+      "sha256": "28835eba7b23bfac0475c1973040a6705b13e46edbc5f8e557ee8a914d6593ba",
+      "source": "cisnet-common-2018.pdf",
+      "use": "runtime"
+    },
+    "modelw-2013-registry.pdf": {
+      "description": "Detection pp28\u201329; cure estimation pp32\u201334",
+      "kind": "original",
+      "sha256": "3e4eeb086748de264a31db9835c1e663ea8f745b015601c1107f8fc19bb8077f",
+      "url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf"
+    },
+    "modelw-2018.pdf": {
+      "description": "Principal model structure and best natural-history vector; Incorporating Risk Factors and Race Into the Model and Table 2 describe density effects on onset and mammography performance",
+      "kind": "original",
+      "sha256": "64cffe8abf2ca05e8f6c760d5b88db701ddc23bcbef617e540b3a8f68de31114",
+      "url": "https://rgangnon.org/publication/alagoz-2018/alagoz-2018.pdf"
+    },
+    "screening.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "p29 Table 2; (0.2,0.5] constant; age 50 abrupt transition",
+      "sha256": "7a6e5f5abbf4e809abceeb2713ba2d84d184e8198a489c510c7bf7570f956c93",
+      "source": "modelw-2013-registry.pdf"
+    },
+    "specificity.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "p16S/PDF8 Table 3 film-screen all-density; first includes gaps >4 years",
+      "sha256": "1a06cc30b9b788c2a742ae51be612e1380e227a32f83376a2e0212c14c0a37a0",
+      "source": "cisnet-common-2018.pdf"
+    },
+    "subtypes.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Appendix A Table 3, printed p80/PDF90, All columns",
+      "sha256": "e2f21aa9bba17ca5b1da6249b8ee0164f364df63dbff4b31c8786c8181561a43",
+      "source": "cisnet-2024-report.pdf"
+    },
+    "symptoms.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "p28 Table 1",
+      "sha256": "847e8d66081582ccd3757ab4bff8e6f37182b4e8a1cb5ca3999e2353f81b86e3",
+      "source": "modelw-2013-registry.pdf"
+    },
+    "treatment_example.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "p20S/PDF12 Table 5, ER+/HER2+ example",
+      "sha256": "0faf15cca3bb202942e70db89c4309d7df03db62fd7e5910517adbe3d191ce3a",
+      "source": "cisnet-common-2018.pdf"
+    },
+    "vandenbroek-2019-thesis.pdf": {
+      "description": "Chapter 9 reproduces Trentham-Dietz et al. 2016, doi:10.7326/M16-0476; Appendix Table 3 printed 253-254 / PDF 255-256. Original journal supplement unavailable from the host; complete author thesis preserves table and footnotes.",
+      "kind": "original",
+      "sha256": "16275d7c0b8b3bb0b7c49e7bd97aa46244263c8ba4e760840bdba180d6b513dd",
+      "url": "https://repub.eur.nl/pub/118968/proefschriftfinaljeroenvandenbroek.pdf",
+      "use": "runtime"
+    }
+  },
+  "tables": {
+    "apc.csv": {
+      "rows": 2340,
+      "sha256": "483ee25aee95f6b5c7883a705768b65166ea38281398b2cd98bbef1001b46a15"
+    },
+    "baseline_utilities.csv": {
+      "rows": 5,
+      "sha256": "d90d9e099ed0729a7c2abf6ecd723ce9ec39ec807a4f90351dfcf7816509671e"
+    },
+    "density_mammography.csv": {
+      "rows": 32,
+      "sha256": "d8db1b094db325d1e983d6a027dd6bed88bae8ba8cee81fb12c4fcca3e0855fe"
+    },
+    "density_prevalence.csv": {
+      "rows": 12,
+      "sha256": "6e548ae6ea4031db859f98ffd43a71dc150d6d6822c318a813ef458a3999c0fc"
+    },
+    "density_relative_risk.csv": {
+      "rows": 12,
+      "sha256": "a7c56355476587a2f03b7928e3f258a1551fb0917dec02ce2892d41e75adb3f5"
+    },
+    "density_transitions.csv": {
+      "rows": 32,
+      "sha256": "26e2f38ec4e8dbed296165829bfd6fb161db8fa66716bc3c9fef5c221d1a62c1"
+    },
+    "mammography_performance.csv": {
+      "rows": 32,
+      "sha256": "28835eba7b23bfac0475c1973040a6705b13e46edbc5f8e557ee8a914d6593ba"
+    },
+    "mortality.csv": {
+      "rows": 12120,
+      "sha256": "007b273bdcff6422df3a652b5b1f3f02d8c43ed5445d5a9ea69f321b68dc559b"
+    },
+    "screening.csv": {
+      "rows": 28,
+      "sha256": "7a6e5f5abbf4e809abceeb2713ba2d84d184e8198a489c510c7bf7570f956c93"
+    },
+    "specificity.csv": {
+      "rows": 16,
+      "sha256": "1a06cc30b9b788c2a742ae51be612e1380e227a32f83376a2e0212c14c0a37a0"
+    },
+    "subtypes.csv": {
+      "rows": 16,
+      "sha256": "d6a5844ef7c99c16cbe2a46e26f919fc266848594067c172a86bd4c572216567"
+    },
+    "survival_er.csv": {
+      "rows": 90,
+      "sha256": "0ff3ed05bcd24946eb690625e83a06fa217e86cf20d1cb7c3eb18836a3c5538a"
+    },
+    "survival_erher2.csv": {
+      "rows": 180,
+      "sha256": "ff334fb1d6e0d3db9395ed9b1fb70a5e10aeb38d91eab1c91c356085449c4055"
+    },
+    "symptoms.csv": {
+      "rows": 16,
+      "sha256": "847e8d66081582ccd3757ab4bff8e6f37182b4e8a1cb5ca3999e2353f81b86e3"
+    }
+  },
+  "transformations": [
+    "APC noscreen is a rate per 100000 woman-years; no extrapolation stored in raw data.",
+    "Mortality y is an annual probability per 100000, not a hazard rate.",
+    "Survival headers flattened from two rows; full stored precision preserved.",
+    "Subtype percentages normalized by their published row totals.",
+    "Historical film/symptom curves retained; 2018 all-density digital targets require independent fitting.",
+    "2024 general-health utilities are constant age bands; runtime overrides are recorded in configuration.",
+    "2018 Table 2 density prevalence normalized within age (40-49 published sum 0.99); relative risks unchanged, population-average referent.",
+    "Density transitions derived uniquely from normalized marginals: drop(k)=(sum(next[:k])-sum(previous[:k]))/previous[k]; remaining mass stays. This is Riskonomix reconstruction, not a published transition release.",
+    "2016 density mammography Appendix Table 3 provides 50+ sensitivity targets and specificity; its prevalence and biopsy columns are reference only. Source DCIS maps to Riskonomix in situ."
+  ]
+}

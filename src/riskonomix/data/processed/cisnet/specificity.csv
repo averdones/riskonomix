@@ -1,0 +1,17 @@
+age_lower,interval,specificity
+30,first,0.87
+30,annual,0.92
+30,biennial,0.91
+30,triennial,0.9
+40,first,0.85
+40,annual,0.91
+40,biennial,0.9
+40,triennial,0.89
+50,first,0.87
+50,annual,0.92
+50,biennial,0.92
+50,triennial,0.91
+65,first,0.89
+65,annual,0.94
+65,biennial,0.93
+65,triennial,0.92

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Riskonomix</title>
+  <style>
+    :root { color-scheme: light; --page: #eff3f5; --card: #fff; --ink: #183449; --muted: #526575; --line: #d8e2e8; --accent: #116a88; --soft: #edf6fa; --red: #943d43; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 32px; }
+    header { padding-bottom: 18px; }
+    .brand { margin: 0 0 8px; color: var(--accent); font-size: 14px; font-weight: 750; letter-spacing: .06em; }
+    h1 { margin: 0; font-size: clamp(30px, 3.5vw, 38px); line-height: 1.2; letter-spacing: -.025em; font-weight: 650; }
+    .question { margin: 10px 0 0; color: var(--muted); }
+    nav { display: flex; flex-wrap: wrap; gap: 6px 22px; border-block: 1px solid var(--line); padding: 10px 0; margin-bottom: 20px; font-size: 14px; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    nav a { padding: 3px 0; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    section { margin: 20px 0; padding: 28px 32px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; scroll-margin-top: 16px; }
+    h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.3; letter-spacing: -.02em; font-weight: 650; }
+    h3 { margin: 24px 0 10px; font-size: 18px; font-weight: 650; }
+    h4 { margin: 20px 0 4px; font-size: 14px; }
+    p, .notes, figcaption { max-width: 75ch; }
+    p { margin: 10px 0; overflow-wrap: anywhere; }
+    .lede, .caption, .muted { color: var(--muted); }
+    .caption, .muted { font-size: 14px; }
+    .lede { margin: -4px 0 18px; }
+    .definitions { padding: 0; margin: 0; list-style: none; font-size: 14px; }
+    .definitions li { padding: 4px 0; }
+    .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 18px 0; padding: 16px 0; border-block: 1px solid var(--line); }
+    dt { color: var(--muted); font-size: 14px; margin: 0 0 3px; }
+    dd { margin: 0; font-size: 14px; }
+    .notice { margin: 16px 0; padding: 12px 16px; background: var(--soft); border-left: 3px solid var(--accent); font-size: 14px; }
+    .notice.failure { background: #fbeff0; border-color: var(--red); color: var(--red); }
+    .notes { padding-left: 22px; }
+    .notes li { margin: 8px 0; }
+    .strategy-marker { display: inline-block; width: 1.15em; color: var(--strategy-color); font-size: .9em; }
+    .strategy-label { white-space: nowrap; }
+    {% for key, style in strategy_styles.items() %}.strategy-{{ key }} { --strategy-color: {{ style.color }}; }
+    {% endfor %}
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 12px; text-align: right; vertical-align: top; border-bottom: 1px solid #e5ebef; white-space: pre-line; }
+    th { background: #f1f6f8; color: var(--muted); font-weight: 600; line-height: 1.5; border-bottom-color: var(--line); }
+    th:first-child, td:first-child { text-align: left; }
+    td:first-child { font-weight: 550; }
+    .clinical-table th:first-child { width: 50%; }
+    .clinical-table td, .clinical-table th { padding-block: 9px; }
+    .results-table td:nth-child(2), .results-table td:nth-child(3) { background: #f5f9fb; font-size: 18px; font-weight: 650; }
+    .incremental-table td:nth-child(2), .incremental-table td:nth-child(3) { background: #f5f9fb; font-weight: 650; }
+    .incremental-table td:nth-child(4) { text-align: left; max-width: 270px; }
+    .incremental-table th:nth-child(4) { text-align: left; }
+    .information-table tr.model-block-0 td { background: #f0f7fa; }
+    .information-table tr.model-block-1 td { background: #fdf6ee; }
+    .information-table tr.model-block-2 td { background: #f6f3fa; }
+    .information-table td:nth-child(2), .information-table th:nth-child(2) { text-align: left; font-size: 14px; font-weight: 400; }
+    .results-table.information-table td:nth-child(n+3) { font-size: 18px; font-weight: 650; }
+    .incremental-table.information-table td:nth-child(4), .incremental-table.information-table th:nth-child(4) { text-align: right; max-width: none; }
+    details { margin: 12px 0 0; }
+    summary { cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 550; padding: 8px 0; }
+    details[open] > summary { margin-bottom: 8px; }
+    details details { margin-left: 12px; }
+    figure { margin: 24px 0 8px; }
+    figure img { width: 100%; height: auto; display: block; }
+    figcaption { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+    figcaption strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    .text-table th, .text-table td { text-align: left; }
+    .takeaway { margin-top: 22px; padding: 8px 18px; border-left: 3px solid var(--accent); background: var(--soft); font-size: 15px; }
+    .takeaway h3 { margin: 4px 0 8px; }
+    .policy-outcome { scroll-margin-top: 20px; }
+    .conclusion { border-left: 4px solid var(--accent); background: #f5fafc; }
+    footer { padding-top: 4px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    @media screen and (max-width: 680px) {
+      main { padding: 20px 12px; }
+      section { padding: 22px 16px; margin: 16px 0; }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      nav { gap: 4px 16px; }
+      h2 { font-size: 22px; }
+      th, td { padding: 10px 6px; }
+      .table-wrap { max-width: 100%; }
+      .strategy-label { white-space: normal; }
+      .results-table td:nth-child(2), .results-table td:nth-child(3) { font-size: 16px; }
+      .stack-table, .responsive-table table, .incremental-table table, .text-table table { display: block; }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) tbody { display: block; }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) tr { display: block; margin-bottom: 12px; border-top: 1px solid var(--line); }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) td { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); gap: 12px; width: 100%; max-width: none; text-align: right; overflow-wrap: anywhere; }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) td::before { content: attr(data-label); text-align: left; color: var(--muted); font-weight: 500; }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) td:first-child { display: block; text-align: left; background: #f1f6f8; }
+      :is(.stack-table, .responsive-table table, .incremental-table table, .text-table table) td:first-child::before { content: none; }
+      .clinical-table th:first-child { width: 46%; }
+    }
+    @media print {
+      @page { size: A4; margin: 14mm; }
+      main { max-width: none; padding: 0; }
+      body { background: #fff; font-size: 10.5pt; }
+      nav { display: none; }
+      section { padding: 16px; margin: 16px 0; }
+      h1 { font-size: 25pt; }
+      h2 { font-size: 17pt; break-after: avoid; }
+      h3, h4 { break-after: avoid; }
+      figure, tr, .facts { break-inside: avoid; }
+      figure img { max-height: 105mm; object-fit: contain; }
+      details::details-content { content-visibility: visible; display: block; }
+      details > :not(summary) { display: block !important; }
+      .table-wrap { overflow: visible; }
+      table { font-size: 10.5pt; }
+      th, td { padding: 8px 6px; }
+      .results-table td:nth-child(2), .results-table td:nth-child(3) { font-size: 12pt; }
+      summary { color: var(--ink); }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+{% macro table(name, extra_class='') -%}
+  {% if name in views and views[name].rows %}
+  <div class="table-wrap {{ extra_class }}">{{ views[name].html }}</div>
+  {% if views[name].rows > views[name].shown %}<p class="caption">Showing {{ views[name].shown }} of {{ views[name].rows }} rows. The complete table is saved in the bundle.</p>{% endif %}
+  {% endif %}
+{%- endmacro %}
+{% macro figure(filename) -%}
+  {% for item in figures if item.filename == 'figures/' ~ filename %}
+  <figure><picture>{% if item.mobile_data %}<source media="screen and (max-width: 680px)" srcset="data:image/png;base64,{{ item.mobile_data }}">{% endif %}<img src="data:image/png;base64,{{ item.data }}" alt="{{ item.title }}"></picture><figcaption><strong>{{ item.title }}</strong>{{ item.caption }}</figcaption></figure>
+  {% endfor %}
+{%- endmacro %}
+{% macro ceac_content() -%}
+    <h{{ 3 if false else 2 }}>Cost-effectiveness acceptability curves (CEAC){% if not has_ceac %} — unavailable{% endif %}</h{{ 3 if false else 2 }}>
+    {% if has_ceac %}
+      <p class="lede">Probability that each alternative has the highest net monetary benefit as willingness to pay per QALY changes.</p>
+
+      <p class="caption">This price probabilistic sensitivity analysis (PSA) varies screening prices and each model’s configured prediction price. Each sample applies the same percentage price changes across strategies. The curves show how often each strategy has the greatest economic value across these price samples; clinical outcomes and QALYs stay fixed.</p>
+
+      {{ figure('ceac.png') }}
+
+      <details><summary>Price uncertainty and CEAC tables</summary>
+        {{ table('ceac') }}
+        {{ table('psa_summary') }}
+        {% for label in canceled_strategies %}<p class="caption">For {{ label }}, shared prediction-price changes cancel from incremental costs relative to {{ reference }} because prediction use and prices are identical.</p>{% endfor %}
+        <p class="caption">The 95% draw range covers the middle 95% of sampled costs. Curves use the denser saved evaluation grid. Exact ties share probability equally.</p>
+      </details>
+    {% elif psa_ran %}
+      <p class="notice{% if psa_failed %} failure{% endif %}">CEAC is unavailable: parameter uncertainty was requested but no completed CEAC table is saved. {% if psa_failure_reason %}{{ psa_failure_reason }}{% endif %}</p>
+    {% else %}<p class="notice">No CEAC was generated for this study because it did not include probabilistic sensitivity analysis (PSA).</p>{% endif %}
+
+{%- endmacro %}
+<body>
+<main>
+  <header>
+    <p class="brand">Riskonomix</p>
+    <h1>{{ title }}</h1>
+    <p class="muted">Experiment: {{ study_name|replace('_', ' ') }}</p>
+    <p class="question">{{ {}.get('question', 'How do costs and quality-adjusted life-years differ when the same women are screened using each model?') }}</p>
+    {% for failure in failures %}<p class="notice failure">{{ failure }}</p>{% endfor %}
+  </header>
+  <nav aria-label="Report sections">
+    <a href="#design">Overview</a><a href="#economics">Costs and QALYs</a><a href="#uncertainty">CEAC{% if not has_ceac %} (unavailable){% endif %}</a><a href="#details">Details</a>
+  </nav>
+  <section id="design">
+    <h2>Experiment overview</h2>
+    <ul class="definitions">{% for strategy in strategies %}<li>{{ strategy.marker }}{{ strategy.label }}</li>{% endfor %}</ul>
+    <dl class="facts">
+      <div><dt>Evaluation</dt><dd>{{ sample.evaluation|compact }} women · {{ sample.replications|compact }} paired replications</dd></div>
+      <div><dt>Screening ages</dt><dd>{{ screening.get('start_age', '—')|compact }}–{{ screening.get('stop_age', '—')|compact }} years</dd></div>
+      <div><dt>Follow-up</dt><dd>Until death or age {{ population.get('maximum_age', '—')|compact }}</dd></div>
+      <div><dt>Economic reference</dt><dd>{{ reference }}</dd></div>
+      <div><dt>Prices</dt><dd>{{ price_unit }} · {{ economics.get('perspective', 'federal_payer_proxy')|replace('_', ' ') }}</dd></div>
+      {% if prediction_price_summary %}<div><dt>Prediction price per woman</dt><dd>{{ prediction_price_summary }}</dd></div>{% endif %}
+      <div><dt>Annual discounting</dt><dd>Costs {{ cost_discount }} · health {{ health_discount }}</dd></div>
+    </dl>
+    <p class="caption">The same women and potential cancer histories are compared across conditions. Baseline scores and screening cutoffs stay fixed; routine screening stops at diagnosis.</p>
+    {% if has_predictions %}
+    <div class="table-wrap"><table><thead><tr><th>{% if screening.cutoff_mode == 'hard' %}Hard score cutoffs{% else %}Baseline score percentile{% endif %}</th><th>Screening interval</th></tr></thead><tbody>
+      {% if screening.cutoff_mode == 'hard' %}
+      <tr><td>Below {{ screening.hard_cutoffs[0] }}</td><td>Every {{ screening.intervals_years[0]|compact }} years</td></tr>
+      <tr><td>{{ screening.hard_cutoffs[0] }} to below {{ screening.hard_cutoffs[1] }}</td><td>Every {{ screening.intervals_years[1]|compact }} years</td></tr>
+      <tr><td>At or above {{ screening.hard_cutoffs[1] }}</td><td>Every {{ screening.intervals_years[2]|compact }} year{% if screening.intervals_years[2] != 1 %}s{% endif %}</td></tr>
+      {% else %}
+      <tr><td>Below {{ (screening.percentiles[0] * 100)|round|int }}th</td><td>Every {{ screening.intervals_years[0]|compact }} years</td></tr>
+      <tr><td>{{ (screening.percentiles[0] * 100)|round|int }}th to below {{ (screening.percentiles[1] * 100)|round|int }}th</td><td>Every {{ screening.intervals_years[1]|compact }} years</td></tr>
+      <tr><td>{{ (screening.percentiles[1] * 100)|round|int }}th or higher</td><td>Every {{ screening.intervals_years[2]|compact }} year{% if screening.intervals_years[2] != 1 %}s{% endif %}</td></tr>
+      {% endif %}
+    </tbody></table></div>
+    <p class="caption">{% if screening.cutoff_mode == 'hard' %}Absolute cutoffs use each model’s final score. The resulting group sizes follow its score distribution.{% else %}Calibration percentiles are frozen before evaluation.{% endif %} Equality receives the more intensive band; equal final scores stay together.</p>
+    {% endif %}
+    {% if has_conventional %}<p>Conventional screening: every {{ screening.conventional_interval_years|compact }} years.</p>{% endif %}
+    {% if not false and (prediction_prices.rows or []) %}<h3>Prediction prices and experiment assumptions</h3>{% if prediction_prices.rows %}<div class="table-wrap">{{ prediction_prices.html }}</div>{% endif %}{% for note in [] %}<p class="caption">{{ note }}</p>{% endfor %}{% endif %}
+  </section>
+  <section id="economics">
+    <h2>Costs and QALYs</h2>
+    <p class="lede">Discounted lifetime outcomes per woman. Costs include the selected prediction price and clinical care.</p>
+    {% if economic_available %}{{ table('summary', 'results-table responsive-table' ~ (' information-table' if false else '')) }}{% else %}<p class="notice">Economic results are unavailable in this bundle. Completed results are shown below.</p>{% endif %}
+    {% if 'incremental_outcomes' in views and views.incremental_outcomes.rows %}
+    <h3>Differences relative to {{ reference }}</h3>
+    {{ table('incremental_outcomes', 'incremental-table' ~ (' information-table' if false else '')) }}
+    <p class="caption">All differences are per woman. {% if headline_wtp is not none %}Incremental net monetary benefit (NMB) values each additional QALY at ${{ headline_wtp|compact }} and subtracts the additional cost; positive values favor the listed strategy. {% endif %}Confidence intervals show the precision of the average difference across {{ sample.replications|compact }} simulated cohorts, comparing the same women under each strategy.</p>
+    {% for note in economic_notes %}<p class="notice">{{ note }}</p>{% endfor %}
+
+    {% endif %}
+    {% set economic_plot = figures|selectattr('filename', 'equalto', 'figures/economic_plane_replications.png')|list %}
+    {% if not economic_plot %}{% set economic_plot = figures|selectattr('filename', 'equalto', 'figures/economic_plane.png')|list %}{% endif %}
+    {% if economic_plot %}<details id="economic-plot"><summary>Cost and QALY plot: averages and simulation runs</summary>
+      {{ figure(economic_plot[0].filename|replace('figures/', '')) }}
+    </details>{% endif %}
+  </section>
+
+
+  <section id="uncertainty">{{ ceac_content() }}</section>
+
+
+  <section id="details">
+    <h2>Details and assumptions</h2>
+
+
+    <details><summary>Effective cutoffs and observed screening bands</summary>
+      {% if cutoff_audit.rows %}<div class="table-wrap">{{ cutoff_audit.html }}</div>{% endif %}
+      {% if screening_policy_table.rows %}<div class="table-wrap">{{ screening_policy_table.html }}</div>{% endif %}
+      <p class="caption">Band counts include all retained women, including occult and other prediction-excluded statuses. Evaluation counts combine replications.</p>
+      {% if score_atoms_table.rows %}<h3>ROC score point masses</h3><div class="table-wrap">{{ score_atoms_table.html }}</div>{% endif %}
+      <p class="caption">{{ sample.calibration|compact }} women for prediction preparation, {{ sample.validation|compact }} for independent checks, and {{ sample.evaluation|compact }} for screening evaluation: {{ sample.distinct|compact }} distinct retained women. Evaluation creates {{ sample.branches|compact }} clinical branches, one per woman and strategy.</p>
+    </details>
+    <details><summary>Additional economic results</summary>
+      <h3>Average cohort totals</h3><p class="caption">Discounted totals for one cohort of {{ sample.cohort_size|compact }} women, averaged across {{ sample.replications|compact }} replications. Total years lived sums survival time from entry until death or the follow-up limit, discounted at {{ health_discount }} per year using each interval’s midpoint. It is total survival time for the average cohort, not years gained compared with another strategy.</p>{{ table('cohort') }}
+      <h3>Undiscounted outcomes per woman</h3><p class="caption">Years lived is the average time each woman remains alive from entry{% if population.get('entry_age') is not none %} at age {{ population.entry_age|compact }}{% endif %} until death or age {{ population.get('maximum_age', '—')|compact }}. These are years lived, not years gained; no discounting or quality-of-life adjustment is applied to this column.</p>{{ table('undiscounted') }}
+      <h3>Net monetary benefit</h3><p>NMB = willingness to pay per QALY × QALYs − cost. Incremental NMB subtracts {{ reference }}; higher values indicate greater economic value.</p>{{ table('nmb') }}
+      {% if 'frontier' in views and views.frontier.rows %}<h3>Efficiency frontier</h3><p>A dominated strategy costs no less and provides no more health. Extended dominance compares combinations of alternatives; each frontier row names its comparator.</p>{{ table('frontier') }}{% endif %}
+    </details>
+  <details id="precision"><summary>Simulation precision</summary>
+    <p>Economic confidence intervals use {{ sample.replications|compact }} paired replications: each comparison runs the strategies on the same women. They measure variation between simulated cohorts; PSA measures variation from sampled input values.</p>
+    {{ figure('replication_outcomes.png') }}{{ table('precision') }}
+  </details>
+
+  {% if sensitivity_sections %}<details id="sensitivity"><summary>Sensitivity analysis</summary>
+    <p>All settings are relative to this experiment’s baseline. The selected ranges are experiment assumptions. Each scenario compares every strategy using the same women within that scenario. Disease changes may change entry eligibility. Screening cutoffs are frozen after each scenario’s preparation.</p>
+    <p>Lower treatment multipliers mean stronger treatment. Harm durations stay fixed. The reference model’s requested accuracy stays fixed. Identical settings reuse their saved results, including the experiment baseline. Price PSA measures price uncertainty conditional on each scenario.</p>
+    {% for area in sensitivity_sections %}<h3>{{ area.title }}</h3>
+      {% for filename in area.overlays %}{{ figure(filename) }}{% endfor %}
+      {% for scenario in area.scenarios %}<details><summary>{{ scenario.label }} — {{ scenario.status }}</summary>
+        {% if scenario.reason %}<p class="notice">{{ scenario.reason }}</p>{% endif %}
+        {% if scenario.reused_from %}<p>Uses {% if scenario.reused_from == 'baseline' %}the experiment baseline{% else %}an identical saved scenario{% endif %}.</p>{% endif %}
+        {% if scenario.path %}<p><a href="{{ scenario.path }}">Open saved scenario report</a></p>{% endif %}
+        {% for item in scenario.tables %}<h4>{{ item.title }}</h4><div class="table-wrap">{{ item.html }}</div>{% endfor %}
+      </details>{% endfor %}
+    {% endfor %}
+  </details>{% endif %}
+  <details id="clinical"><summary>Screening and clinical outcomes</summary>
+    <p>Screening modality: <strong>{{ modality_label }}</strong>. Attendance is separate from the accuracy of an attended examination.</p>
+    <p class="lede">Average counts per cohort of {{ sample.cohort_size|compact }} women, across {{ sample.replications|compact }} replications.</p>
+    {% for group in clinical_groups %}<h3>{{ group.title }}</h3><div class="table-wrap clinical-table">{{ group.table.html }}</div>{% else %}<p class="notice">Clinical outcome counts are unavailable in this bundle.</p>{% endfor %}
+    <p class="caption">Fractional counts reflect averaging. False-positive and false-negative counts refer to examinations, not unique women.</p>
+    {% if clinical_calibration %}
+    <h3>Clinical cure fitting</h3>
+    <p class="caption">Cure probabilities were estimated using {{ clinical_calibration.reference_tumors|compact }} independent reference tumors, separate from the study women and prediction fitting. {{ clinical_calibration.cells|compact }} age, stage, size and subtype groups were evaluated.</p>
+    {% if clinical_calibration.failed_cells %}<p class="notice">{{ clinical_calibration.failed_cells|compact }} groups have no defined cure fit. Clinical simulation cannot use these incomplete estimates.</p>{% endif %}
+    <p class="caption">A completed calculation means a cure probability could be defined. It does not mean the requested survival was matched. A probability of 0 or 1 can be a valid exact match.</p>
+    {% if clinical_calibration.unmatched_cells %}<p class="notice">{{ clinical_calibration.unmatched_cells|compact }} groups do not match their survival target. The largest remaining survival difference is {{ (clinical_calibration.maximum_absolute_residual * 100)|round(2) }} percentage points. Defined boundary probabilities remain in use under the selected Model W procedure. The residuals are retained in the diagnostic table.</p>{% endif %}
+    <details><summary>Cure fitting diagnostics by age, stage, size and subtype</summary><div class="table-wrap">{{ cure_diagnostics_table.html }}</div></details>
+    {% endif %}
+    {% if detection_calibration and detection_calibration.mechanism == 'cisnet_2018_digital' %}
+    {% if density_enabled %}
+    <h3>Breast density and potential onset</h3>
+    <p>Natural history starts at age 20. BI-RADS density is assigned at 40 and can stay or decrease one category at 50 and 65. The transitions are reconstructed from the 2018 common-input prevalence table. Published invasive relative risks multiply the combined onset rate, using density at the exposure interval start; these are explicit Riskonomix assumptions.</p>
+    <p class="caption">The published risks retain their prevalence-weighted means of approximately 1.00394, 1.01350 and 1.01780 across the three age groups. Eligibility selection determines the retained trajectories. Onset diagnostics describe shared potential episodes and eligible exposure, including pre-entry years and renewal after regression. The population-average comparison uses the same eligible exposure.</p>
+    <details><summary>Density prevalence and potential-onset diagnostics</summary><div class="table-wrap">{{ density_table.html }}</div>{% if density_table.rows > density_table.shown %}<p class="caption">Showing {{ density_table.shown }} of {{ density_table.rows }} rows. The complete density diagnostics are saved in the bundle.</p>{% endif %}</details>
+    {% endif %}
+    <h3>Digital mammography fitting and independent check</h3>
+    {% if detection_calibration.density_specific %}<p>Detection and false-positive probabilities depend on current BI-RADS density. The eight fitted curves cover four density categories at ages 50–64 and 65+. Published sensitivity targets come from the 2016 CISNET collaboration including Model W.</p>{% endif %}
+    <p>Size-dependent detection curves were fitted using {{ detection_calibration.reference_histories|compact }} separate reference histories. The curves were then checked on {{ detection_calibration.validation_histories|compact }} new histories without further fitting. These histories are excluded from the study-woman counts.</p>
+    {% if detection_calibration.calculation_defined %}
+    <p class="notice">{{ detection_calibration.matched_calibration_targets }} of {{ detection_calibration.target_count }} fitting targets and {{ detection_calibration.matched_validation_targets }} of {{ detection_calibration.target_count }} independent checks are within {{ (detection_calibration.settings.match_tolerance * 100)|round(2) }} percentage points of the published sensitivity.</p>
+    {% else %}<p class="notice failure">Detection preparation failed: {{ detection_calibration.reason }}.</p>{% endif %}
+    <p class="caption">Sensitivity here uses cancer diagnoses within 12 months of an examination. It differs from the probability of detecting a particular occult tumor at that examination. Archived DBT inputs are not used in this run.</p>
+    <details><summary>Independent mammography sensitivity checks</summary><div class="table-wrap">{{ detection_validation_table.html }}</div></details>
+    {% endif %}
+    <p class="caption">Baseline quality of life describes general health at each age. Cancer treatment and temporary screening or diagnostic harms reduce it further. Utilities are constant within the configured age bands; values below the youngest band use that band's value.</p>
+  </details>
+  <details id="prediction"><summary>Prediction quality</summary>
+    <p class="lede">These results show how well baseline scores rank women by future cancer onset.</p>
+    {% if allocation_enabled %}
+    <h3>Age and density allocation</h3>
+    <p>Original numerical scores are reassigned using age and breast density at entry plus fixed independent ordering noise. The additional coefficients are experiment assumptions. The clinical simulation uses the saved final score throughout follow-up.</p>
+    <p>All women currently enter at the same age, so the age contribution cannot change their ordering. Density at scoring can differ. Age coefficient: {{ allocation_config.beta_age }} per year; reference age: {{ allocation_config.reference_age }}; density effects: {{ allocation_config.density_effect }}; noise SD: {{ allocation_config.noise_sd }}; allocation seed salt: {{ allocation_config.seed }}.</p>
+    <p>ROC/AUC and pooled empirical allocation preserve the exact case and control score pools and achieved empirical ROC/AUC. C-index allocation preserves the eligible score pool and tunes the final scores separately in each evaluation replication. Validation uses the allocation coefficient from calibration without retuning. Occult and other metric-excluded scores remain unchanged; all retained calibration scores still determine the frozen screening percentiles.</p>
+    <div class="table-wrap">{{ allocation_table.html }}</div>
+    <details><summary>Allocation settings, uncertainty, and search trace</summary>
+      <p>A successful fit has a residual within the configured tolerance. Independent estimates and saved patient-bootstrap intervals use separate women without refitting.</p>
+      <div class="table-wrap text-table">{{ allocation_detail_table.html }}</div>
+      <div class="table-wrap">{{ allocation_trace_table.html }}</div>
+    </details>
+    <details><summary>Score summaries and subgroup discrimination</summary>
+      <p>Quantiles are the 5th, 25th, 50th, 75th and 95th percentiles. Configured support thresholds determine which subgroups are displayed. Intervals use independent validation women; evaluation estimates use the fitted allocation. Unavailable estimates retain their support counts and reasons.</p>
+      <div class="table-wrap">{{ allocation_subgroup_table.html }}</div>
+    </details>
+    <h3>Original score generator</h3>
+    <p>The following fitting, independent-checking and source diagnostics describe the original generator before allocation. Original and final discrimination are compared above.</p>
+    {% endif %}
+    <p class="caption">Occult women already have an undetected tumor at entry. The prediction endpoint is future biological onset, so tumors already present at entry are excluded from discrimination measurements. These women remain in screening and economic outcomes and are included in screening percentiles. Their native score law is method-specific: ordinary noise for C-index, noise centered between case and control means for Gaussian AUC, uniform scores between zero and one for ROC, and an equal case/control mixture for empirical sampling. A selected non-case distribution transforms native scores before the screening rule is applied. Discrimination and allocation diagnostics use native scores and native C-index tie tolerance. These score laws are experiment assumptions.</p>
+    {% if has_gaussian %}
+    <ul class="notes">
+      <li><strong>Target:</strong> the performance level requested when creating the model.</li>
+      <li><strong>Preparation sample:</strong> performance on the women used during model construction.</li>
+      <li><strong>Independent sample:</strong> performance on separate women, without further tuning. CI means confidence interval and shows uncertainty in that estimate.</li>
+    </ul>
+    {% endif %}
+    {% for group in prediction_groups %}
+      {% if prediction_groups|length > 1 %}<h3>{{ group.metric }} models</h3>{% endif %}
+      {% if group.metric == 'C-index' %}<p class="caption">Harrell's C-index measures how often the woman with earlier cancer onset has the higher score, among comparable pairs. 0.5 means chance-level ranking; 1.0 means perfect ranking.</p>{% else %}<p class="caption">AUC measures how often a woman with cancer onset within the prediction horizon has a higher score than a woman without onset in that horizon. 0.5 means chance-level ranking; 1.0 means perfect ranking.</p>{% endif %}
+      <div class="table-wrap prediction-table">{{ group.table.html }}</div>
+      {% for note in group.notes %}<p class="notice{% if note in group.failures %} failure{% endif %}">{{ note }}</p>{% endfor %}
+    {% else %}<p>No prediction model is selected for this study.</p>{% endfor %}
+    {% if prediction_groups %}
+      {{ figure('discrimination.png') }}
+      {% for item in figures if item.filename.startswith('figures/score_distribution_') %}
+      {{ figure(item.filename[8:]) }}
+      {% endfor %}
+      {% if auc_family_table.rows %}
+      <h3>ROC families assumed from AUC</h3>
+      <div class="table-wrap">{{ auc_family_table.html }}</div>
+      {% if has_unequal_binormal %}<p>The ordinary unequal-binormal curve can cross the chance line in a tail. Screening uses the curve implied by the selected SD ratio.</p>{% endif %}
+      <p>Different curves can have the same AUC and different sensitivities at a screening cutoff. Legacy occult scores use ordinary Gaussian noise. Quantile interpolation places each occult score between the corresponding native control and case quantiles at the saved case weight. Occult women contribute to screening cutoffs and assignments. Incident discrimination excludes them.</p>
+      {% endif %}
+      {% if has_roc or auc_family_table.rows %}{{ figure('roc_comparison.png') }}{% endif %}
+      {% if has_roc %}
+      <h3>Scores constructed from a supplied ROC</h3>
+      <p>The supplied piecewise-linear path directly determines native case and control score distributions; rescaling may create case-score point masses. In percentile mode calibration women set the cutoffs; hard mode uses the configured numerical cutoffs. Independent AUC varies with sampling.</p>
+      <p>Native ROC scores use a zero-to-one ranking scale. Scores are independent of exact event time and covariates within each case/control class. Occult, incomplete and resolved statuses receive uniform native scores, equivalent to an equal case/control mixture, and remain excluded from ROC/AUC measurements. Competing deaths are controls for binary AUC and censoring observations for the secondary Harrell C-index; the latter also includes incomplete observations.</p>
+      {{ figure('roc_score_distributions.png') }}
+      <details><summary>ROC operating points and source assumptions</summary>
+        <p>Native target and achieved rates use score &gt; the same native threshold at every vertex and segment midpoint. Selected-scale population rates distinguish &gt; (excluding an atom) from ≥ (including it, as screening does). Vertices sharing a final score share a screening threshold. Missing classes produce unavailable rates. Published AUC and C-index are retained as source metadata; intervals describe sampling uncertainty.</p>
+        <div class="table-wrap">{{ roc_operating_table.html }}</div>
+        {% for item in roc_metadata %}
+        <h4>{{ item.label }}</h4>
+        {% for warning in item.warnings %}<p class="notice">{{ warning }}</p>{% endfor %}
+        <div class="table-wrap text-table">{{ item.table.html }}</div>
+        {% endfor %}
+      </details>
+      {% endif %}
+      {% for item in scalar_metadata %}{% for warning in item.warnings %}<p class="notice">{{ item.label }}: {{ warning }}</p>{% endfor %}{% endfor %}
+      {% if scalar_metadata %}<details><summary>Scalar model sources and transport assumptions</summary>
+        <p>Source-reported discrimination describes the original evidence. Requested targets and source measurements are recorded separately.</p>
+        {% for item in scalar_metadata %}<h4>{{ item.label }}</h4><div class="table-wrap text-table">{{ item.table.html }}</div>{% endfor %}
+      </details>{% endif %}
+      {% if has_gaussian %}
+      <h3>Gaussian score construction</h3>
+      <ul class="notes">
+        <li>The Gaussian score combines a cancer signal with random noise. The <strong>signal multiplier</strong> controls the signal's contribution.</li>
+        <li>For the C-index generator, earlier future onset gives a stronger signal. Gaussian describes the native conditional score and noise law; a selected output scale can transform these values.</li>
+        <li>When fitting is requested, model-specific noise stays fixed while the search seeks the target within the configured tolerance. Analytic AUC construction sets the signal multiplier directly. Independent measurements use separate women and noise.</li>
+      </ul>
+      {% endif %}
+      <details><summary>{% if has_gaussian %}Technical fitting diagnostics{% else %}ROC construction and measurement diagnostics{% endif %}</summary>
+        {% for group in prediction_groups %}
+          {% if group.fitting.rows %}<h4>{{ group.metric }} fitting details</h4><div class="table-wrap text-table">{{ group.fitting.html }}</div>{% endif %}
+          <h4>{{ group.metric }} independent measurement details</h4><div class="table-wrap text-table">{{ group.independent.html }}</div>
+          {% if group.metric == 'C-index' %}<p class="caption">Harrell's C-index uses a NumPy grouped cumulative-sum evaluator with Harrell's comparable-pair conventions for biological cancer onset. An onset can be compared with a censored observation at the same time; two onsets at the same time are not compared. Incomplete histories contribute comparisons up to their observation limit. Completed non-events and competing deaths are censored at their recorded times. Score differences of at most {{ cindex_tie_tolerance }} receive half credit. Active occult disease and explicitly excluded resolved records do not contribute. A resolved tumor before entry does not exclude a later incident onset.</p>{% else %}<p class="caption">Ordinary binary ROC AUC is calculated by scikit-learn for onset before competing death within the declared horizon. Exact score ties receive half credit. Incomplete follow-up is not automatically a noncase. Case and control definitions are shared by generation and validation.</p>{% endif %}
+        {% endfor %}
+        <p class="caption">Independent confidence intervals describe patient-sampling uncertainty in discrimination, separately from the paired simulation precision of economic outcomes.</p>
+      </details>
+    {% endif %}
+  </details>
+  </section>
+  <footer>Riskonomix · {{ study_name }}<br>Run {{ run_id }}<br>Canonical tables retain full numerical precision.</footer>
+</main>
+</body>
+</html>

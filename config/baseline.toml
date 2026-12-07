@@ -1,0 +1,252 @@
+# Riskonomix research inputs. Adjustable mechanisms and source selections are documented here.
+# Sources and limitations: docs/methods.html#sources. No CISNET calibration claim.
+analyses = "all" # All analyses applicable to the selected experiment method.
+
+[population]
+preparation_age = 20.0
+entry_age = 50.0
+entry_year = 2020
+entry_month = 1
+maximum_age = 100.0
+# Separate prediction fitting/cutoff and independent validation populations.
+calibration_n = 2000
+validation_n = 2000
+# Research defaults: 100,000 distinct evaluation women, paired across strategies.
+cohort_n = 5000
+replications = 20
+max_candidate_multiplier = 10
+
+[inputs]
+# Packaged, checksum-verified processed CSVs; an explicit directory may supply the same schema.
+directory = "packaged"
+dataset = "cisnet_selected_v3"
+apc_extrapolation = "hold_boundary" # 2010 after 2010; age 84 above 84; earliest edges below.
+survival_age_extrapolation = "youngest_and_70plus"
+survival_tail = "last_annual_hazard"
+
+[clinical_calibration]
+# Independent unscreened reference tumors, probability-weighted across onset ages.
+# These references are never prediction/evaluation women; see docs/methods.html#treatment.
+reference_tumors = 4000
+reference_years = 40.0
+age_step_years = 0.5
+horizon_years = 10.0 # Historical Model W survival-to-cure procedure.
+minimum_denominator = 0.000000000001
+probability_cutoff = 0.000000000001
+match_tolerance = 0.00000001 # Numerical identity/target matching, not a population-validation tolerance.
+
+[detection_calibration]
+# Independent case-enriched histories; probability-weighted detection, including LMP/renewal.
+# Source targets pool calendar years/ages; use the study birth cohort and declared reference schedules.
+reference_histories = 16000
+validation_histories = 16000
+preparation_age = 20.0
+maximum_age = 100.0
+screening_start_age = 50.0 # Density targets: 50-64 and 65+; source strategies stop at 74.
+screening_stop_age = 74.0
+max_iterations = 300
+optimizer_tolerance = 0.0000000001
+match_tolerance = 0.02 # Two percentage points; report unmatched cells without declaring validation.
+
+[density]
+# 2018 Table 2 prevalence/RR; Riskonomix derives stay/drop-one transitions at 50 and 65.
+# Natural history still starts at 20; density is unavailable and RR=1 before 40.
+# Explicit population-average alternative: none (digital reference then needs ages 25-84).
+mechanism = "cisnet_2018_age_only"
+
+[disease]
+cycle_years = 0.5
+ordering = "six_month"
+onset_after_regression = true
+onset_lag_direction = "biological_onset_precedes_incidence"
+# Model W 2018 Table 1, pp102S-103S; historical profile resolves monthly growth units.
+onset_lag_years = 3.0
+onset_proportion = 0.90
+lmp_fraction = 0.42
+initial_diameter_cm = 0.2
+maximum_diameter_cm = 8.0
+growth_mean_per_month = 0.12
+growth_variance_per_month2 = 0.012
+lmp_maximum_cm = 1.0
+lmp_dwell_years = 2.0
+in_situ_boundary_cm = 0.95
+aggressive_probability = 0.01
+highly_aggressive_probability = 0.02
+aggressive_nodes = 4
+distant_nodes = 5
+# Historical profile p22 integral; monthly time units are inferred.
+nodal_coefficients = [0.0058,0.0053,0.0002]
+nodal_diameter_multiplier = 0.75
+nodal_time_unit = "month"
+# Subtype-specific CISNET curves; one death clock anchored at distant progression.
+distant_survival_law = "cisnet_subtype_survival"
+
+[detection]
+mechanism = "cisnet_2018_digital" # Explicit alternative: registry_2013_film. DBT is reference-only.
+attendance = 1.0
+specificity_first_gap_years = 4.0 # Common-input Table 3 defines gaps >4 years as first screens.
+interval_cancer_window_years = 3.5 # 42-month clinical vs screen/interval subtype convention.
+# Workup/biopsy conventions remain Riskonomix assumptions, distinct from detection performance.
+false_positive_biopsy_probability = 0.106
+workup_delay_years = 0.0
+
+[treatment]
+stages = ["in_situ","localized","regional","distant"]
+scenario = "most_effective_full_adherence"
+subtype_source = "bcsc_2024_all_age_pooled"
+# Rounded multiplicative derivation from 2018 Table 5; extension across subtypes/ages is approximate.
+chemotherapy_effect = 0.67
+hormonal_effect = 0.70
+trastuzumab_effect = 0.78
+distant_her2_effect = 0.80
+in_situ_baseline_cure = 0.99
+
+[prediction]
+endpoint = "incident_onset"
+horizon_years = 10.0
+noise_mean = 0.0
+noise_sd = 1.0
+occult_score_policy = "method_specific" # AUC occult policy is selected per model. C-index uses ordinary noise and supplied ROC uses Uniform(0,1).
+incomplete_noise_mean = 0.0
+incomplete_noise_sd = 1.0
+non_event_signal = 0.0 # Fixed C-index onset signal; Gaussian AUC centers controls at -0.5.
+competing_death_signal = 0.0 # Same C-index convention; not an adjustable AUC center.
+coefficient_lower = 0.0
+coefficient_upper = 128.0
+fit_tolerance = 0.002
+max_iterations = 64
+coefficient_width_tolerance = 0.0000000001
+cindex_score_tie_tolerance = 0.00000001 # Harrell's C: scikit-survival default. Binary AUC uses exact ties.
+bootstrap_samples = 500 # Independent prediction measurement; no refitting. Sanity check uses 100.
+confidence_level = 0.95
+
+# Defaults used when selecting an AUC family or occult policy by name.
+[prediction.auc_defaults]
+roc_family = "binormal_equal"
+occult_scores = "legacy_gaussian"
+sd_ratio = 1.5 # Case SD divided by control SD for the unequal binormal.
+concentration = 2.0 # Sum of beta ROC shapes.
+noncentrality = 1.0 # Control noncentrality for the proper binormal.
+branch = "case_wider" # Relative latent Gaussian case variance.
+case_weight = 0.5 # Position between matched native control and case quantiles.
+population_auc_tolerance = 1e-8 # Maximum absolute numerical inversion residual.
+solver_iterations = 100 # Population inversions only.
+
+[prediction.age_density_allocation]
+# Additional synthetic ordering assumptions; no published coefficients are inferred.
+# Scores are assigned at the common entry age: its age term cannot change rankings.
+enabled = false
+beta_age = 0.0
+reference_age = 50.0
+density_effect = { A = 0.0, B = 0.0, C = 0.0, D = 0.0 } # External codes 1,2,3,4 map to A,B,C,D.
+noise_sd = 1.0 # Zero coefficients with independent ordering noise still reassign scores.
+seed = 0 # Salt for a separate process stream, combined with execution.seed and model noise identity.
+coefficient_lower = 0.0
+coefficient_upper = 128.0
+tolerance = 0.002
+max_iterations = 64 # Total objective evaluations, including initial grid points.
+# Display gates only, not claims of statistical reliability or scientific validation.
+minimum_subgroup_cases = 20
+minimum_subgroup_controls = 20
+minimum_subgroup_events = 20
+
+[screening]
+start_age = 50.0
+stop_age = 74.0
+cutoff_mode = "percentile" # "percentile" or "hard"; applies to ROC, AUC and C-index.
+percentiles = [0.80,0.95]
+hard_cutoffs = [0.017,0.030] # Final-score units: 1.7%/3.0% on a percentage scale, not a calibration claim.
+intervals_years = [3.0,2.0,1.0]
+conventional_interval_years = 2.0
+fixed_baseline_predictions = true
+freeze_calibration_thresholds = true
+
+[economics]
+currency = "USD"
+price_year = 2018
+perspective = "federal_payer_proxy"
+cost_discount_rate = 0.03
+health_discount_rate = 0.03
+# Lowry Table 1 (not prose typo $140.14); all costs use 2018 dollars.
+screening_cost = 140.40
+# Prediction and annual follow-up costs are illustrative, no external tariff available.
+prediction_cost = 25.0
+false_imaging_cost = 157.47
+age_bands = [50.0,65.0,75.0]
+true_workup_costs = [2555.88,2399.17,2412.47,2034.18]
+false_biopsy_costs = [1039.93,1507.76,1515.93,1605.91]
+treatment_costs = [14440.0,23573.0,40215.0,54446.0]
+terminal_costs = [55428.0,57912.0,62741.0,79411.0]
+annual_followup_costs = [300.0,500.0,1000.0,2000.0]
+# 2024 Appendix A Table 4 general-health utilities; lower boundaries, constant within bands.
+# Below 40 holds 0.863 as an explicit extrapolation. Overrides remain study assumptions.
+utility_ages = [40.0,50.0,60.0,70.0,80.0]
+utility_values = [0.863,0.837,0.811,0.771,0.724]
+utility_interpolation = "step"
+# Lowry Table1 utility decrements; duration -1 means until death/censoring.
+stage_utility_decrements = [0.10,0.10,0.25,0.40]
+stage_decrement_durations = [2.0,2.0,2.0,-1.0]
+screening_harm_decrement = 0.006
+screening_harm_years = 0.019230769230769232 # 1/52
+diagnostic_harm_decrement = 0.105
+diagnostic_harm_years = 0.09615384615384616 # 5/52
+utility_min = 0.0
+utility_max = 1.0
+# Summary-table thresholds; CEACs also evaluate a dense grid over this range.
+willingness_to_pay = [0.0,25000.0,50000.0,100000.0,150000.0,200000.0]
+confidence_level = 0.95
+
+[execution]
+seed = 20200914
+workers = 2
+chunk_size = 100
+cache_root = ".riskonomix/cache"
+# One current successful bundle per experiment within the explicitly approved
+# package version. Update with an authorized version bump; verification and
+# explicit output-root overrides retain their own destinations.
+output_root = "results/v0.1.0"
+use_cache = true
+# Rich stage headings and one live progress area on stderr; redirected logs are plain.
+# False hides progress and the introduction, retaining final results and mismatch notices.
+progress = true
+
+[psa]
+draws = 200
+# Equally spaced WTP values, including both endpoints; table thresholds are added.
+# 2,001 points over $0–$200,000 gives $100 spacing, without extra PSA draws.
+ceac_points = 2001
+# Independent mean-one lognormal price multipliers; illustrative economic PSA only.
+screening_multiplier_sd = 0.20
+prediction_multiplier_sd = 0.40
+
+[sensitivity]
+# Exploratory choices, not published confidence intervals or implementation limits.
+areas = ["disease", "treatment", "quality_of_life", "accuracy"]
+disease_tests = ["growth_mean", "growth_variance", "lmp_fraction", "lmp_duration"]
+treatment_tests = ["chemotherapy", "hormonal", "trastuzumab", "distant_her2", "all"]
+quality_of_life_tests = ["screening", "diagnostic", "cancer_treatment", "no_screening_workup"]
+accuracy_tests = ["individual"] # Optional additional group: "all_selected".
+disease_factors = [0.8,1.0,1.2]
+lmp_duration_factors = [0.5,1.0,1.5] # Resulting duration must remain on the six-month grid.
+treatment_factors = [0.8,1.0,1.2] # Lower treatment multipliers mean stronger treatment.
+procedure_loss_factors = [0.0,0.5,1.0] # Screening and diagnostic losses separately.
+cancer_loss_factors = [0.8,1.0,1.2] # All four stage losses together; durations unchanged.
+accuracy_changes = [-0.05,0.0,0.05] # AUC/C-index changes; theoretical AUC for ROC.
+targets = [] # Optional explicit scalar targets replace relative accuracy changes.
+models = "all_nonreference" # Vary each nonreference risk model separately.
+# Optional, independently selectable cross-area stress scenarios; no probability draws.
+combined_scenarios = [] # faster_weaker_higher_weaker, faster_weaker_lower_stronger,
+# slower_stronger_higher_weaker, slower_stronger_lower_stronger
+
+[sensitivity.combined]
+growth_factors = [0.8,1.2] # Slower/faster growth.
+treatment_factors = [0.8,1.2] # Stronger/weaker treatment.
+procedure_loss_factors = [0.5,1.0] # Lower/higher screening and workup losses.
+cancer_loss_factors = [0.8,1.2] # Lower/higher cancer and treatment losses.
+accuracy_changes = [-0.05,0.05] # Weaker/stronger AI; reference accuracy stays fixed.
+
+[presentation]
+score_distribution_bins = 40 # Saved independent-sample histograms for selected non-case score scales.
+title = "Cost-effectiveness analysis"
+render = true
+figure_dpi = 140

@@ -1,0 +1,394 @@
+[
+  {
+    "id": "research_status",
+    "status": "unavailable",
+    "mechanism": "scientific_validation",
+    "statement": "Selected CISNET inputs and Model W mechanisms are implemented with documented transfers and approximations. Clinical cure fitting does not establish population-level validation; incidence, stage and mortality validation remains separate.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "principal_source",
+    "status": "source_mapped",
+    "mechanism": "source_hierarchy",
+    "statement": "The 2018 Model W update is the principal source. The July 2013 profile is identified separately as a historical supplement.",
+    "source_url": "https://rgangnon.org/publication/alagoz-2018/alagoz-2018.pdf",
+    "source_location": "Alagoz et al., 2018, pp. 99S\u2013111S"
+  },
+  {
+    "id": "growth",
+    "status": "source_mapped",
+    "mechanism": "natural_history",
+    "statement": "Gompertz diameter growth uses initial 0.2 cm, asymptote 8 cm, and a Gamma growth parameter with mean 0.12 and variance 0.012.",
+    "source_url": "https://rgangnon.org/publication/alagoz-2018/alagoz-2018.pdf",
+    "source_location": "Table 1, p. 102S; Tumor Growth, p. 103S"
+  },
+  {
+    "id": "growth_time",
+    "status": "source_mapped",
+    "mechanism": "natural_history",
+    "statement": "Growth time is measured in months, using the historical profile figure axis.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "pp. 21\u201322, Figure 1"
+  },
+  {
+    "id": "nodal_equation",
+    "status": "inferred",
+    "mechanism": "natural_history",
+    "statement": "Nodal intensity follows the historical integrated formula with coefficients 0.0058, 0.0053, 0.0002 and volume based on 0.75 times diameter. The integral includes a volume derivative omitted from the preceding instantaneous line. Month units are inferred from adjacent plots; numerical integration is an implementation approximation.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "p. 22 equation and pp. 22\u201323 figures"
+  },
+  {
+    "id": "lmp",
+    "status": "source_mapped",
+    "mechanism": "natural_history",
+    "statement": "LMP fraction 0.42, size cap 1 cm, and dwell 2 years follow the 2018 parameter table.",
+    "source_url": "https://rgangnon.org/publication/alagoz-2018/alagoz-2018.pdf",
+    "source_location": "Table 1, p. 102S"
+  },
+  {
+    "id": "staging",
+    "status": "source_mapped",
+    "mechanism": "natural_history",
+    "statement": "Node-negative size threshold 0.95 cm separates in situ and localized; 1\u20134 involved nodes indicate regional, and at least 5 indicate distant stage. LMP has no nodal spread.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "p. 23"
+  },
+  {
+    "id": "aggressiveness",
+    "status": "source_mapped",
+    "mechanism": "natural_history",
+    "statement": "Among non-LMP tumors, regional onset probability is 0.01 with 4 nodes; distant onset probability is 0.02 with 5 nodes.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "p. 24; consistent probabilities in 2018 Table 1"
+  },
+  {
+    "id": "onset_lag",
+    "status": "inferred",
+    "mechanism": "onset",
+    "statement": "Biological onset precedes clinical incidence: at interval start (age, year), look up noscreen at (age+3, year+3), multiply its rate per 100000 by 0.90/(1-0.42), then convert the rate to a six-month probability. The opposite-direction source expression is treated as a typographical error.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "Historical p.18; 2018 Table 1 and onset discussion p.102S"
+  },
+  {
+    "id": "apc_inputs",
+    "status": "source_mapped",
+    "mechanism": "population",
+    "statement": "Selected combined in-situ/invasive APC noscreen table, ages 20-84 and years 1975-2010. Bilinear interpolation; hold age 84 and year 2010 beyond the grid, and earliest boundaries below it. This selected release is not asserted to be the exact 2018 model file.",
+    "source_url": "https://resources.cisnet.cancer.gov/projects/projects/bcr/pubs/apc/data/data-di-comb.csv",
+    "source_location": "Original data-di-comb.csv; processed apc.csv"
+  },
+  {
+    "id": "probability_conversion",
+    "status": "inferred",
+    "mechanism": "timing",
+    "statement": "Onset uses 1-exp(-rate*0.5). Mortality and symptomatic annual probabilities use 1-sqrt(1-q), assuming a constant within-year hazard. Screening sensitivity is a per-examination probability and is not time-converted.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "preentry",
+    "status": "inferred",
+    "mechanism": "selection",
+    "statement": "One shared unscreened symptomatic-care reference from age 20 excludes prior diagnoses and women dead before entry. Occult and resolved undiagnosed episodes remain eligible. Rejected preparation candidates do not enter retained study counts.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "tumor_episodes",
+    "status": "source_mapped",
+    "mechanism": "natural_history",
+    "statement": "An undetected LMP tumor can regress and restore onset eligibility; each potential episode has shared, stable latent draws. After diagnosis, subsequent potential episodes are ignored. Post-diagnosis recurrence, second primaries and overdiagnosis estimates remain unavailable.",
+    "source_url": "https://rgangnon.org/publication/alagoz-2018/alagoz-2018.pdf",
+    "source_location": "LMP renewed-onset description, p.103S"
+  },
+  {
+    "id": "detection",
+    "status": "source_mapped",
+    "mechanism": "detection",
+    "statement": "The baseline digital mechanism fits size/age/density curves to Trentham-Dietz et al. 2016 Appendix Table 3, a CISNET collaboration including Model W, and uses its density-specific specificity directly. Population-average digital mode retains 2018 Table 3; explicit historical film retains registry sensitivity and 2018 film specificity. Density-specific screening is supported only at ages 50-74. Attendance is separate, workup immediate, and biopsy probability remains illustrative.",
+    "source_url": "https://repub.eur.nl/pub/118968/proefschriftfinaljeroenvandenbroek.pdf",
+    "source_location": "Chapter 9 Appendix Table 3, printed 253-254 / PDF 255-256; Model W 2018 digital curve structure"
+  },
+  {
+    "id": "mortality",
+    "status": "source_mapped",
+    "mechanism": "mortality",
+    "statement": "Use central y from the selected cohort life table, divided by 100000 as an annual probability, by birth cohort and attained integer age. Coverage is validated before clinical preparation. These are overall-population inputs, without race-specific extensions.",
+    "source_url": "https://resources.cisnet.cancer.gov/projects/projects/bcr/pubs/bcmort/data/bcmort-other_cause.csv",
+    "source_location": "Original bcmort-other_cause.csv; processed mortality.csv"
+  },
+  {
+    "id": "distant_survival",
+    "status": "source_mapped",
+    "mechanism": "mortality",
+    "statement": "Use ERHER2 workbook survival by subtype and age at first distant progression, preserving under-50/50-plus differences. Log-survival interpolation with S(0)=1; final annual hazard after year20, including a flat tail. Use youngest age group below25 and 70+ above70. Draw once; round death upward to the half-year grid with minimum one cycle. Diagnosis never restarts the clock; cure cancels death and untreated progression.",
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6635303/",
+    "source_location": "Supplied appendix_spreadsheet_online_supp.xls; ERHER2 sheet, distant stage"
+  },
+  {
+    "id": "receptors",
+    "status": "inferred",
+    "mechanism": "treatment",
+    "statement": "Joint ER/HER2 proportions use 2024 overall-population columns at every age, normalized only after raw percentage transcription. Map size and nodes to AJCC I/IIA/IIB/III-IV for lookup while retaining Riskonomix clinical stages; Stage I is the in-situ proxy. Use screen/interval proportions for screen detection or symptoms within42months of an attended screen; otherwise clinical. Earlier undiagnosed distant progression freezes hidden clinical subtype. At a screening/first-distant tie, successful screening diagnosis assigns subtype first.",
+    "source_url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK603560/pdf/Bookshelf_NBK603560.pdf",
+    "source_location": "Appendix A Table 3, printed p80/PDF90, All columns"
+  },
+  {
+    "id": "treatment",
+    "status": "inferred",
+    "mechanism": "treatment",
+    "statement": "Most-effective treatment with full adherence uses approximate multiplicative effects: chemotherapy .67, ER+ hormonal therapy .70, HER2+ trastuzumab .78, applied across ages. In-situ baseline cure .99 with hormone effect only for ER+; LMP is nonlethal; distant HER2+ effect .80, otherwise1. Regimens are recorded; stage-based tariffs are retained. This is the agreed derivation from published rounded examples, not recovered original subtype-specific treatment inputs.",
+    "source_url": "https://rgangnon.org/publication/mandelblatt-2018/mandelblatt-2018.pdf",
+    "source_location": "Table 5; Model W 2018 Treatment section"
+  },
+  {
+    "id": "cycle_order",
+    "status": "source_mapped",
+    "mechanism": "timing",
+    "statement": "Administrative age100 censoring and other-cause death precede actions. Model W screening precedes the breast-cancer-death check: true-positive screening proceeds through treatment and skips that check at the boundary; other routes check death before symptoms. Force terminal diagnosis if still undiagnosed, without cure or a new death draw. Resource and clinical records have explicit within-boundary order. Growth occurs only across intervals; onset starts at the ending boundary.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "Simulation flowchart, PDF p.3"
+  },
+  {
+    "id": "screening_policy",
+    "status": "illustrative",
+    "mechanism": "screening",
+    "statement": "Baseline screening starts at age 50 and continues through 74, with 3/2/1-year intervals below the 80th, between 80th and 95th, and at or above the 95th calibration percentiles. Attendance is full, scores fixed, and thresholds frozen. Diagnosis replaces routine screening with treatment and follow-up. Percentile mode is the default for every prediction method. Optional hard mode applies shared cutoffs 0.017 and 0.030 directly to final scores on any selected scale, without absolute-risk calibration. Equality receives the more intensive band; tied scores stay together and percentile band sizes may differ from nominal proportions. Hard mode retains prediction fitting/validation but does not estimate cutoff quantiles.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "synthetic_scores",
+    "status": "illustrative",
+    "mechanism": "prediction",
+    "statement": "Gaussian scores are synthetic research constructions using latent histories. Conditional noise is normal; pooled scores need not be normal. Discrimination targets do not imply absolute-risk calibration or a deployable model. Density changes the shared latent onset histories used to prepare scores and cutoffs; the original generator adds no extra density term. Optional age/density allocation adds separate assumed effects to score ordering while preserving original numerical score pools.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "concordance",
+    "status": "inferred",
+    "mechanism": "prediction",
+    "statement": "Harrell's C-index is calculated by an O(N log N) Riskonomix event-time sweep using scikit-survival's AVL tree and validated against its concordance_index_censored conventions for biological onset. Incident onset compares with a later eligible observation or censoring at the same time; two onsets at the same time do not compare. Event-free completion, competing death, and incomplete follow-up are censored at their recorded times. Score differences within the configured tolerance (default 1e-8) receive half credit. No comparable pairs is undefined. Ordinary binary ROC AUC uses scikit-learn with exact score ties.",
+    "source_url": "https://scikit-survival.readthedocs.io/en/stable/api/generated/sksurv.metrics.concordance_index_censored.html",
+    "source_location": "Harrell's C-index, scikit-survival 0.28; binary ROC AUC, scikit-learn 1.9. Riskonomix declares the onset endpoint and censoring/case-control mapping."
+  },
+  {
+    "id": "endpoint_exclusions",
+    "status": "inferred",
+    "mechanism": "prediction",
+    "statement": "Active occult disease and explicitly supplied resolved records are excluded from both prediction metrics. Incomplete non-event follow-up contributes censored observations to C-index but is excluded from binary AUC. It occurs only if a history ends before the prediction horizon without onset or other-cause death first; baseline entry 50, horizon 10, maximum age 100 prevents this truncation. A resolved pre-entry LMP episode does not exclude later incident onset. Completed non-events, competing deaths, and incomplete records have zero onset signal in the C-index construction. AUC controls are completed non-events and competing deaths.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "prices",
+    "status": "source_mapped",
+    "mechanism": "economics",
+    "statement": "Selected 2018 USD mammography, diagnostic workup, initial treatment, and terminal-treatment tariffs transfer from Lowry Table 1; stage and age mappings are preserved where applicable.",
+    "source_url": "https://academic.oup.com/jnci/article/112/6/582/5567105",
+    "source_location": "Table 1, costs"
+  },
+  {
+    "id": "mammography_discrepancy",
+    "status": "inferred",
+    "mechanism": "economics",
+    "statement": "Riskonomix uses Table 1 mammography price 140.40 USD; prose reports 140.14. The table value plus 56.16 equals the listed combined DBT price 196.56. DBT is not a strategy.",
+    "source_url": "https://academic.oup.com/jnci/article/112/6/582/5567105",
+    "source_location": "Table 1 versus Costs and Utilities prose"
+  },
+  {
+    "id": "tariff_scope",
+    "status": "illustrative",
+    "mechanism": "economics",
+    "statement": "The federal-payer proxy is incomplete. Prediction and annual follow-up prices remain illustrative. Extending the youngest workup tariff below40 and screen-workup tariffs to symptoms is an explicit transfer. Terminal detection uses the distant-stage tariff at cancer death. Baseline digital detection uses Lowry digital-mammography prices; explicit historical-film selection retains a documented tariff transfer.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "utilities",
+    "status": "source_mapped",
+    "mechanism": "economics",
+    "statement": "Baseline general-health utilities use 2024 Appendix A Table 4 constant age bands: 40-49 .863, 50-59 .837, 60-69 .811, 70-79 .771, 80+ .724. Below40 holds .863 as an extrapolation. Cancer/treatment and temporary harms are additional decrements. Explicit configuration overrides remain user assumptions.",
+    "source_url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK603560/pdf/Bookshelf_NBK603560.pdf",
+    "source_location": "Appendix A Table 4, printed81/PDF91"
+  },
+  {
+    "id": "discounting",
+    "status": "inferred",
+    "mechanism": "economics",
+    "statement": "Boundary resources are priced and discounted at event time. Ongoing resources and alive health accrue over intervals and discount at midpoints. Temporary harms use alive interval overlap; no additional half-cycle correction is applied.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "psa_scope",
+    "status": "illustrative",
+    "mechanism": "uncertainty",
+    "statement": "Economic PSA varies only independent mean-one lognormal screening and prediction price multipliers; each draw is shared across strategies and replications on fixed clinical pathways. Equal prediction use makes its shared price changes cancel from incremental costs.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "precision",
+    "status": "illustrative",
+    "mechanism": "uncertainty",
+    "statement": "Simulation precision uses paired replication differences. The sanity check has only two replications and no parameter-uncertainty analysis, so its CEAC is unavailable.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "clinical_cure_calibration",
+    "status": "inferred",
+    "mechanism": "treatment",
+    "statement": "Independent unscreened reference tumors are sampled from non-LMP biology and integrated over onset ages using APC and background-survival weights; clinical detection and survival are probability-weighted. Prior episode exclusion is not modeled in this reference. Fit the cured/uncured mixture to ten-year all-cause targets, using workbook breast cancer survival times reference background survival. Apply the historical constant annual mortality-odds procedure and refit. Reference horizon and probability cutoff are explicit controls. Boundary fits retain residuals; unidentified fits stop preparation. Reference tumors are not retained study women. Only living treatment-eligible diagnoses enter the mixture. Terminal diagnosis weights are saved separately and receive zero survival/benefit. Remaining survival from an existing distant clock is conditioned on survival to diagnosis; source diagnosis-based targets are preserved. Historical all-cause annual-odds targets may be unattainable; background mortality is unchanged by actual treatment. Defined boundaries remain usable, with 1e-8 numerical target matching, raw/applied cure probabilities, achieved survival and a same-reference audit of the previous calculation. With density enabled, onset-age weights integrate six-month onset probabilities over the normalized age-specific density distribution. This does not introduce a direct density effect on growth, subtype, cure or survival; prior-episode exclusion remains an approximation.",
+    "source_url": "https://cisnet.cancer.gov/resources/files/mpd/breast/CISNET_ModelProfile_BREAST_UWISC_001_07232013_58567.pdf",
+    "source_location": "pp.32-33; Riskonomix numerical reference-population adaptation"
+  },
+  {
+    "id": "digital_detection_calibration",
+    "status": "inferred",
+    "mechanism": "detection",
+    "statement": "Default density-specific digital fitting estimates 32 free size probabilities in eight curves (50-64/65+ by A-D) against 64 first/annual/biennial/triennial invasive/in-situ targets. Independent fitting and validation references each use 16000 histories, equally allocating the 12 possible density paths and stratifying first onset within each path. Weights include the path probability, actual first-onset probability, background survival and inverse proposal probability. LMP renewal and detection are integrated. Equal half-year first-exam ages and fixed repeat schedules from 50 through 74 approximate unavailable BCSC histories. Use the study birth cohort and 12-month cancer follow-up truncated at the next attended exam; keep age and density at the attributing exam. Independent validation never refits. Defined converged mismatches remain visible with a two-percentage-point reporting tolerance; unsupported or failed fits stop. Population-average mode retains three curves and 32 targets. DBT and alternative density releases remain reference-only.",
+    "source_url": "https://repub.eur.nl/pub/118968/proefschriftfinaljeroenvandenbroek.pdf",
+    "source_location": "Chapter 9 Appendix Table 3, printed 253-254 / PDF 255-256; Riskonomix reference-population adaptation"
+  },
+  {
+    "id": "roc_conditional_scores",
+    "status": "illustrative",
+    "mechanism": "prediction",
+    "statement": "A complete horizon-specific ordered ROC polyline defines two native piecewise-uniform class-conditional ranking distributions. Boundaries c_j=1-(FPR_j+TPR_j)/2 assign interval control/case masses equal to coordinate increments. The equal-class-mixture score scale is uniform on [0,1], without assuming 50% incidence or absolute-risk calibration. Within each class, scores are independent of exact event time and covariates. Binary eligibility uses incident onset before competing death; completed non-events and competing deaths are controls. Occult, incomplete and explicitly resolved statuses receive outcome-independent Uniform(0,1) native scores. A selected non-case scale applies the same nondecreasing transformation to every status and percentile-derived cutoffs; hard cutoffs are already in selected-score units. Vertical segments become deliberate case-score atoms and also collapse the corresponding excluded-status uniform mass. Native secondary C-index need not equal concordance after rescaling. For occult disease this is an illustrative equal-class-mixture assumption on the ranking scale. All three statuses are excluded from ROC/AUC validation but contribute to screening percentiles. Source endpoint/control/censoring transport requires explicit acknowledgement for known mismatches, with unknowns recorded. Construction is deterministic; independent empirical AUC and untargeted Harrell C-index do not fit the curve. The two supplied three-vertex paths both have theoretical AUC 0.70 and are illustrative, not evidence for external prediction models or full simulator validation.",
+    "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_curve.html",
+    "source_location": "ROC axis/threshold terminology only; interval construction and excluded-status law are explicit Riskonomix modelling assumptions, verified analytically in tests. See docs/methods.html#roc-construction."
+  },
+  {
+    "id": "occult_score_policy",
+    "status": "illustrative",
+    "mechanism": "prediction",
+    "statement": "Native occult score laws are method-specific: ordinary noise with zero onset signal for C-index, unshifted Gaussian noise centered between the -b/2 control and +b/2 case means for Gaussian AUC, and Uniform(0,1) for ROC. On the ROC ranking scale, the uniform law equals a 50:50 mixture of case and control score distributions; it does not imply 50% cancer prevalence. Occult women remain excluded from discrimination metrics and included in screening percentiles. These are illustrative assumptions about prevalent disease, not consequences of future-onset discrimination or evidence of biological validity. For scalar AUC, the default ordinary Gaussian law applies with every ROC family. Optional quantile interpolation sets the native score to (1-w)Q0(v)+wQ1(v) at one shared percentile, before score-scale transformation. The weight defaults to 0.5. Incomplete records use the configured incomplete Gaussian noise. Explicitly resolved records use ordinary noise.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "scalar_source_transport",
+    "status": "inferred",
+    "mechanism": "prediction",
+    "statement": "Scalar model cards separate source-reported discrimination from the synthetic scenario target and record metric, horizons, endpoint, population, citation and event/censoring conventions. Only Harrell C-index and ordinary binary AUC are implemented. Known transfers such as diagnosed cancer to biological onset require explicit acknowledgement; unknown conventions remain warnings. Source provenance and transport acknowledgement do not establish external validity. Sensitivity scenarios preserve original evidence. Larger fitting and validation populations improve precision without propagating parameter uncertainty into economic intervals.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "density_trajectory",
+    "status": "inferred",
+    "mechanism": "population",
+    "statement": "Assign BI-RADS A/B/C/D at age 40 from normalized 2018 Table 2 prevalences, with independent stable density keys. At ages 50 and 65 stay or drop exactly one category; hold after 65. Normalize each rounded prevalence row (40-49 sums to 0.99), then derive the unique adjacent-down transition matrix matching the next normalized marginal. These are Riskonomix-derived transitions, not recovered Model W coefficients. Published 2016 alternative transitions and prevalence releases are archived separately and are not mixed with the selected 2018 marginals. Density is unavailable before 40; natural-history preparation still starts at 20.",
+    "source_url": "https://rgangnon.org/publication/mandelblatt-2018/mandelblatt-2018.pdf",
+    "source_location": "Table 2 printed 15S / PDF 7; Model W 2018 Table 2 and risk-factor section; 2021 CISNET review doi:10.1371/journal.pcbi.1009020"
+  },
+  {
+    "id": "density_onset_transfer",
+    "status": "inferred",
+    "mechanism": "onset",
+    "statement": "Multiply the combined onset rate by the published age/density relative risk before converting to a six-month probability. The risk referent is average population density, not category B. Preserve published risk values without an additional mean-one normalization; normalized prevalence-weighted mean RRs are 1.003939393939394, 1.0135 and 1.0178. Use multiplier 1 before 40 and hold the 65-74 source risk after 74. Applying invasive-cancer RRs to combined progressive/LMP onset while keeping the LMP fraction fixed is an explicit implementation assumption. No APC refit or recovered original density-specific incidence calibration is claimed.",
+    "source_url": "https://rgangnon.org/publication/mandelblatt-2018/mandelblatt-2018.pdf",
+    "source_location": "Table 2 invasive-cancer risks and population-density referent; Model W 2018 risk-factor section; unspecified combined-onset transfer"
+  },
+  {
+    "id": "density_boundary_timing",
+    "status": "inferred",
+    "mechanism": "timing",
+    "statement": "Use age and density at the beginning of the biological onset exposure interval; only APC age and year receive the forward three-year lag. A transition at 50 affects the age 50 screen and exposure 50-50.5, not exposure 49.5-50 whose onset activates at 50. Exams use current age/density. Twelve-month reference attribution freezes both at the owning exam, including across a density transition. Trajectories and process draws are shared across all strategies.",
+    "source_url": null,
+    "source_location": "Explicit Riskonomix timing resolution; original Model W implementation detail unavailable"
+  },
+  {
+    "id": "density_diagnostics",
+    "status": "inferred",
+    "mechanism": "validation",
+    "statement": "Save source and retained trajectory prevalence by role/replication/age/density, eligible potential-onset person-years, realized LMP/progressive onsets, and summed conditional onset probabilities. Compare density-adjusted and population-average expected counts on the same observed eligible exposure. Assigned trajectories include future latent categories even if a woman dies earlier; retained selection can alter their distribution. Potential histories ignore branch diagnosis and are not population diagnosis incidence or independent model validation. Detection reports retain all 64 support/residual/matching records. Full incidence recalibration and external validation remain outstanding.",
+    "source_url": null,
+    "source_location": "Riskonomix diagnostic definitions"
+  },
+  {
+    "id": "density_screen_interval_transfer",
+    "status": "inferred",
+    "mechanism": "detection",
+    "statement": "Published density-specific annual, biennial and triennial intervals are 9-18, 19-30 and 31-42 months. Riskonomix retains its existing mapping: first exam or gap >4 years, annual through 1.5 years, biennial through 2.5 years, otherwise triennial through 4 years. The extension of the triennial row to gaps 3.5-4 years is an assumption for missed or nonstandard schedules. Default attended 1/2/3-year schedules lie in source coverage. Biopsy percentages and prevalence in the 2016 performance table are archived, not adopted as active inputs.",
+    "source_url": "https://repub.eur.nl/pub/118968/proefschriftfinaljeroenvandenbroek.pdf",
+    "source_location": "Chapter 9 Appendix Table 3 footnotes, printed 254 / PDF 256"
+  },
+  {
+    "id": "age_density_score_allocation",
+    "status": "illustrative",
+    "mechanism": "prediction",
+    "statement": "Optional, disabled-by-default allocation reassigns existing scores using entry age, entry density and independent fixed keyed Gaussian noise. Current cohorts share one scoring age, so its added contribution is constant. ROC/AUC preserve exact eligible case/control score pools. C-index preserves the global eligible score pool and tunes the final empirical Harrell C in calibration and separately in each evaluation replication; independent validation keeps the calibration coefficient. Excluded individual scores are unchanged. These coefficients are additional assumptions not identified by Model W or pooled discrimination. Numerical score preservation does not establish absolute-risk calibration or preserve cross-model correlations. Failed tuning retains the closest candidate but stops execution without replacing a previous successful result. Subgroup support gates are display conventions, not scientific validation.",
+    "source_url": null,
+    "source_location": null
+  },
+  {
+    "id": "noncase_score_scales",
+    "status": "illustrative",
+    "mechanism": "prediction",
+    "statement": "Optional uniform, normal, lognormal, logitnormal and one-to-four-component logitnormal mixture non-case laws transform native scores using S=F0_inverse(G0(Z)). Mixture components require positive weights, finite logit means and positive finite logit standard deviations. Weight totals from 0.999999 through 1.000001 are normalized for calculation; supplied and effective weights are retained separately. A single component uses the analytical logitnormal map; multiple components use deterministic bracketed inversion with stable signed tail calculations, independent of batching and without component sampling. Distribution parameters are explicit synthetic assumptions, not absolute-risk calibration. All statuses receive the same nondecreasing transformation; native fitting, allocation, metric tie conventions and random keys remain unchanged. Percentile mode transforms frozen native calibration quantiles and preserves outcomes under strictly increasing mappings. Hard cutoffs compare final scores directly, so scale changes can change outcomes. Exact vertical ROC segments create deliberate score atoms; they are not smoothed. Equal final scores stay together at screening cutoffs, possibly changing percentile group sizes or leaving the middle band empty. Legitimate finite boundary atoms are allowed; infinite generated atoms, accidental numerical collapse and nonconvergent mixture inversion fail without clipping, jitter or resampling. The specified control law precedes allocation; C-index allocation may change final conditional distributions.",
+    "source_url": null,
+    "source_location": "docs/methods.html#score-scales; user-specified distribution construction"
+  },
+  {
+    "id": "exploratory_sensitivity_ranges",
+    "status": "illustrative",
+    "mechanism": "sensitivity",
+    "statement": "Scenario settings are relative to each experiment baseline: growth mean, growth variance and LMP fraction separately x0.8/1/1.2; LMP duration x0.5/1/1.5; four treatment multipliers separately and together x0.8/1/1.2; screening/workup losses separately x0/0.5/1; four cancer/treatment losses together x0.8/1/1.2; screening/workup losses both zero; selected nonreference accuracy -0.05/0/+0.05. Lower treatment multipliers mean stronger treatment. Durations of harms stay fixed. Optional grouped accuracy and named cross-area stress scenarios are disabled by default. These configurable choices are not published confidence intervals, implementation bounds or probability distributions. Baseline mechanisms and source evidence are unchanged; unavailable settings are not clipped or rounded. Disease changes can change entry eligibility. Price uncertainty is conditional on each scenario, not a full joint probabilistic analysis.",
+    "source_url": null,
+    "source_location": "User-specified exploratory design; docs/methods.html#general-sensitivity"
+  },
+  {
+    "id": "hypothetical_roc_sensitivity",
+    "status": "illustrative",
+    "mechanism": "prediction",
+    "statement": "Nonzero theoretical-AUC changes insert exact original-segment midpoints and transform FPR to FPR^p and TPR to 1-(1-TPR)^p. Deterministic logarithmic bisection over p in [1/64,64] targets AUC within 1e-8; existing ROC validation applies. Zero change retains original bytes and curve. Derived curves retain original SHA-256 and source evidence separately from requested/achieved AUC and transformation metadata. Unreachable targets remain unavailable. Synthetic derived curves are hypothetical scenarios, not evidence about real-world model performance or occult-cancer discrimination.",
+    "source_url": null,
+    "source_location": "User-specified exploratory transformation; docs/methods.html#general-sensitivity"
+  },
+  {
+    "id": "empirical_scores",
+    "status": "assumed",
+    "mechanism": "prediction",
+    "statement": "Empirical scores sample observed case/control values with frequency weights. Occult, incomplete and resolved statuses use an equal mixture of the two classes. Imported outcomes and scores retain the declared source-to-Riskonomix endpoint transfer. Source preprocessing and unit conversion are the caller's responsibility.",
+    "source_url": null,
+    "source_location": "Model-specific source metadata and weighted score inputs"
+  },
+  {
+    "id": "analytic_auc",
+    "status": "assumed",
+    "mechanism": "prediction",
+    "statement": "Default equal-binormal population AUC construction uses equal-variance Gaussian means separated by sqrt(2) times noise SD times the inverse standard-normal CDF of the requested AUC. Theoretical AUC and finite-sample diagnostic measurements remain separate.",
+    "source_url": null,
+    "source_location": "docs/methods.html#prediction-endpoints-and-synthetic-scores-reference"
+  },
+  {
+    "id": "covariate_empirical_sampling",
+    "status": "assumed",
+    "mechanism": "prediction",
+    "statement": "Complete-adult empirical exams are sampled within outcome and density using Gaussian age weights with configured bandwidth and recorded exam frequencies. Occult and excluded endpoints use equal conditional case/control mixtures. Pooled source AUC need not equal achieved conditioned AUC. Empty required groups fail preparation; extrapolation and effective support remain visible.",
+    "source_url": null,
+    "source_location": "docs/methods.html#empirical-sampling; supplied model input snapshots"
+  },
+  {
+    "id": "external_covariate_reconstruction",
+    "status": "assumed",
+    "mechanism": "prediction",
+    "statement": "Fixed external, outcome-specific normal-rank linear equations are normalized to residual SD one and centered at age 50. Intercepts cancel from within-class ordering. ROC/AUC score pools and pooled discrimination remain unchanged; residual draws are shared within family and separate from pool draws. Coefficient bootstrap uncertainty is retained in provenance but not propagated by price PSA. These descriptive relationships and endpoint transfers are not validated causal effects.",
+    "source_url": null,
+    "source_location": "docs/methods.html#empirical-sampling; supplied model input snapshots"
+  },
+  {
+    "id": "auc_roc_families",
+    "status": "assumed",
+    "mechanism": "prediction",
+    "statement": "A scalar AUC constrains area. The equal or unequal binormal, either Lehmann orientation, equal-scale bilogistic, concave beta and proper likelihood-ratio binormal represent alternative population shapes. Controls share a Gaussian ranking coordinate. Case quantiles use the inverse of the selected ROC and the control quantile function. All shaped alternatives target population area. Shape and occult settings are explicit scenario assumptions.",
+    "source_url": null,
+    "source_location": "docs/methods.html#auc-roc-families. Hillis, Statistics in Medicine, doi:10.1002/sim.6816. Gneiting and Vogel, Machine Learning, doi:10.1007/s10994-021-06115-2. Sewak and Hothorn, arXiv:2208.03679."
+  }
+]

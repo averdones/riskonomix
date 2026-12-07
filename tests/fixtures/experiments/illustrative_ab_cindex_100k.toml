@@ -1,0 +1,11 @@
+id = "illustrative_ab_cindex_100k"
+title = "Models A versus B — C-index scores, selective screening (80th/95th percentiles) — 100,000 evaluation women — 20 × 5,000"
+defaults = "../../../config/baseline.toml"
+method = "cindex"
+model_cards = ["../../../config/models/model_a_cindex_070/model.toml", "../../../config/models/model_b_cindex_075/model.toml"]
+reference = "model_a_cindex_070"
+comparators = []
+
+[overrides.population]
+cohort_n = 5000
+replications = 20

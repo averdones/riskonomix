@@ -1,0 +1,18 @@
+# Shared 100,000-woman research population; selective screening policy.
+id = "roc_cd_selective_p80_p95_100k"
+title = "Models C versus D — ROC scores, selective screening (80th/95th percentiles) — 100,000 evaluation women — 20 × 5,000"
+defaults = "../../../config/baseline.toml"
+method = "roc"
+model_cards = ["../../../config/models/model_c_roc_low_fpr/model.toml", "../../../config/models/model_d_roc_high_fpr/model.toml"]
+reference = "model_c_roc_low_fpr"
+comparators = []
+
+[overrides.screening]
+# Both models: below p80 every 3 years; p80 to below p95 every 2; p95+ annually.
+percentiles = [0.80, 0.95]
+
+[overrides.population]
+# Each replication has different women; models and policies share their histories.
+# Calibration and validation use 2,000 each: 104,000 retained women overall.
+cohort_n = 5000
+replications = 20

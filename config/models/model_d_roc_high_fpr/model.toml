@@ -1,0 +1,31 @@
+id = "model_d_roc_high_fpr"
+label = "Illustrative Model D — stronger at high FPR"
+noise_identity = "model_d"
+origin = "illustrative"
+
+[roc]
+curve_path = "roc.csv" # Relative to this model card.
+prediction_horizon_years = 10.0
+evaluation_horizon_years = 10.0
+interpolation = "linear"
+score_scale = { kind = "native" } # Exact ROC interval construction; optional non-case score scales are available.
+other_excluded_status_law = "uniform_0_1" # Incomplete/resolved; the method-specific occult policy also uses Uniform(0,1) for ROC.
+published_auc_tolerance = 0.01 # Absolute AUC difference; never alters the curve.
+sparse_warning_vertices = 3
+acknowledge_auc_discrepancy = false
+auc_discrepancy_rationale = ""
+acknowledge_transport = false
+transport_rationale = ""
+[roc.source]
+score_description = "One baseline ten-year incident-onset ranking score"
+endpoint = "incident_onset"
+case_definition = "incident_by_horizon_before_competing_death"
+control_definition = "event_free_or_competing_death"
+competing_death = "control"
+censoring_method = "exclude_incomplete"
+citation = "Riskonomix illustrative equal-AUC ROC example; no external model evidence"
+population = "Riskonomix retained women assessed at baseline"
+origin = "illustrative"
+definition_notes = "Incomplete, occult and resolved statuses are excluded from binary discrimination."
+# Optional source fields: published_auc, published_cindex, sample_size,
+# published_auc_interval. Published C-index is comparison metadata, never a target.

@@ -1,0 +1,25 @@
+id = "model_b_cindex_075"
+label = "Illustrative Model B — C-index 0.75"
+noise_identity = "model_b"
+origin = "illustrative"
+
+[cindex]
+score_scale = { kind = "native" } # Preserve the Gaussian ranking scale.
+target = 0.75
+prediction_horizon_years = 10.0
+evaluation_horizon_years = 10.0
+acknowledge_transport = false
+transport_rationale = ""
+
+[cindex.source]
+score_description = "One baseline ten-year incident-onset ranking score"
+citation = "Riskonomix illustrative scalar specification; no external model evidence"
+population = "Riskonomix retained women assessed at baseline"
+endpoint = "incident_onset"
+metric = "harrell_cindex"
+case_definition = "incident_by_horizon_before_competing_death"
+control_definition = "not_applicable"
+competing_death = "censored"
+censoring_method = "right_censored"
+definition_notes = "Harrell comparable-pair ordering; incomplete histories are censored. Occult and resolved records are excluded. Score ties use the experiment's declared tolerance."
+# No reported_value, sample_size or reported_interval: this is illustrative evidence.

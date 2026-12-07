@@ -1,0 +1,81 @@
+id = "auc_families_contract"
+title = "Scalar AUC reconstruction contract"
+defaults = "../../../config/baseline.toml"
+comparators = []
+reference = "equal"
+
+[[conditions]]
+id = "equal"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "unequal"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "power"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "reverse"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "logistic"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "beta"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "wider"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[[conditions]]
+id = "narrower"
+card = "../../../config/models/model_a_auc_070/model.toml"
+method = "auc"
+draw_group = "shared_auc"
+
+[overrides]
+analyses = []
+
+[overrides.models.unequal.definition.roc_family]
+kind = "binormal_unequal"
+
+[overrides.models.power.definition.roc_family]
+kind = "lehmann"
+
+[overrides.models.reverse.definition.roc_family]
+kind = "lehmann_reverse"
+
+[overrides.models.logistic.definition.roc_family]
+kind = "bilogistic"
+
+[overrides.models.beta.definition.roc_family]
+kind = "beta"
+
+[overrides.models.beta.definition.occult_scores]
+kind = "quantile_interpolation"
+
+[overrides.models.wider.definition.roc_family]
+kind = "proper_binormal"
+
+[overrides.models.narrower.definition.roc_family]
+kind = "proper_binormal"
+branch = "case_narrower"

@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Install, choose settings, run a study, and read its results. Full technical and maintenance references follow the practical instructions."><title>Running and extending Riskonomix</title><style>
+:root{color-scheme:light;--ink:#243330;--muted:#53645f;--accent:#24665d;--line:#d5dfd9;--paper:#fffefa;--wash:#edf3ef;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:#f3f4ef;color:var(--ink);font:17px/1.72 var(--serif)}a{color:var(--accent);text-underline-offset:3px}a:hover{color:#103f36}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #a95b26;outline-offset:4px}h1,h2,h3,h4{line-height:1.2;scroll-margin-top:24px}h1{font-size:clamp(2.35rem,4.5vw,3.8rem);letter-spacing:-.035em;font-weight:normal;margin:18px 0 24px;max-width:850px}h2{font-size:2rem;font-weight:normal;letter-spacing:-.02em;margin:0 0 26px}h3{font:650 1.13rem/1.4 var(--sans);margin:34px 0 14px}h4{font:650 1rem/1.4 var(--sans)}p{margin:0 0 18px}li{margin-bottom:9px}strong{font-weight:700}.eyebrow,.kicker{font:650 .72rem/1.5 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}.masthead{max-width:1420px;margin:auto;padding:22px 42px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;font:500 .8rem/1.5 var(--sans)}.masthead a{text-decoration:none}.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:46px;max-width:1350px;margin:0 auto;padding:40px 38px 80px}.contents{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font:.78rem/1.45 var(--sans);padding:6px 14px 15px 0}.contents ol{list-style:none;margin:15px 0;padding:0}.contents li{margin:0 0 2px}.contents a{display:block;padding:7px 10px;text-decoration:none;border-left:2px solid transparent;color:var(--muted)}.contents a:hover,.contents a[aria-current]{background:#e4ede7;border-left-color:var(--accent);color:var(--accent)}.contents summary{font-weight:650;color:var(--ink);cursor:pointer}.contents .toc-sub a{font-size:.73rem;padding-left:21px}.paper{min-width:0;background:var(--paper);padding:46px 48px 50px;box-shadow:0 2px 16px #24333009;border:1px solid #e4e8e0}.lead{font-size:1.18rem;line-height:1.65;color:#3e514a}.meta{display:flex;flex-wrap:wrap;gap:10px 25px;font:.78rem/1.5 var(--sans);border-top:1px solid var(--line);padding-top:18px;margin:30px 0}.section{padding-top:44px;margin-top:44px;border-top:1px solid var(--line)}.section>.kicker{margin-bottom:10px}.note,.example{margin:26px 0;padding:20px 24px;background:var(--wash);border-left:3px solid var(--accent)}.example{background:#f5f0e6;border-color:#a77536}.note p:last-child,.example p:last-child{margin-bottom:0}.small,.caption,figcaption{font:.81rem/1.6 var(--sans);color:var(--muted)}.small{margin:10px 0 18px}.tw{overflow:auto;max-width:100%;margin:24px 0;border:1px solid var(--line);border-radius:3px}table{border-collapse:collapse;width:100%;font:.81rem/1.55 var(--sans);font-variant-numeric:tabular-nums}caption{text-align:left;padding:13px 15px;background:#eaf0eb;color:var(--ink);font-weight:650}th{font-weight:650;text-align:left;background:#f2f5ef;color:#344a41}th,td{border-bottom:1px solid #e0e6df;padding:10px 13px;vertical-align:top}tbody tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:#fafbf6}figure{margin:30px 0}figure svg{width:100%;height:auto;display:block;background:#f7f9f4;border:1px solid var(--line);border-radius:4px}figcaption{margin-top:12px}.equation{padding:18px 15px;background:#f5f7f1;border:1px solid #e0e6dc;margin:23px 0;display:flex;gap:20px;align-items:center;overflow:auto}.equation math{flex:1;margin:0;min-width:max-content;font-size:1.12em}.eqno{font:.8rem var(--sans);white-space:nowrap;color:var(--muted)}math{font-family:'STIX Two Math','Cambria Math',math}math[display=inline]{font-size:1em}pre{font:.78rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;background:#eff3ed;padding:19px;border:1px solid var(--line);border-radius:4px;white-space:pre}code{font:.83em ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;background:#edf1e9;padding:2px 4px}pre code{padding:0;background:none}.section details{margin:24px 0;border:1px solid var(--line);padding:16px 18px;border-radius:3px}.section summary{font:650 .94rem/1.5 var(--sans);cursor:pointer}.section details[open]>summary{margin-bottom:20px}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:18px 0;font:.78rem/1.5 var(--sans)}.controls label{display:grid;gap:5px}.controls input{width:min(290px,100%)}button,input,select{font:inherit;color:var(--ink);padding:8px 11px;border:1px solid #a4b5a8;border-radius:4px;background:#fffefa}button{cursor:pointer}button:hover{background:var(--wash)}button:disabled{opacity:.45;cursor:default}.status{min-height:1.5em;font:.77rem/1.5 var(--sans)}.dataset .tw{max-height:620px}.dataset thead th{position:sticky;top:0;z-index:1}.dataset td{white-space:nowrap}.dataset table{font-size:.73rem}.dataset .dataset-summary{margin-top:12px}.print-data-summary{display:none}.refs li{padding-left:5px}.refs a{overflow-wrap:anywhere}.endnote{font:.78rem/1.6 var(--sans);margin-top:42px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted)}[hidden]{display:none!important}.skip{position:absolute;top:-100px;left:10px;background:white;padding:10px;z-index:9}.skip:focus{top:8px}.anchor{scroll-margin-top:28px}.coverage td:first-child{font-weight:650}.source-status{font:.7rem var(--sans);border:1px solid var(--line);padding:3px 7px;border-radius:4px;display:inline-block;margin-bottom:8px}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr);gap:22px;padding:28px 20px}.paper{padding:32px 28px}.contents{font-size:.74rem}}
+@media(max-width:760px){.masthead{padding:18px 20px}.layout{display:block;padding:18px 12px}.contents{position:static;max-height:none;padding:10px 12px 20px}.contents ol{columns:2;column-gap:20px}.contents li{break-inside:avoid}.paper{padding:28px 20px}body{font-size:16px}h2{font-size:1.65rem}.section{padding-top:30px;margin-top:30px}.equation{padding:14px 10px}.diagram-wide{overflow:auto}.diagram-wide svg{min-width:610px}.meta{gap:10px}.dataset .tw{max-height:440px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@page{size:auto;margin:18mm 16mm}
+@media print{html{scroll-behavior:auto}body{background:white;color:black;font:10.5pt/1.5 Georgia,serif}.masthead,.contents,.controls,.status,.skip,.screen-only{display:none!important}.layout{display:block;padding:0;max-width:none}.paper{border:none;box-shadow:none;padding:0}.section{margin-top:22pt;padding-top:20pt}.section details{border:0;padding:0}.section details>summary{margin:10pt 0}.section details>*{display:block!important}h1{font-size:28pt}h2{font-size:20pt}h3{font-size:12pt}h1,h2,h3,h4,caption,summary{break-after:avoid}p{orphans:3;widows:3}figure,.equation,.note,.example{break-inside:avoid}figure svg{max-height:220mm;min-width:0}.diagram-wide{overflow:visible}.tw{overflow:visible;border-color:#bbb}table{font-size:8pt}thead{display:table-header-group}tr{break-inside:avoid}a{color:inherit;text-decoration:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt}.dataset .controls,.dataset .status,.dataset .tw{display:none!important}.print-data-summary{display:block!important;font:9pt/1.5 system-ui,sans-serif}.bulk-appendix details{break-inside:avoid}.bulk-appendix .dataset-summary{display:block!important}math{font-size:1em}.meta{font-size:9pt}}
+
+/* The main reading path stays short; the full reference is available on demand. */
+.reading-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0;font:.8rem/1.5 var(--sans)}
+.reading-tools p{margin:0}.reference>summary{color:var(--accent)}.reference>summary::marker{color:var(--accent)}
+.reference[open]{background:#fffefa}.reference p,.reference li{line-height:1.65}
+.contents .reference-nav{margin-top:15px;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:480px){.contents ol{columns:1}.equation{gap:10px}.reading-tools button{width:100%}.paper{padding:24px 16px}}
+@media print{.reading-tools{display:none!important}.reference::details-content{display:contents!important}.section details::details-content{display:contents!important}}
+
+/* Native MathML: readable formulas, stable equation numbers and local fonts. */
+.equation{padding:18px 16px;background:#f7f9f5;border:1px solid #d6e1d8;border-radius:6px;gap:16px;overflow:visible;break-inside:avoid}
+.equation-body{flex:1;min-width:0;overflow-x:auto;padding:8px 2px 12px}
+.equation-body math{width:max-content;min-width:100%;font-size:1.15em;margin:0}
+.equation .eqno{flex:none;align-self:center;padding:4px 0;text-decoration:none;font-variant-numeric:tabular-nums}
+.equation .eqno:hover{text-decoration:underline}.equation:target{outline:2px solid var(--accent);outline-offset:3px}
+.apc-equation{border-left:3px solid var(--accent);background:#f0f5ef}
+math{font-family:'STIX Two Math','Cambria Math','Latin Modern Math',math}math mtext{font-family:var(--serif)}
+.paper p,.paper li,.paper dd{overflow-wrap:break-word}
+.notation{display:grid;grid-template-columns:minmax(130px,auto) minmax(0,1fr);gap:0 22px;margin:24px 0;font-size:.94em}
+.notation dt,.notation dd{padding:11px 0;border-bottom:1px solid var(--line);margin:0}.notation dt{font-weight:600}.notation dd{color:var(--muted)}
+@media(max-width:760px){.equation{padding:10px;gap:10px}.equation-body math{font-size:1.06em}.notation{display:block}.notation dt{padding-bottom:2px;border:0}.notation dd{padding-top:2px}}
+@media print{.section details>.equation{display:flex!important}.section details>.notation{display:grid!important}.equation{background:none;border-color:#bbb;padding:10pt}.equation-body{overflow:visible}.equation-body math{font-size:1em}.notation dt,.notation dd{break-inside:avoid}}
+
+@media screen and (max-width:700px) {
+  .preparation-table, .preparation-table tbody, .preparation-table tr, .preparation-table td { display:block; width:100%; }
+  .preparation-table caption { display:block; width:100%; box-sizing:border-box; }
+  .preparation-table thead { display:none; }
+  .preparation-table tr { padding:.65rem 0; border-top:1px solid var(--line); }
+  .preparation-table td { box-sizing:border-box; border:0; padding:.4rem .8rem; }
+  .preparation-table td::before { content:attr(data-label); display:block; margin-bottom:.2rem; font-weight:700; }
+}
+</style></head>
+<body><header class="masthead"><strong>Riskonomix 0.1.0</strong><a href="methods.html">Scientific methods</a><a href="developer.html">Developer guide</a></header><main class="paper" id="main"><h1>Running and extending Riskonomix</h1><section class="section" id="start"><h2>Install and run</h2><p>Riskonomix 0.1.0 requires Python 3.15.2 and uv. The lockfile records the tested dependency set. The library contains risk construction, clinical simulation, economic analysis and portable result reporting. Research designs and source-data preparation belong to applications using the library.</p><pre><code>uv sync --locked
+uv run --locked riskonomix run --config config/verification/sanity_check.toml
+uv run --locked riskonomix inspect .riskonomix/verification/sanity_check
+uv run --locked riskonomix report .riskonomix/verification/sanity_check</code></pre><p>Open the saved report.html locally. The sanity configuration has two C-index strategies, 2,000 calibration women, 2,000 validation women and 1,000 evaluation women in two replications; optional analyses are disabled. This is software verification with illustrative inputs, not a validated reproduction of CISNET Model W.</p></section>
+<section class="section" id="configuration"><h2>Choose settings</h2>
+<p>Keep shared scientific, economic, execution, fitting, presentation and analysis defaults in the annotated <code>config/baseline.toml</code>. Each reusable model owns a card and supporting files. An experiment declares its own ID, title, shared-defaults file, selected model-card files, one method, reference, optional conventional comparator, and checked overrides. Defaults, experiment overrides and explicit run overrides are applied in that order and strictly validated with Pydantic. Resolved runtime settings are recursively immutable.</p>
+<pre><code>config/
+  baseline.toml
+  models/&lt;model_id&gt;/model.toml + supporting inputs
+  experiments/                 # New designs, optionally grouped by study
+  verification/sanity_check.toml</code></pre>
+<h3 id="reanalysis">Analyze completed results without simulation</h3>
+<p><code>riskonomix run --config CONFIG --reanalyze-from BUNDLE</code> derives a new result from saved patient outcomes and price-PSA outcomes. It permits removing strategies, changing the incremental reference, WTP/CEAC evaluation grids, confidence levels and presentation settings. Retained scientific settings, model inputs, prices, utilities, seed and price-draw settings must match. It rejects missing artifacts, incomplete sensitivity children and incompatible scientific code or inputs; it never falls back to preparation, simulation, valuation or price sampling. Sensitivity children are rebuilt from their saved numerical artifacts. Bundles with application-owned analyses require that application’s reanalysis entry point.</p>
+<pre><code class="language-sh">uv run --locked riskonomix run --config config/verification/sanity_check.toml \
+  --reanalyze-from .riskonomix/verification/sanity_check \
+  --set 'execution.output_root=".riskonomix/previews/reanalysis"'</code></pre>
+<p>The command checks storage before deriving results. It independently preserves the source under <code>OUTPUT/.reanalysis_sources/EXPERIMENT/SOURCE_RUN_ID/</code>, using copy-on-write when available and ordinary copies otherwise. Filtered tables use lossless Zstandard compression. Sampling-based storage estimates include a twofold rewrite margin, scratch allowance and 1 GiB reserve; disk exhaustion still fails safely without replacing the previous publication. The complete source provenance and manifest hash, current analysis configuration, current code/Git provenance, and a reanalysis fingerprint identify the derived result. Existing writer locks, staged directories and recoverable replacement govern publication; numerical artifacts precede rendering.</p>
+
+<h3 id="model-map">Machine-readable system catalogue</h3>
+<p><a href="model-map.json">model-map.json</a> is a generated catalogue for two distinct diagrams: a patient lifecycle flowchart and a system dependency map. The patient flow records preparation, entry eligibility, the six-month clinical loop, decisions, outcomes, and terminal routes. The dependency graph connects components, every configuration field and method variant, scientific input tables, fixed rules, fitted quantities, clinical state, and numerical outputs. Shared IDs connect the two views and support later expansion of a component into its parameters.</p>
+<p>The JSON includes descriptions, units, options, baseline values, conditional constraints, model-card specifications, source references, evidence limitations and input hashes. Large input tables are described and referenced; their numerical rows remain in the CSVs and scientific appendix. It describes the whole current system, not the resolved settings or fitted results of a particular experiment. The existing code and validated configuration determine executable behavior. Diagram rendering and experiment-specific exports are separate future work.</p>
+<p>From the imported source checkout, generate or check the catalogue with the packaged command:</p>
+<pre><code class="language-sh">uv run --locked riskonomix model-map --output docs/model-map.json
+uv run --locked riskonomix model-map --check docs/model-map.json</code></pre>
+<p>The two modes are mutually exclusive. Output mode validates before writing; check mode is read-only and exits nonzero for a stale file or invalid sources. Neither mode prepares a study, fits a model, draws randomness, converts inputs, or touches result bundles. An installed wheel without the source configuration and guides cannot generate this repository catalogue.</p>
+<p>Maintain field explanations, scientific rules and workflow definitions in the packaged catalogue annotation modules when changing their implementation. Schema/default extraction is automatic; semantic explanations require review. Coverage checks reject unannotated fields, validators, scientific tables and result-table schemas. Source fingerprints include code, inputs and the current guides, so regenerate after documentation changes too. Deterministic output has no generation timestamp or changing Git HEAD metadata. Graph checks validate references, branches, reachability and explicit loops; they do not prove the scientific correctness of prose.</p>
+<h3 id="versions">Versions and experiment records</h3><p>The package starts at 0.1.0. New results default to results/v0.1.0/&lt;experiment_id&gt;/. Commit study configurations before research execution. Bundles record package version, code/input hashes and the imported checkout's commit, tags, working-tree state and lockfile hash, or explicit unavailability for an installed wheel. Only current-format bundles are supported. Annotated release tags name immutable committed checkpoints; change versions only on explicit instruction.</p><h3 id="general-sensitivity">Configure general sensitivity analysis</h3>
+<p>Every scenario is relative to the experiment’s resolved baseline and evaluates all selected strategies. The default catalog has <strong>25 + 2m non-baseline scenarios</strong>, where m is the number of selected nonreference prediction models, before removing duplicates or recording unavailable settings. The catalog also keeps explanatory baseline labels, which point to the parent result. No experiment names or model IDs are special-cased.</p>
+<div class="tw"><table><caption>Sensitivity selections in the shared baseline</caption><thead><tr><th>Setting</th><th>Values and behavior</th></tr></thead><tbody>
+<tr><td><code>sensitivity.areas</code></td><td><code>disease</code>, <code>treatment</code>, <code>quality_of_life</code>, <code>accuracy</code>; all four by default. An empty list disables these areas.</td></tr>
+<tr><td><code>disease_tests</code></td><td><code>growth_mean</code>, <code>growth_variance</code>, <code>lmp_fraction</code>, <code>lmp_duration</code>; each selected independently.</td></tr>
+<tr><td><code>treatment_tests</code></td><td><code>chemotherapy</code>, <code>hormonal</code>, <code>trastuzumab</code>, <code>distant_her2</code>, <code>all</code>; the last varies all four together.</td></tr>
+<tr><td><code>quality_of_life_tests</code></td><td><code>screening</code>, <code>diagnostic</code>, <code>cancer_treatment</code>, <code>no_screening_workup</code>; all enabled by default. Cancer/treatment varies all four stage losses together.</td></tr>
+<tr><td><code>accuracy_tests</code>, <code>models</code></td><td><code>["individual"]</code> by default; add <code>all_selected</code> for a grouped change. Models default to <code>"all_nonreference"</code> or an explicit list of selected nonreference model IDs. Conventional strategies are evaluated but have no accuracy target.</td></tr>
+<tr><td>Factor grids</td><td><code>disease_factors</code>, <code>treatment_factors</code>, <code>cancer_loss_factors</code>: 0.8, 1, 1.2. <code>lmp_duration_factors</code>: 0.5, 1, 1.5. <code>procedure_loss_factors</code>: 0, 0.5, 1. All are configurable exploratory choices.</td></tr>
+<tr><td><code>accuracy_changes</code>, <code>targets</code></td><td>Relative changes default to −0.05, 0, +0.05. A nonempty <code>targets</code> grid replaces relative changes for scalar accuracy tests; it is unavailable for ROC. Combined scenarios use their own relative changes. Source evidence is unchanged.</td></tr>
+<tr><td><code>combined_scenarios</code></td><td>Empty by default. Select any of <code>faster_weaker_higher_weaker</code>, <code>faster_weaker_lower_stronger</code>, <code>slower_stronger_higher_weaker</code>, <code>slower_stronger_lower_stronger</code>; each runs separately for each selected nonreference model. This selection is independent of <code>areas</code>.</td></tr>
+<tr><td><code>sensitivity.combined</code></td><td>Low/high pairs: <code>growth_factors</code> and <code>treatment_factors</code> [0.8, 1.2], <code>procedure_loss_factors</code> [0.5, 1], <code>cancer_loss_factors</code> [0.8, 1.2], <code>accuracy_changes</code> [−0.05, +0.05]. Lower treatment multipliers mean stronger treatment.</td></tr>
+</tbody></table></div>
+<p>All test selections can be empty. Checked experiment overrides and the existing <code>--set</code> mechanism use these same paths. For example, selecting <code>sensitivity.areas=["quality_of_life"]</code> restricts the ordinary catalog to quality of life; selecting <code>sensitivity.quality_of_life_tests=["no_screening_workup"]</code> restricts that area to its zero-loss group. Optional combinations require a nonempty explicit selection. Old <code>discrimination_sensitivity</code> analysis names are rejected; no compatibility reader is provided.</p>
+<p>Before screening execution, progress lists selected labels, unavailable reasons and the number of unique child runs. Children inherit population sizes, random identities and enabled price PSA, and disable recursive sensitivity. Identical scenarios share one child result. Quality-of-life changes revalue saved clinical ledgers, even when disposable caches are disabled. Accuracy changes reuse compatible histories, clinical fits and unchanged screening branches. Treatment changes rebuild cure fits and outcomes while retaining histories and detection fits. Disease changes regenerate histories and dependent detection, cure and prediction preparation. Scalar targets stay fixed in disease-only scenarios. Numerically fitted coefficients are recomputed on each scenario’s calibration women; analytic AUC b remains determined by target AUC and noise SD. Percentile cutoffs are recalculated from the scenario’s calibration scores, while hard cutoffs remain configured values. Disease changes can change entry eligibility; cross-scenario cohorts are not claimed identical.</p>
+<p>Out-of-range settings, off-grid LMP durations and unreachable ROC targets are recorded as unavailable with reasons, without clipping or rounding. A fitting or execution error is a failed scenario. Other scenarios continue; failed requested stages prevent publication and preserve the previous successful result. Unavailable exploratory settings are reported without being treated as execution failures. Independent presentation failures retain completed numerical results.</p>
+<p>Reports group scenarios into the four areas and an optional combined section. <code>metadata/sensitivity_catalog.json</code> and <code>tables/sensitivity_catalog.parquet</code> retain each label, changed parameters with baseline/scenario values, affected models, execution identity, status, reason, reuse identity and relative bundle link. Canonical <code>sensitivity</code>, <code>sensitivity_nmb</code>, <code>sensitivity_performance</code>, <code>sensitivity_clinical_diagnostics</code> and <code>sensitivity_roc</code> tables retain outcomes, configured WTP values, requested/achieved performance, fit diagnostics and overlay coordinates. Rendering and inspection use these saved numerical artifacts after relocation.</p>
+<p>ROC scenarios keep <code>source.csv</code> and source evidence unchanged, save <code>derived.csv</code>, and record the original SHA-256, transformation exponent, requested/achieved AUC and hypothetical interpretation in the ROC metadata. The existing score generator consumes the derived curve. Exact segment midpoints precede the coordinate transformation; deterministic log-scale bisection over [1/64, 64] targets theoretical AUC within 1e−8. A zero change uses the original input unchanged. These transformations and all factor grids are exploratory assumptions, not confidence intervals or a joint probability distribution. Child CEACs describe price uncertainty conditional on each scenario.</p>
+<h3 id="prediction-construction-validation">Prediction construction and validation: implementation contract</h3>
+<p><strong>Read this section before interpreting a calibration table or explaining why calibration women exist.</strong> Construction, finite-sample fitting, independent simulated validation, patient-held-out source validation and clinical calibration are different operations. A table or API named calibration or fit does not imply that every selected method numerically estimates a parameter.</p>
+<div class="tw"><table class="preparation-table"><caption>How each prediction method obtains its score construction</caption><thead><tr><th scope="col">Selected method</th><th scope="col">Parameter or construction</th><th scope="col">Role of prediction-calibration women</th></tr></thead><tbody>
+<tr><td data-label="Selected method">Gaussian AUC, <code>[auc] construction = "analytic"</code></td><td data-label="Parameter or construction">Compute <code>b = sqrt(2) * prediction.noise_sd * Phi_inverse(target)</code>. The card supplies AUC, not b. Case/control native means are the common noise mean plus/minus b/2.</td><td data-label="Role of prediction-calibration women">Record achieved discrimination and score diagnostics. No women are needed to calculate b; it depends only on target AUC and Gaussian noise SD.</td></tr>
+<tr><td data-label="Selected method">Gaussian AUC, <code>[auc] construction = "fit"</code></td><td data-label="Parameter or construction">Numerically adjust b against measured AUC while holding one simulated cohort's histories and score noise fixed. This is the default for the equal-binormal family when construction is omitted.</td><td data-label="Role of prediction-calibration women">Supply the finite-sample fitting objective. This is optional for Gaussian AUC; it is not required to generate scores from a supplied AUC.</td></tr>
+<tr><td data-label="Selected method">Other scalar AUC families</td><td data-label="Parameter or construction">Resolve the selected shape and match the population AUC with a formula or deterministic inversion.</td><td data-label="Role of prediction-calibration women">Record sample discrimination and estimate cutoffs in percentile mode.</td></tr>
+<tr><td data-label="Selected method">Gaussian C-index</td><td data-label="Parameter or construction">Numerically fit the onset-time signal multiplier. The relationship depends on histories, censoring and comparable pairs, so the current construction has no analogous simple universal inverse.</td><td data-label="Role of prediction-calibration women">Supply the base generator's fitting objective. The optional age/density allocation layer has an additional C-index fit described separately.</td></tr>
+<tr><td data-label="Selected method">Supplied ROC or empirical scores</td><td data-label="Parameter or construction">Construct from the declared ROC vertices or observed score frequencies; no b is fitted.</td><td data-label="Role of prediction-calibration women">Record discrimination and other preparation diagnostics.</td></tr>
+</tbody></table></div>
+<p><strong>Screening cutoffs are separate from parameter fitting.</strong> For every method, percentile mode estimates cutoffs from retained calibration scores and freezes them. Hard mode uses configured final-score cutoffs, without estimating them from a cohort. Thus analytic AUC, ROC and empirical methods with hard cutoffs retain calibration women for diagnostics, not to determine b, source distributions or numerical policy cutoffs. The current workflow still creates this group; the documentation does not imply it has been removed.</p>
+<p>Both equal-binormal options assume equal-variance Gaussian native ranking scores. Analytic construction targets population AUC; numerical fitting targets measured AUC in one finite simulated sample. Neither promises exact achieved AUC in fresh validation or evaluation women. A strictly increasing transformation to a supplied non-case distribution, including a logit-normal mixture, does not require refitting b. Source non-case parameters are supplied inputs, not estimates from simulated calibration women. See the <a href="methods.html#gaussian-reference">derivation and interpretation</a>.</p>
+<p><strong>Actual dispatch and saved evidence.</strong> <code>study._fit_models</code> calls <code>GaussianAUCGenerator.fit</code> for either equal-binormal AUC option. The analytic branch calculates b directly and returns a <code>FitResult</code> with an empty trace and zero iterations; the calibration table records <code>preparation_kind = "construction"</code> and <code>theoretical_auc</code>. Its success means the analytic construction exists, not that the measured sample AUC met <code>fit_tolerance</code>. Check the selected card's construction field and saved preparation kind instead of inferring a numerical search from the method name or table name.</p>
+<div class="tw"><table class="preparation-table"><caption>Separate populations and what they establish</caption><thead><tr><th scope="col">Population</th><th scope="col">Default size and use</th><th scope="col">What it does not establish</th></tr></thead><tbody>
+<tr><td data-label="Population">Simulated prediction calibration</td><td data-label="Default size and use">2,000 retained women; method-specific fitting or diagnostics, and percentile cutoffs when selected.</td><td data-label="What it does not establish">It does not estimate externally supplied ROC/AUC, non-case distribution parameters or density coefficients from real patients.</td></tr>
+<tr><td data-label="Population">Simulated prediction validation</td><td data-label="Default size and use">2,000 different retained women and independent score noise; measure prepared discrimination and score/ROC diagnostics without retuning.</td><td data-label="What it does not establish">It does not test reconstruction on unseen real patients or validate clinical outcomes. Bootstrap intervals condition on the prepared inputs.</td></tr>
+<tr><td data-label="Population">Simulated evaluation</td><td data-label="Default size and use">100,000 women in 20 cohorts of 5,000 for research; shared across compared representations and policies. These women supply clinical and economic outcomes.</td><td data-label="What it does not establish">A finite evaluation AUC need not equal a supplied population AUC. It does not trigger analytic AUC refitting.</td></tr>
+<tr><td data-label="Population">Real source training/test patients</td><td data-label="Default size and use">Separate optional source analyses; an 80/20 split keeps every examination from one patient together. The training side supplies reconstruction inputs and the test side supplies an unseen empirical reference.</td><td data-label="What it does not establish">These patients are not the simulator's three populations, and the original predictive models are not retrained. Eligibility exclusions are separate from deliberate holdout.</td></tr>
+<tr><td data-label="Population">Clinical cure and mammography references</td><td data-label="Default size and use">Separate clinical preparation/validation populations with their own settings, targets and diagnostics.</td><td data-label="What it does not establish">The 2,000 prediction-calibration women are not these clinical references.</td></tr>
+</tbody></table></div>
+<p>Source training and held-out checks belong to the calling research application. They do not run during engine preparation. Independent simulated validation does not retune scores; discrepancies remain diagnostics. Invalid inputs or an unsuccessful requested fit can stop preparation.</p>
+
+
+<h3 id="auc-family-configuration">Selecting a ROC family from a scalar AUC</h3>
+<p>The following additions to a model card use the beta ROC for its existing target and interpolate native occult scores. Both parameter lines are optional. Omitting both tables retains the equal-binormal family and legacy Gaussian occult noise. An experiment-wide condition label named <code>family</code> groups representations of the same prediction model and is independent of <code>auc.roc_family</code>.</p>
+<pre><code>[auc.roc_family]
+kind = "beta"
+concentration = 2.0
+
+[auc.occult_scores]
+kind = "quantile_interpolation"
+case_weight = 0.5</code></pre>
+<div class="tw"><table><caption>Accepted AUC family selections and their model-card parameters</caption><thead><tr><th>Family kind</th><th>Optional shape fields and defaults</th></tr></thead><tbody>
+<tr><td><code>binormal_equal</code></td><td>Equal SD. Choose <code>[auc] construction = "fit"</code> or <code>"analytic"</code>.</td></tr>
+<tr><td><code>binormal_unequal</code></td><td><code>sd_ratio = 1.5</code>, strictly positive.</td></tr>
+<tr><td><code>proper_binormal</code></td><td><code>noncentrality = 1.0</code>, at least zero. <code>branch = "case_wider"</code> or <code>"case_narrower"</code>.</td></tr>
+<tr><td><code>lehmann</code>, <code>lehmann_reverse</code>, <code>bilogistic</code></td><td>The chosen AUC determines the power or logistic shift.</td></tr>
+<tr><td><code>beta</code></td><td><code>concentration = 2.0</code>. Valid concentrations depend on target AUC as described in the <a href="methods.html#auc-roc-families">methods guide</a>.</td></tr>
+</tbody></table></div>
+<p>The six alternatives use <code>construction = "analytic"</code>, which here means a population objective and can include numerical inversion. Selecting a new family automatically supplies its applicable construction and shape defaults. Explicitly requesting <code>"fit"</code> for an alternative fails validation. A switch replaces the previous family's shape fields. Override individual values with <code>models.&lt;id&gt;.definition.roc_family.concentration</code> or select a family using <code>models.&lt;id&gt;.definition.roc_family.kind</code> in checked experiment or per-run overrides. Use the corresponding <code>occult_scores</code> paths for the occult law. The baseline <code>[prediction.auc_defaults]</code> provides defaults when resolving selections and controls the population inversion residual and iteration limit. A change to an already resolved model belongs in that model's definition.</p>
+<p>Bundle schema 18 adds <code>auc_operating_points</code> with assumed population FPR and sensitivity, native thresholds, independent observed rates at those thresholds and class counts. <code>roc_empirical</code> holds independent curves for both supplied ROC and scalar AUC. <code>metadata/models.json</code> records the effective parameters, population area, numerical residual, solver method and iterations, reference separation and occult policy. A Gaussian signal coefficient is present only when that coefficient is part of the model. The independent bootstrap describes finite-sample discrimination. Occult interpolation and shape parameters remain scenario assumptions.</p>
+<p>Changes to the selected curve, shape or occult rule invalidate its native model and dependent scores, cutoffs and screening pathways. The clinical calibration and shared history keys are independent of those choices. Unselected shapes do not enter the model key. Accuracy sensitivity varies the target while retaining shape and occult settings. An infeasible target is recorded with the reason. Inspection reconciles saved population curves and independent observations using the bundle's inputs. Its <code>auc_families</code> section lists effective parameters and occult policies by model ID. Offline reports draw from saved tables.</p>
+<h3 id="roc-operations">Model-owned ROC inputs</h3>
+
+<p>ROC inputs use the same configurable screening policies as the other prediction methods. Percentile cutoffs are estimated separately for each model from retained calibration women and then frozen. Percentiles describe calibration score ranks, not false-positive rates; different models can assign different women to the same nominal bands. When comparing policies, reuse the same histories, scores and price draws.</p>
+<div class="example" id="population-defaults"><p><strong>Population defaults.</strong> The shared baseline has 20 replications of 5,000 evaluation women, plus 2,000 calibration and 2,000 validation women: 104,000 retained women. Two strategies create 200,000 evaluation branches. The sanity check explicitly reduces evaluation to 1,000 women (2 × 500), keeps the two preparation groups and uses 100 bootstrap resamples instead of the research default of 500. Its optional analyses are disabled.</p>
+<p>Sensitivity children inherit the selected population sizes and enabled PSA, with strategies paired within each scenario. More replications improve Monte Carlo precision conditional on the retained calibration and validation samples; they do not expand the uncertainty assumptions in price PSA or guarantee crossing CEACs.</p></div>
+<p>Price PSA and general sensitivity are configurable; ROC diagnostics are part of preparation. Accuracy scenarios use hypothetical derived curves and retain the source evidence. A comparison across screening policies changes screening intensity; a CEAC within a study changes willingness to pay while holding the policy fixed. Crossing ROC paths do not guarantee crossing CEACs.</p>
+<p>Each ROC card owns its <code>roc.csv</code>, with exactly <code>fpr,tpr</code> as the header. Both coarse illustrative paths have AUC 0.70:</p>
+<div class="tw"><table><caption>Illustrative complete ROC paths</caption><thead><tr><th scope="col">Path</th><th scope="col">Ordered coordinates (FPR, TPR)</th><th scope="col">Operating-point comparison</th></tr></thead><tbody><tr><td>Low-FPR advantage</td><td>(0,0), (0.2,0.6), (1,1)</td><td>TPR 0.60 at FPR 0.20; TPR 0.80 at FPR 0.60</td></tr><tr><td>High-FPR advantage</td><td>(0,0), (0.6,1), (1,1)</td><td>TPR ≈0.333 at FPR 0.20; TPR 1.00 at FPR 0.60</td></tr></tbody></table></div>
+<p>Supply every endpoint and corner; an image, isolated operating point or AUC alone is not a complete ROC input. Convert specificity explicitly before saving. Missing endpoints, unknown columns, out-of-range values (including roundoff), nonfinite values and decreasing paths fail; no sorting or implicit repair occurs. Only identical consecutive rows are removed and recorded. Vertical/horizontal segments and below-chance/nonconcave paths remain meaningful. The default sparse warning covers three or fewer distinct vertices.</p>
+<p>Each ROC definition declares <code>prediction_horizon_years</code>, <code>evaluation_horizon_years</code>, linear interpolation, the equal-class-mixture ranking scale and <code>other_excluded_status_law = "uniform_0_1"</code> for incomplete and explicitly resolved records. The shared <code>prediction.occult_score_policy = "method_specific"</code> declares the restored illustrative rules: C-index uses ordinary noise, Gaussian AUC uses unshifted noise centered between case and control means, and ROC uses Uniform(0,1). Occult women remain excluded from discrimination metrics and contribute to screening percentiles. Uniform ROC scores equal a 50:50 case/control score mixture, not 50% prevalence; these assumptions are not established by future-onset performance. The <code>source</code> table records score description, endpoint, case/control and competing-death/censoring conventions, citation, population, coordinate origin and definition notes. Optional fields include published AUC, published C-index, sample size and published AUC interval. Explicit unknown source conventions produce saved warnings. Known endpoint/control mismatches need <code>acknowledge_transport</code> and a nonempty <code>transport_rationale</code>. Published-AUC discrepancies beyond the configured 0.01 tolerance require their separate acknowledgement and rationale; the supplied path never changes.</p>
+<p>Each scalar <code>[auc]</code> or <code>[cindex]</code> specification declares <code>target</code>, <code>prediction_horizon_years</code>, <code>evaluation_horizon_years</code>, <code>acknowledge_transport</code>, <code>transport_rationale</code> and a nested <code>source</code>. Source fields record <code>score_description</code>, <code>citation</code>, <code>population</code>, <code>endpoint</code>, <code>metric</code>, <code>case_definition</code>, <code>control_definition</code>, <code>competing_death</code>, <code>censoring_method</code> and <code>definition_notes</code>; optional <code>reported_value</code>, <code>sample_size</code> and <code>reported_interval</code> preserve the original evidence. A published scalar card requires a citation and reported value. Illustrative cards state that no external evidence is supplied. Only <code>binary_auc</code> and <code>harrell_cindex</code> are supported, and the selected metric and horizons must agree with the experiment. Known endpoint/censoring mismatches require acknowledgement and a nonempty rationale; unknown conventions produce saved warnings. Sensitivity changes the scenario target without rewriting source evidence, with a warning when the target differs from a reported value.</p>
+<p>Scalar definitions, source warnings and occult policy are saved under <code>metadata/scalar/&lt;model_id&gt;/metadata.json</code> and displayed in reports. Changing descriptive scalar evidence updates presentation without invalidating compatible scientific work. Saved bundles remain usable after relocation without original model-card paths. The Gaussian fitting algorithm is unchanged; larger fitting/validation populations reduce sampling variation but do not remove it.</p>
+<p>All supplied card specifications and experiment overrides are validated, but ROC files are opened only for ROC experiments during preparation. Unused specifications and their files do not constrain the selected horizon or enter scientific cache keys. Selected source bytes, normalized coordinates, scientific assumptions, score convention and implementation determine prediction cache identities; changing file contents at the same path invalidates affected prediction/downstream work without changing natural-history draws. Display labels affect presentation only. Reading results, inspection and report regeneration use saved snapshots and never reopen source CSV paths.</p>
+<p><code>riskonomix.roc.ROCCurveGenerator.construct</code> returns an immutable <code>ROCConstruction</code>; its deterministic prediction method consumes caller-supplied uniform percentiles. Gaussian generators retain their preparation APIs and Harrell implementation; the AUC preparation API dispatches between analytic construction and numerical fitting as described in the <a href="#prediction-construction-validation">construction contract</a>. The prepared workflow dispatches explicitly between these states. Construction success means a valid distribution was built; empirical calibration/validation AUC may differ, or be unavailable for missing classes. Scores are not cancer probabilities.</p>
+<p>New canonical tables are <code>roc_vertices</code>, <code>roc_intervals</code>, <code>roc_operating_points</code>, <code>roc_empirical</code> and <code>roc_summary</code>. The calibration table records <code>preparation_kind</code> and <code>theoretical_auc</code>; ROC coefficients and fitted targets are null. Vertex/midpoint diagnostics use <code>score &gt; threshold</code> for both class rates at each same saved threshold. The full empirical ROC retains every library threshold; its initial infinite threshold is represented by null. Independent AUC bootstraps reuse the existing woman-resampling design, with no refitting. The secondary Harrell value is labelled “not targeted,” including when a published C-index is available for comparison.</p>
+<p>Original CSV bytes and source metadata are saved in <code>metadata/roc/&lt;model_id&gt;/source.csv</code> and <code>metadata.json</code>. These record source SHA-256, normalized coordinates, removed rows, interval construction, transport assumptions and warnings. <code>metadata/models.json</code> stores each prepared Gaussian fit or ROC construction and frozen policy cutoffs. Reports add supplied-versus-independent ROC and conditional-density plots using only saved artifacts; small samples can show unavailable discrimination while retaining completed economic outputs. Reporting failures preserve completed numerical tables.</p>
+<p class="small"><a href="#ref-configuration">Configuration groups and supported mechanisms</a></p></section>
+<section class="section" id="progress"><h2>Follow a run</h2><p>The introduction lists the selected strategies, sample sizes, and analyses. Stage messages and progress go to stderr. After completion, stdout prints discounted mean cost and QALYs per woman, elapsed time, and bundle/report paths.</p>
+<p>A counter of women means women, not strategy branches. For example, 1,000 women under two strategies produce 2,000 branches. Preparation may generate extra candidates to replace women who are ineligible at entry. Clinical calibration samples are separate from these study women.</p>
+<p>Defaults are two workers and batches of 100 women. Batch size affects dispatch, not the requested population. Progress can pause while an earlier batch finishes; a spinner indicates work without a measurable total. There is no overall run ETA. Cached work is labeled as reused.</p>
+<p>To hide the introduction and progress while keeping final results, errors, and concise mismatch notices:</p>
+<pre><code class="language-sh">uv run --locked riskonomix run --config config/verification/sanity_check.toml \
+  --set &#x27;execution.progress=false&#x27;</code></pre><p class="small"><a href="#ref-progress">Every counter and display rule</a></p></section>
+<section class="section" id="reports"><h2>Understand the report</h2><p>Read the study overview first: it records what actually ran. Then use these report sections:</p>
+<div class="tw"><table><caption>A quick guide to report sections</caption>
+<thead>
+<tr>
+<th scope="col">Report section</th>
+<th scope="col">What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Costs and cost-effectiveness</td>
+<td>Discounted averages per evaluation woman; additional costs and QALYs versus the reference</td>
+</tr>
+<tr>
+<td>CEAC and price uncertainty</td>
+<td>Comparisons across price draws, when requested; this is not uncertainty in the entire model</td>
+</tr>
+<tr>
+<td>Simulation precision</td>
+<td>Variation across paired replications; one replication cannot provide an economic uncertainty interval</td>
+</tr>
+<tr>
+<td>Screening and clinical outcomes</td>
+<td>Examinations, diagnoses, treatments, deaths, and calibration diagnostics</td>
+</tr>
+<tr>
+<td>Prediction quality</td>
+<td>Requested accuracy, achieved fitting accuracy, and performance in independent women</td>
+</tr>
+</tbody>
+</table></div>
+<p>Life-years measure time alive from entry until death or the follow-up limit; QALYs also weight that time by health. These are total years lived, not years saved by screening. Years gained are the <strong>difference between strategies</strong>. The primary economic outcomes use discounted health; the separate undiscounted table shows elapsed survival time without discounting. Average cohort totals sum discounted outcomes for one configured cohort and average those totals across replications; they do not sum every woman simulated across all replications. Costs beside total QALYs do not measure the price of gaining all those QALYs.</p>
+<p>An undefined ICER, missing confidence interval, or unsupported endpoint is unavailable, not zero. No CEAC is expected in the sanity check because price uncertainty was not requested. Average event counts can be fractional; examination counts are not counts of unique women.</p>
+<p>A clinical fit that completed may still miss its target. Read matching indicators and residuals, not just completion status. The model's symptomatic-diagnosis total includes diagnoses first recorded at death, which are not treatment opportunities.</p>
+<p class="small"><a href="#ref-reports">Full column definitions, formulas, figures, and unavailable-result rules</a></p></section>
+<section class="section" id="operations"><h2>Inspect, regenerate, and recover results</h2><p>Use an existing complete bundle directory, such as the software-check output below. Check saved results without changing them:</p>
+<pre><code class="language-sh">uv run --locked riskonomix inspect .riskonomix/verification/sanity_check</code></pre><p>Inspection verifies hashes and numerical consistency. It does not run simulation or write to the bundle. It requires completed core numerical results; a prepared-only bundle is incomplete. A pass does not establish scientific validation or guarantee that optional analyses and presentation succeeded.</p>
+<p>To rebuild the report from saved results:</p>
+<pre><code class="language-sh">uv run --locked riskonomix report .riskonomix/verification/sanity_check</code></pre><p>Regeneration writes presentation files and their metadata. It must preserve numerical tables and input/configuration snapshots, and it never reruns simulation. You can move the whole bundle first; regeneration uses its contents and the installed package, without the original cache or configuration path.</p>
+<p>If a run fails, keep the bundle. Read <code>metadata/stage_statuses.json</code> and the saved reason before retrying. A failed optional analysis or report does not erase completed numerical results. After resolving a presentation failure, regenerate the report. A prepared-only bundle cannot be turned into completed simulation results by report regeneration.</p>
+<p>The CLI returns 1 for a failed run/report and 130 for interruption. Status <code>not_requested</code> means an analysis was not selected. Missing results after a failure must not be treated as zero or as successful completion.</p>
+<p class="small"><a href="#ref-operations">Python result access, inspection checks, and failure statuses</a></p></section>
+<section class="section" id="operator-reference"><h2>Operator reference</h2><p>Open a topic for the complete definitions and operational rules.</p>
+<details class="reference" id="ref-studies"><summary>Bundled software check and user studies</summary>
+<p>The bundled <code>sanity_check</code> selects <code>model_a_cindex_070</code> and <code>model_b_cindex_075</code>, with A as reference and no optional analyses. User study files select their own model cards, method, reference and checked overrides. AUC, ROC, empirical sampling and conventional screening are also supported.</p>
+<p>Successful completion does not mean clinical targets all match. Review cure and mammography residuals and the scientific limitations. The sanity check verifies software operation; it is not a validated reproduction of CISNET Model W.</p>
+</details>
+<details class="reference" id="ref-configuration"><summary>Configuration groups and constraints</summary>
+<h3 id="screening-cutoff-configuration">Screening cutoff modes</h3>
+<p><code>screening.cutoff_mode</code> selects <code>"percentile"</code> (default) or <code>"hard"</code> for every selected prediction model, regardless of ROC/AUC/C-index method. Shared defaults remain <code>percentiles = [0.80, 0.95]</code> and <code>intervals_years = [3.0, 2.0, 1.0]</code>; <code>hard_cutoffs = [0.017, 0.030]</code> is inactive until hard mode is selected. The sanity check retains percentile mode.</p>
+<p>Hard cutoffs must be finite and strictly increasing and can use any configured score scale. They compare directly with final allocated/rescaled scores; there is no automatic conversion to probabilities. At equality, use the more intensive interval. Equal final scores always stay together, even if this changes percentile group sizes or empties the middle band. A strictly increasing scale change preserves percentile assignments, but hard cutoffs and collapsed ROC ties can change them.</p>
+<pre><code>uv run --locked riskonomix run --config config/verification/sanity_check.toml --set 'screening.cutoff_mode="hard"'</code></pre>
+<p>This command changes the screening rule for a tutorial run; the bundled sanity configuration itself stays unchanged. On its native C-index score scale, these numbers are generic score thresholds. Model cards must explicitly supply the desired score family and parameters when a percentage-like scale is intended.</p>
+<p><code>Study.prepare</code> and <code>PreparedStudy.run</code> use the same cutoff resolver as a fresh run. Policy-only changes retain histories, fits, native/final scores, allocation and price draws; changed prediction-policy branches are recomputed. Inactive cutoff settings remain in configuration snapshots but do not change scientific cache identities. Conventional screening does not depend on either cutoff pair.</p>
+<p>ROC rescaling permits equal values only when a true zero-control-mass interval requires them. Legitimate finite endpoint atoms are allowed (including 0/1 for logit-normal); unbounded families requiring infinite generated atoms are rejected. Numerical saturation and other accidental score collapses still fail without clipping or jitter. Native discrimination and secondary C-index diagnostics remain explicitly native; ROC collapse does not promise preservation of secondary concordance.</p>
+<h3 id="score-scale-configuration">Non-case score scales</h3>
+<p>Each selected model-card method owns a <code>score_scale</code> table: <code>[auc.score_scale]</code>, <code>[cindex.score_scale]</code>, or <code>[roc.score_scale]</code>. Cards explicitly select a native or transformed scale, either inline or through a shared <code>score_scale.toml</code>; the selected card controls which is used. The native ROC option is the existing exact interval-mass construction. The listed families are available for all three methods. Vertical ROC segments may become intentional point masses on a selected scale; the input curve is preserved without smoothing.</p>
+<div class="tw"><table><caption>Non-case scale specification</caption><thead><tr><th>kind</th><th>Required parameters</th><th>Units</th></tr></thead><tbody>
+<tr><td>native</td><td>None</td><td>Existing generator units</td></tr>
+<tr><td>uniform</td><td>lower, upper</td><td>Finite increasing score bounds</td></tr>
+<tr><td>normal</td><td>mean, sd</td><td>Score units; positive standard deviation</td></tr>
+<tr><td>lognormal</td><td>log_mean, log_sd</td><td>Natural-log units; positive standard deviation</td></tr>
+<tr><td>logitnormal</td><td>logit_mean, logit_sd</td><td>Logit units; positive standard deviation</td></tr>
+<tr><td>logitnormal_mixture</td><td>components: 1–4 entries with weight, logit_mean, logit_sd</td><td>Positive weights; finite logit means and positive logit standard deviations</td></tr>
+</tbody></table></div>
+<p>Parameters are explicit model assumptions, with no implicit numerical defaults. Experiment overrides use <code>overrides.models.MODEL_ID.definition.score_scale</code>; Python and CLI overrides use <code>models.MODEL_ID.definition.score_scale</code>. Supply the whole table/object when changing kind, including all required parameters. Within an unchanged family, checked parameter overrides remain available. Unknown, missing, nonfinite and inappropriate parameters fail validation. A scalar model's generator identifier still names its underlying Gaussian construction; the separate scale specification describes its output representation.</p>
+<h4 id="logitnormal-mixture-configuration">Logit-normal mixtures</h4>
+<p><code>logitnormal_mixture</code> accepts one to four immutable components. Each weight and standard deviation must be strictly positive; all parameters must be finite. Weight totals in the inclusive range [0.999999, 1.000001] are normalized for calculation; other totals fail validation. Supplied component order and parameter values are preserved. To change the component count or its parameters, replace the entire <code>components</code> list through the existing checked override interface. No automatic fitting or implicit component defaults are provided.</p>
+<p>This author-supplied example has total weight 1.0000003 and is accepted under that rounding rule. Replace the method's existing <code>score_scale</code> entry with the table below; use <code>[auc.score_scale]</code> or <code>[cindex.score_scale]</code> for those methods. These values are a configuration example, not a verified fitted prediction model, and no bundled card adopts them automatically.</p>
+<pre><code class="language-toml">[roc.score_scale]
+kind = "logitnormal_mixture"
+components = [
+  { weight = 0.196124,  logit_mean = -4.39934, logit_sd = 0.116955 },
+  { weight = 0.577752,  logit_mean = -3.8971,  logit_sd = 0.250177 },
+  { weight = 0.135264,  logit_mean = -3.20797, logit_sd = 0.408081 },
+  { weight = 0.0908603, logit_mean = -2.36651, logit_sd = 0.437086 },
+]
+</code></pre>
+<p>A single component takes the existing analytical logit-normal path. For multiple components, the inverse CDF uses vectorized bisection in logit units, bracketed by the component quantiles. Signed normal-tail calculations resolve both extreme probabilities and gaps between separated modes. Each score stops at a computed residual zero or floating-point bracket resolution, independently of other scores; a 128-iteration numerical safeguard fails explicitly on nonconvergence. No component sampling, interpolation grid, score clipping or jitter is introduced. Native Gaussian coordinates avoid rounding tiny upper-tail probabilities to one before inversion.</p>
+<p>The existing score-scale metadata retains supplied parameters. Mixtures additionally save <code>mixture_weights.supplied_total</code> and <code>mixture_weights.effective</code>; saved reports show both. Density plots use the saved weighted theoretical density, and read-only inspection reconstructs the same normalization and transformation from the saved configuration. The mixture works with both cutoff modes, including hard defaults 0.017/0.030, under the same native fitting, allocation and discrimination conventions described below.</p>
+<p>Prediction tables retain <code>native_original_score</code> and <code>native_score</code> alongside selected-scale <code>original_score</code> and <code>score</code>. Native and transformed cutoff columns make the decision boundary auditable. In percentile mode, frozen native calibration quantiles are transformed with all scores; do not recompute interpolated quantiles on the output scale. Hard mode stores its numerical final-score cutoffs directly and leaves native cutoff fields null because an inverse need not exist. Clinical branches consume the persisted selected-scale score. Fits, validation, bootstrap estimates and allocation diagnostics—including score summaries and C-index tie tolerance—use native units.</p>
+<p><code>metadata/score_scales.json</code> records the family, parameters, native control law, cutoff and metric conventions, and explicit finite/infinite support limits. ROC geometry tables retain native units; <code>score_scale_operating_points</code> also saves their selected-scale thresholds, explicit limit kinds, and population rates for scores &gt; and ≥ each threshold. A projected vertical vertex is not necessarily an independently attainable threshold. The metadata also records ROC point-mass scores and case/control/excluded-status probabilities, the active cutoff rule and its equality convention. <code>score_distributions</code> saves independent original/final histograms and the specified original control density. The shared presentation setting <code>score_distribution_bins</code> controls histogram resolution, not simulation draws. Rendering uses those saved numerical data. C-index allocation may alter final class-specific distributions; the selected family applies before allocation.</p>
+<p>Changing the scale reuses compatible native fits and original score caches, but invalidates transformed predictions and stale prepared score state. Reprepare with the changed settings; price-only changes retain the existing pathway-reuse behavior. No scientific randomness is added. Failures due to overflow, saturation or lost ordering preserve completed artifacts and the previous successful publication. Sampled scores must be finite; infinite theoretical support limits are represented by a null value and an explicit limit kind. Current schema 18 supports this score-scale contract, with no migration from older bundles. Report regeneration and inspection operate from saved snapshots after relocation.</p>
+<h3 id="allocation-configuration">Optional age/density score allocation</h3>
+<p><code>prediction.age_density_allocation</code> is a fully validated immutable block in the shared baseline. The feature is disabled in every bundled experiment, including the sanity check. Set checked experiment overrides to enable it; original generator specifications and source evidence remain in their model cards. Current studies have a common entry age, so the age contribution is constant and only density can change the ordering through these covariates.</p>
+<div class="tw"><table><thead><tr><th>Setting</th><th>Default and contract</th></tr></thead><tbody>
+<tr><td><code>enabled</code></td><td>false; disabled settings do not consume allocation draws or affect score identities</td></tr>
+<tr><td><code>beta_age</code>, <code>reference_age</code></td><td>0 per year, 50 years; finite coefficient, nonnegative reference age</td></tr>
+<tr><td><code>density_effect</code></td><td>Exactly A/B/C/D, each 0; external categories 1/2/3/4 map to A/B/C/D</td></tr>
+<tr><td><code>noise_sd</code>, <code>seed</code></td><td>1 and 0; nonnegative noise SD and seed salt; zero SD permits deterministic ordering</td></tr>
+<tr><td><code>coefficient_lower</code>, <code>coefficient_upper</code></td><td>0 and 128; increasing nonnegative C-index search bounds</td></tr>
+<tr><td><code>tolerance</code>, <code>max_iterations</code></td><td>0.002 and 64; total objective evaluations, including initial points</td></tr>
+<tr><td><code>minimum_subgroup_cases</code>, <code>minimum_subgroup_controls</code>, <code>minimum_subgroup_events</code></td><td>20 each; display gates, not guarantees of reliable subgroup inference</td></tr>
+</tbody></table></div>
+<p>Enabled allocation requires density at entry, hence an enabled density mechanism and entry age at least 40. Unknown keys, invalid labels, nonfinite values, missing covariates, duplicate woman identities and invalid bounds fail explicitly. No density or age value is imputed.</p>
+<p><code>allocation.allocate_scores</code> is a deterministic array operation; the orchestrator supplies original scores and fixed Gaussian ordering noise. The process key <code>prediction_allocation_v1</code> combines the execution seed, role, replication, woman candidate identity, allocation salt and model noise identity. Original generator noise remains unchanged. Exact ordering ties use woman identity. Calibration, validation and each evaluation replication are separate complete allocation populations.</p>
+<p>C-index search evaluates the lower and upper bounds, the clipped original fitted coefficient and a nine-point grid, deduplicating points. Refinement prioritizes target-straddling or close-residual intervals and explores the widest interval every fourth refinement. All evaluations count toward the cap. It retains the closest observed candidate, breaking equal residuals by lower coefficient. The validation population uses the coefficient fitted on calibration women without retuning. Undefined or unmatched calibration/evaluation objectives stop the prediction stage after saving diagnostics; an independent validation difference does not stop a run.</p>
+<p><code>concordance.ConcordancePool</code> uses the installed scikit-survival AVL tree and a reverse event-time sweep. Same-time censorings enter before event queries; same-time events enter afterward. Rank windows use the actual absolute score difference for numerical ties. Sorted score pools, tie windows and event grouping are reused through allocation tuning. Patient-bootstrap multiplicities use weighted tree counts rather than expanded rows. Randomized comparisons against <code>concordance_index_censored</code> test the conventions.</p>
+<p>The <code>predictions</code> table retains <code>original_score</code> and final <code>score</code>, entry-age/density covariates and allocation eligibility. <code>allocation_diagnostics</code>, <code>allocation_traces</code> and <code>allocation_subgroups</code> retain settings, seeds, support, metrics, fit results, summaries and saved independent intervals. Existing calibration/validation and ROC source tables describe the original generator. Access them with <code>StudyResults.table</code>; inspection reconciles saved scores and clinical assignments without generating draws. Report generation reads saved tables only.</p>
+<p>Clinical workers receive persisted final score slices and never regenerate scores within chunks. Original score caches exclude allocation assumptions; assignment caches exclude screening percentile choices, pricing and execution layout. Changing allocation assumptions rejects stale prepared execution, while a newly prepared study can reuse histories, original fits and original scores. Common policy comparisons share final assignments. The current bundle schema is 14. Older bundles require a matching historical reader or a new run from an explicitly updated configuration; there is no migration.</p>
+<p>The score-layer benchmark is opt-in and runs each method in an isolated process. It includes one million eligible women, fixed keyed noise, complete tuning, independent full-cohort final metric measurement, a tied-score stress run and peak process memory. It does not benchmark one million complete clinical histories:</p>
+<pre><code>Riskonomix_RUN_ALLOCATION_BENCHMARK=1 uv run --locked pytest tests/test_allocation_performance.py -q -s</code></pre>
+<h3 id="configuration-reference">Configuration reference</h3>
+<p>Adjust scientific, economic, fitting, execution, and presentation controls in the annotated baseline file. Study examples must not hide scientific constants in a driver. The scientific paper contains a readable dated parameter snapshot; the values actually used by a run are its resolved configuration and saved snapshots.</p>
+<div class="tw"><table><caption>Configuration reference</caption>
+<thead>
+<tr>
+<th scope="col">Group</th>
+<th scope="col">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>population</code>, <code>disease</code></td>
+<td>Entry/preparation/censoring ages, sample sizes, time grid, natural history</td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>Packaged or explicitly supplied validated tables and supported lookup rules</td>
+</tr>
+<tr>
+<td><code>clinical_calibration</code>, <code>detection_calibration</code></td>
+<td>Independent reference sizes, schedules, fitting and matching tolerances</td>
+</tr>
+<tr>
+<td><code>density</code>, <code>detection</code>, <code>treatment</code>, <code>screening</code></td>
+<td>Modality, attendance, workup, treatment scenario, screening ages and intervals</td>
+</tr>
+<tr>
+<td>Model cards, selected <code>models</code>, <code>prediction</code></td>
+<td>Supported model specifications, targets, endpoint, noise, fitting controls and independent checks</td>
+</tr>
+<tr>
+<td><code>economics</code>, <code>psa</code>, <code>sensitivity</code></td>
+<td>Prices, utilities, discounting, uncertainty and scenario settings</td>
+</tr>
+<tr>
+<td><code>execution</code>, <code>presentation</code></td>
+<td>Seed, workers, batches, caches, output root, progress and rendering</td>
+</tr>
+<tr>
+<td>Experiment files and their <code>overrides</code></td>
+<td>Checked experiment overrides; explicit run overrides take final precedence</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="density-configuration">Breast-density configuration and saved evidence</h3>
+<p>The baseline enables <code>density.mechanism = "cisnet_2018_age_only"</code>. Natural-history preparation stays at age 20; the first density assignment is at 40, with transitions at 50 and 65. This mode requires digital detection and routine screening within 50–74. Detection references prepare before 40, screen from 50 through 74, and follow through at least the full 12-month attribution window. Unsupported combinations fail configuration validation.</p>
+<p>Explicit <code>density.mechanism = "none"</code> selects population-average onset and screening. Its digital references must cover all four published target groups (below 40, 40–49, 50–64, 65+); set reference screening ages to 25–84 as in the historical population-average configuration. Historical film requires density disabled. Selecting another mechanism never silently substitutes an input table.</p>
+
+<p><code>results.table("density_diagnostics")</code> contains 13 rows per role/replication: one before 40 and four categories for each later age band. It records source prevalence/risk, assigned-trajectory counts among retained women, eligible potential-onset person-years, LMP/progressive counts and expected onsets with and without the density multiplier on the same exposure. The report explains the distinction from living population prevalence and diagnosis incidence. Density-disabled bundles retain the typed empty table. Read-only inspection reconciles trajectory counts, potential episodes, and event-time density; it does not resimulate histories.</p>
+<p>Supported detection mechanisms are <code>cisnet_2018_digital</code> and explicit <code>registry_2013_film</code>. DBT is reference-only. Growth, survival, event ordering, fixed predictions, frozen cutoffs, and immediate workup are validated supported mechanisms; arbitrary strings do not enable alternatives. Probabilities, stage vectors, age bands, coverage, and schedules are validated together before preparation.</p>
+<p>Study settings and runtime records are recursively immutable. Unknown keys, duplicate CLI override paths, incompatible values, and off-grid schedules are errors. Baseline values are not silently substituted for invalid inputs or undefined fits.</p>
+</details>
+<details class="reference" id="ref-progress"><summary>Progress counters and display behavior</summary>
+<p>The Rich introduction lists strategies, targets, sample sizes, replications, workers, batches, and analyses. Stage headings and one live progress area go to stderr; the bundle path appears when created. Defaults are <strong>2 workers</strong>, <strong>100 women per batch</strong> (<code>execution.chunk_size</code>), and <strong>progress enabled</strong>.</p>
+<p>Workers prepare candidate-history batches and evaluate batches of women under all selected strategies. Cure/detection fitting, prediction fitting/checking, table assembly, valuation, economic aggregation, reporting, and bookkeeping run in the main process. With multiple workers, returned batches are collected in submission order: progress can pause for an earlier batch while later work has finished. Batch size controls dispatch, not scientific sample size.</p>
+<div class="tw"><table><caption>Understanding progress</caption>
+<thead>
+<tr>
+<th scope="col">Stage or counter</th>
+<th scope="col">What advances it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clinical references</td>
+<td>Reference tumors or detection histories, separate from study women</td>
+</tr>
+<tr>
+<td>Population preparation: eligible women</td>
+<td>Retained women; initial and replacement rounds share one bar. Details show candidates examined, exclusions, still needed, and reused batches. Candidates = retained + excluded in saved diagnostics.</td>
+</tr>
+<tr>
+<td>Run screening experiment: women</td>
+<td>A returned woman's records have been collected for every selected strategy. With two strategies, 1,000 evaluation women produce 2,000 branches.</td>
+</tr>
+<tr>
+<td>Replication completion</td>
+<td>All women in that replication have completed every strategy; labels start at one and report elapsed experiment time. Batches may cross replication boundaries.</td>
+</tr>
+<tr>
+<td>Cached batches</td>
+<td>Verified saved work loaded as reused; this does not add women to the requested denominator.</td>
+</tr>
+<tr>
+<td>Events / intervals</td>
+<td>Resource events priced / alive intervals valued, not women</td>
+</tr>
+<tr>
+<td>Tables / figures</td>
+<td>Saved or loaded tables / completed figures; a figure includes desktop and mobile variants</td>
+</tr>
+<tr>
+<td>Draws / targets</td>
+<td>Completed PSA price draws / selected sensitivity scenarios</td>
+</tr>
+<tr>
+<td>Bytes</td>
+<td>Artifact hashing work, not simulation output observations</td>
+</tr>
+<tr>
+<td>Spinner or active operation</td>
+<td>Work without a measurable total, such as fitting, grouping, conversion, or an individual write</td>
+</tr>
+</tbody>
+</table></div>
+<p>Displays refresh at most four times per second. Narrow terminals omit rate/ETA; table and figure tasks do not predict remaining time. There is no overall run ETA. Redirected stderr becomes plain stage transitions, replacement notices, and completion lines without animation or per-batch messages. Nested sensitivity runs share the same display.</p>
+<p>After final bookkeeping, stdout shows discounted mean cost and QALYs per woman, currency/price year, elapsed time, bundle path, and available report path. Failures distinguish completed core results from unsuccessful later stages. To suppress the introduction/progress while retaining final results, errors, and concise clinical mismatch notices:</p>
+
+<p>Separate <code>Study.prepare()</code>, <code>PreparedStudy.run()</code>, and <code>riskonomix report BUNDLE</code> calls show their applicable stages. Report regeneration follows the saved progress setting and consumes no scientific randomness. <a href="#operations">Saved-result operations</a> explain inspection and recovery.</p>
+</details>
+<details class="reference" id="ref-reports"><summary>Report definitions and interpretation</summary>
+<p>Start with <code>report.html</code> inside a run bundle. Its six sections are explained below in report order. Figures and tables read saved numerical results; rendering does not simulate, fit, or reprice anything. For configuration, score construction, event ordering, and terminal progress, see the <a href="#execution">simulation guide</a>.</p>
+<p>QALYs are quality-adjusted life-years; CI means confidence interval. The uncertainty sections distinguish economic simulation precision, independent prediction measurement, and sampled prices.</p>
+<p>The report uses short strategy names consistently: Model A has blue circles, Model B brown squares, the binary example purple triangles, and conventional screening green diamonds. Stable strategy IDs remain in canonical tables. Display rounding never changes saved numbers: monetary means and intervals use two decimals, cohort monetary totals/ICERs/willingness-to-pay thresholds whole dollars, health and discrimination three decimals, and clinical average counts and percentages one decimal. Read the saved confidence level rather than assuming every interval is 95%.</p>
+<p>An em dash or an “unavailable” explanation is not zero. A zero is a calculated value or count. “Failed” means a requested calculation did not complete successfully. “Defined” means a calculation has a usable numerical result; “target matched” additionally requires its residual to meet the applicable tolerance. Clinical fitting can complete with defined unmatched targets. See <a href="#stage-statuses-and-partial-results">failure statuses</a> before interpreting a partial report.</p>
+<h3 id="1-study-overview">1. Study overview</h3>
+<div class="tw"><table><caption>1. Study overview</caption>
+<thead>
+<tr>
+<th scope="col">Display</th>
+<th scope="col">Meaning and denominator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Study and model definitions</td>
+<td>Experiment, selected model cards and method, and any supplied discrimination target. A target is an input, not measured independent performance.</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td>Distinct retained evaluation women across all replications: cohort size × replications. Each woman follows every selected strategy.</td>
+</tr>
+<tr>
+<td>Paired replications</td>
+<td>Independent evaluation cohorts; strategies within each cohort share the same women and appropriate clinical draws.</td>
+</tr>
+<tr>
+<td>Screening ages</td>
+<td>Configured age window for routine screening; diagnosis stops screening earlier.</td>
+</tr>
+<tr>
+<td>Follow-up</td>
+<td>Until death or the configured administrative age; this is longer than the prediction horizon.</td>
+</tr>
+<tr>
+<td>Economic reference</td>
+<td>The fixed strategy subtracted in incremental economic tables, NMB, and replication comparisons.</td>
+</tr>
+<tr>
+<td>Perspective and prices</td>
+<td>Configured accounting perspective, currency, and price year; baseline is a federal-payer proxy in 2018 USD. This is not complete societal accounting.</td>
+</tr>
+<tr>
+<td>Annual discounting</td>
+<td>Separate annual rates for costs and health. Boundary costs use event time; ongoing costs and health use interval midpoints, with no additional half-cycle correction.</td>
+</tr>
+<tr>
+<td>Baseline score percentile / screening interval</td>
+<td>Model-specific frozen percentile cutoffs or supplied hard cutoffs map baseline scores to intervals. Baseline bands below 80th, 80th to below 95th, and 95th or higher use 3, 2, and 1 years.</td>
+</tr>
+<tr>
+<td>Conventional interval, when selected</td>
+<td>The configured age-based interval independent of prediction scores.</td>
+</tr>
+<tr>
+<td>Fitting / independent-check / evaluation women</td>
+<td>Separate retained populations; only evaluation women create strategy branches. Clinical cure and detection references are additional, separate samples.</td>
+</tr>
+<tr>
+<td>Distinct retained women / clinical branches</td>
+<td>Sum of the three retained roles / evaluation women × selected strategies. Neither counts excluded preparation candidates.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For the baseline <code>sanity_check</code>, 2,000 fitting + 2,000 independent-check + 1,000 evaluation women = <strong>5,000 retained women</strong>. Two strategies create <strong>2,000 evaluation branches</strong>. The average evaluation cohort still contains <strong>500 women</strong>, not 5,000. Additional examined candidates and exclusions are in <code>metadata/diagnostics.json</code>; they are not retained participants. These configured sizes describe the study design, not historical acceptance results.</p>
+<h3 id="2-costs-and-cost-effectiveness">2. Costs and cost-effectiveness</h3>
+<h4 id="means-totals-and-paired-differences">Means, totals, and paired differences</h4>
+<p>Let <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub></mrow></math> be one woman's outcome (cost, life-years, or QALYs), for woman <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi></mrow></math> in replication <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> under strategy <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi></mrow></math>. With <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>n</mi><mi>r</mi></msub></mrow></math> women in replication <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math> replications:</p>
+<div class="equation" id="eq-1"><div class="equation-body"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable columnalign="right center left" rowspacing="0.65em" displaystyle="true" columnspacing="0.25em"><mtr><mtd><mrow><msub><mover><mi>x</mi><mo>¯</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><msub><mi>n</mi><mi>r</mi></msub></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><msub><mi>n</mi><mi>r</mi></msub></mrow></munderover><msub><mi>x</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub></mrow></mtd></mtr><mtr><mtd><mrow><msub><mover><mi>x</mi><mo>¯</mo></mover><mi>s</mi></msub></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>R</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>r</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>R</mi></mrow></munderover><msub><mover><mi>x</mi><mo>¯</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow></mtd></mtr></mtable></mrow></math></div><a class="eqno" href="#eq-1" aria-label="Equation 1">(1)</a></div>
+<p>The reported per-woman result is the average of the replication means, with equal weight for each replication. The configured cohorts have equal sizes. The <strong>average cohort total</strong> first sums outcomes within each replication, then averages those totals. The <strong>computational total</strong> sums outcomes across all evaluation replications for that strategy. It describes all simulated evaluation work, not the size of one cohort. These quantities exclude prediction fitting, prediction validation and clinical-reference populations.</p>
+<p>Compare each strategy with the same reference strategy s₀ within each replication, then average those paired differences:</p>
+<div class="equation" id="eq-2"><div class="equation-body"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable columnalign="right center left" rowspacing="0.65em" displaystyle="true" columnspacing="0.25em"><mtr><mtd><mrow><mi>Δ</mi><msub><mi>x</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><msub><mover><mi>x</mi><mo>¯</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>−</mo><msub><mover><mi>x</mi><mo>¯</mo></mover><mrow><mi>r</mi><msub><mi>s</mi><mn>0</mn></msub></mrow></msub></mrow></mtd></mtr><mtr><mtd><mrow><msub><mover><mrow><mi>Δ</mi><mi>x</mi></mrow><mo>¯</mo></mover><mi>s</mi></msub></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>R</mi></mrow></mfrac><munder><mo>∑</mo><mi>r</mi></munder><mi>Δ</mi><msub><mi>x</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow></mtd></mtr></mtable></mrow></math></div><a class="eqno" href="#eq-2" aria-label="Equation 2">(2)</a></div>
+<p>A positive incremental cost means more spending; positive incremental QALYs mean more health. Pairing preserves the covariance from applying strategies to the same women.</p>
+<h4 id="economic-tables">Economic tables</h4>
+<div class="tw"><table><caption>2. Costs and cost-effectiveness</caption>
+<thead>
+<tr>
+<th scope="col">Table and columns</th>
+<th scope="col">Calculation, units, and reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discounted lifetime outcomes: Strategy, Cost, Life-years, QALYs</td>
+<td>Mean discounted outcomes per evaluation woman. Cost sums priced resources and ongoing follow-up. Life-years integrate alive time; QALYs integrate bounded general-health utility minus treatment/temporary harms. Health is measured in years or QALYs; cost uses the stated currency/year.</td>
+</tr>
+<tr>
+<td>Incremental outcomes: Strategy, Incremental cost (CI), Incremental QALYs (CI), Incremental NMB (CI)</td>
+<td>Mean paired differences from the caption's fixed reference, per woman. Incremental NMB uses the headline willingness-to-pay value: the value of additional QALYs minus additional cost. Positive values favor the listed strategy. Intervals are Student's t intervals across replication differences, defined below. The reference row is omitted from this display.</td>
+</tr>
+<tr>
+<td>ICER ($/QALY) or interpretation</td>
+<td>Ratio of mean incremental cost to mean incremental QALYs where informative; otherwise a status and explanation. It is not the average of woman-level or replication-level ratios.</td>
+</tr>
+<tr>
+<td>Average cohort totals: Strategy, Women, Total cost, Total life-years, Total QALYs</td>
+<td>Replication cohort sizes and discounted totals averaged over replications. Counts may be averages; health totals are years/QALYs for one configured cohort.</td>
+</tr>
+<tr>
+<td>Undiscounted outcomes: Strategy, Cost, Life-years, QALYs</td>
+<td>The same per-woman aggregation before annual discounting; QALYs still include utility decrements.</td>
+</tr>
+<tr>
+<td>NMB: Strategy, Willingness to pay ($/QALY), NMB, Incremental NMB (CI)</td>
+<td>Absolute and reference-subtracted net monetary benefit per woman at each configured health-value threshold. Only incremental NMB carries the paired interval.</td>
+</tr>
+<tr>
+<td>Efficiency frontier: Strategy, Comparator, Cost, QALYs, Interpretation</td>
+<td>Discounted per-woman strategy means with frontier status or adjacent-frontier ICER. The comparator can differ from the fixed study reference.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Costs include prediction, screening, true-positive workup, false-positive imaging or biopsy, initial treatment, ongoing follow-up, and cancer-terminal care. Canonical <code>patient_outcomes</code> retains cost categories and discounted/undiscounted totals for reconciliation; the headline report does not display a category breakdown. Prices and some transfers remain illustrative or approximate as identified in the <a href="methods.html#economics">economic source mapping</a>.</p>
+<h4 id="icer-and-the-frontier">ICER and the frontier</h4>
+<p>When informative, the incremental cost-effectiveness ratio is</p>
+<div class="equation" id="eq-3"><div class="equation-body"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi mathvariant="normal">ICER</mi><mi>s</mi></msub><mo>=</mo><mfrac><mrow><msub><mover><mrow><mi>Δ</mi><mi>C</mi></mrow><mo>¯</mo></mover><mi>s</mi></msub></mrow><mrow><msub><mover><mrow><mi>Δ</mi><mi>Q</mi></mrow><mo>¯</mo></mover><mi>s</mi></msub></mrow></mfrac></mrow></math></div><a class="eqno" href="#eq-3" aria-label="Equation 3">(3)</a></div>
+<p>where <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi></mrow></math> is discounted cost and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Q</mi></mrow></math> discounted QALYs. Units are dollars per QALY. Riskonomix keeps these cases distinct:</p>
+<div class="tw"><table><caption>2. Costs and cost-effectiveness</caption>
+<thead>
+<tr>
+<th scope="col">Fixed-reference case</th>
+<th scope="col">Display interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>More QALYs at no additional cost</td>
+<td>Dominant; no ratio needed</td>
+</tr>
+<tr>
+<td>Fewer QALYs with no savings</td>
+<td>Dominated; no ratio needed</td>
+</tr>
+<tr>
+<td>Both increments zero</td>
+<td>Equivalent; ratio undefined</td>
+</tr>
+<tr>
+<td>Zero QALY difference, nonzero cost</td>
+<td>Same effect, more/less costly; ratio undefined</td>
+</tr>
+<tr>
+<td>More QALYs and more cost</td>
+<td>Numeric cost per QALY gained</td>
+</tr>
+<tr>
+<td>Fewer QALYs and lower cost</td>
+<td>Numeric savings per QALY forgone; read both signs before interpreting</td>
+</tr>
+<tr>
+<td>Reference strategy</td>
+<td>Zero increments by definition; no incremental ratio</td>
+</tr>
+</tbody>
+</table></div>
+<p>Differences within 10⁻¹² of zero are treated as zero for these checks. An unavailable ICER means the ratio cannot be interpreted or calculated; it does not mean health gains are free. The report does not calculate an ICER confidence interval.</p>
+<p>The frontier compares all selected strategies. Strong dominance means another strategy costs no more and delivers at least as many QALYs, with one strict improvement. Extended dominance removes a strategy when a combination of others offers lower or equal incremental cost per QALY. Identical cost/QALY strategies remain marked equivalent, with a stable representative on the geometric frontier. The least-cost efficient strategy is the frontier origin and has no preceding comparator. Later efficient strategies compare with the preceding frontier member, not necessarily Model A.</p>
+<h4 id="net-monetary-benefit">Net monetary benefit</h4>
+<p>At willingness to pay <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>λ</mi></mrow></math> dollars per QALY:</p>
+<div class="equation" id="eq-4"><div class="equation-body"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable columnalign="right center left" rowspacing="0.65em" displaystyle="true" columnspacing="0.25em"><mtr><mtd><mrow><msub><mi mathvariant="normal">NMB</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mrow><mo>(</mo><mi>λ</mi><mo>)</mo></mrow></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mi>λ</mi><msub><mover><mi>Q</mi><mo>¯</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>−</mo><msub><mover><mi>C</mi><mo>¯</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow></mtd></mtr><mtr><mtd><mrow><msub><mover><mrow><mi>Δ</mi><mi mathvariant="normal">NMB</mi></mrow><mo>¯</mo></mover><mi>s</mi></msub></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mi>λ</mi><msub><mover><mrow><mi>Δ</mi><mi>Q</mi></mrow><mo>¯</mo></mover><mi>s</mi></msub><mo>−</mo><msub><mover><mrow><mi>Δ</mi><mi>C</mi></mrow><mo>¯</mo></mover><mi>s</mi></msub></mrow></mtd></mtr></mtable></mrow></math></div><a class="eqno" href="#eq-4" aria-label="Equation 4">(4)</a></div>
+<p>NMB averages across replications. Higher is preferred at that threshold; positive incremental NMB favors the alternative over the fixed reference. <strong>Illustrative example:</strong> $1,000 extra cost and 0.02 extra QALYs yield $1,000 incremental NMB at $100,000/QALY. This arithmetic is not a study result.</p>
+<h4 id="figure-incremental-cost-effectiveness-plane">Figure: incremental cost-effectiveness plane</h4>
+<p>The horizontal axis is incremental discounted QALYs per woman; the vertical axis is incremental discounted cost per woman in the stated price units. Filled markers are strategy means; hollow markers are individual paired replication differences from the reference. Rightward means more health, upward more cost. The origin represents no difference. These points describe simulation variation, not price-uncertainty draws or an uncertainty ellipse.</p>
+<p>If there is no usable multi-strategy reference comparison, the figure instead shows absolute discounted cost and QALY means, with axis labels and caption identifying that fallback. A partial bundle without summary data cannot produce this figure.</p>
+<h3 id="3-ceac-and-price-uncertainty">3. CEAC and price uncertainty</h3>
+<p>The report heading is <strong>Cost-effectiveness acceptability curves (CEAC)</strong>, followed by <strong>Price uncertainty analysis</strong> when results exist. All research experiments request the existing price-only probabilistic sensitivity analysis (PSA), with 200 draws by default, unless explicitly overridden. Each draw applies one common price vector to all strategies and replications: independent mean-one lognormal multipliers vary screening and prediction prices. Clinical pathways, health outcomes, utilities, and other prices stay fixed.</p>
+<p>For draw <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi></mrow></math>, calculate each strategy's mean <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi mathvariant="normal">NMB</mi><mrow><mi>d</mi><mi>s</mi></mrow></msub><mrow><mo>(</mo><mi>λ</mi><mo>)</mo></mrow><mo>=</mo><mi>λ</mi><msub><mover><mi>Q</mi><mo>¯</mo></mover><mi>s</mi></msub><mo>−</mo><msub><mover><mi>C</mi><mo>¯</mo></mover><mrow><mi>d</mi><mi>s</mi></mrow></msub></mrow></math>. The CEAC probability is the share of draws in which that strategy has the highest NMB among <strong>all selected strategies</strong>, splitting a tied draw equally among winners. Numerically, NMBs within <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mrow><mo>−</mo><mn>9</mn></mrow></msup></mrow></math> dollars are treated as tied. This is not a probability that one woman's outcome improves.</p>
+<div class="tw"><table><caption>3. CEAC and price uncertainty</caption>
+<thead>
+<tr>
+<th scope="col">Displayed field</th>
+<th scope="col">Meaning and units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy / Draws</td>
+<td>Strategy identity and number of price vectors, not number of women or replications</td>
+</tr>
+<tr>
+<td>Mean cost</td>
+<td>Discounted cost per woman averaged across price draws</td>
+</tr>
+<tr>
+<td>Incremental cost: mean (95% draw range)</td>
+<td>Draw-average cost difference from the fixed reference, with 2.5th and 97.5th percentiles of those differences; currency per woman</td>
+</tr>
+<tr>
+<td>Willingness to pay ($/QALY)</td>
+<td>Configured value of one additional QALY</td>
+</tr>
+<tr>
+<td>Probability of being best</td>
+<td>CEAC share, displayed as a percentage; all selected strategies' probabilities sum to 100% at a threshold</td>
+</tr>
+<tr>
+<td>Highest expected NMB</td>
+<td>Yes for a strategy with the greatest average NMB across draws, allowing numerical ties</td>
+</tr>
+<tr>
+<td>Highest probability of being best</td>
+<td>Yes for a strategy with the greatest CEAC share at that threshold, allowing numerical ties</td>
+</tr>
+<tr>
+<td>Shared prediction-price cancellation notice</td>
+<td>Equal prediction use and prices make the shared prediction-price change cancel from incremental costs relative to the reference. This is an algebraic result, not a failed PSA.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The strategy with greatest expected NMB need not win the largest fraction of draws. Expected dollar values are retained in <code>ceac</code>; the HTML table shows the two winner indicators. The 95% draw range is a price-uncertainty percentile range, not a confidence interval for simulation precision or a prediction interval for patients.</p>
+<p><code>psa.ceac_points</code> controls the numerical CEAC grid independently of the number of price draws. The default evaluates 2,001 equally spaced values between the smallest and largest <code>economics.willingness_to_pay</code> thresholds, including endpoints and every configured summary threshold. Over $0–$200,000 this gives $100 spacing. Each probability is recalculated from saved draw-specific costs and QALYs during analysis; the full grid is saved in <code>tables/ceac.parquet</code>. The HTML CEAC table and NMB table retain the configured summary thresholds. A single configured threshold yields a single CEAC value.</p>
+<p><strong>Figure: CEAC.</strong> The horizontal axis is willingness to pay in dollars/QALY; the vertical axis is probability of the highest NMB. Each strategy has a curve joining all saved threshold probabilities; crossings between evaluated values are approximate. A second panel enlarges the same saved values when their changes occupy less than one third of the full range. Dense curves omit individual point markers. No confidence bands or smoothing are added, and report regeneration never recalculates numerical results or draws new prices. Flat curves are shown as saved and explained in the caption. Flatness over evaluated thresholds does not establish certainty under other parameter or structural uncertainty.</p>
+<p>If PSA was not requested, navigation and the heading mark CEAC unavailable and explain why; this is the normal <code>sanity_check</code> result. If PSA was requested but failed or no completed CEAC was saved, the section says so and shows the saved failure reason when available. Missing results are never plotted as zero probabilities.</p>
+<h3 id="4-simulation-precision">4. Simulation precision</h3>
+<p>Economic Monte Carlo standard errors (MCSEs) describe variation between simulated evaluation cohorts. They differ from prediction measurement uncertainty and price uncertainty:</p>
+<div class="tw"><table><caption>4. Simulation precision</caption>
+<thead>
+<tr>
+<th scope="col">Uncertainty</th>
+<th scope="col">Unit varied</th>
+<th scope="col">What stays fixed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Economic simulation precision</td>
+<td>Paired evaluation replication</td>
+<td>Configured inputs and fitted prediction/clinical components</td>
+</tr>
+<tr>
+<td>Independent prediction measurement</td>
+<td>Bootstrap resampling of validation women</td>
+<td>Fitted coefficient and each woman's saved score/endpoint</td>
+</tr>
+<tr>
+<td>Price-only PSA</td>
+<td>Shared screening/prediction price vector</td>
+<td>Clinical pathways and health outcomes</td>
+</tr>
+</tbody>
+</table></div>
+<p>For paired replication differences <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>d</mi><mi>r</mi></msub><mo>=</mo><mi>Δ</mi><msub><mi>x</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow></math> and mean <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mi>d</mi><mo>¯</mo></mover></mrow></math>, with <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo>≥</mo><mn>2</mn></mrow></math>:</p>
+<div class="equation" id="eq-5"><div class="equation-body"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable columnalign="right center left" rowspacing="0.65em" displaystyle="true" columnspacing="0.25em"><mtr><mtd><mrow><msubsup><mi>s</mi><mi>d</mi><mn>2</mn></msubsup></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>R</mi><mo>−</mo><mn>1</mn></mrow></mfrac><munder><mo>∑</mo><mi>r</mi></munder><msup><mrow><mo>(</mo><msub><mi>d</mi><mi>r</mi></msub><mo>−</mo><mover><mi>d</mi><mo>¯</mo></mover><mo>)</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd><mrow><mi mathvariant="normal">MCSE</mi><mrow><mo>(</mo><mover><mi>d</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow></mtd><mtd><mrow><mo>=</mo></mrow></mtd><mtd><mrow><mfrac><mrow><msub><mi>s</mi><mi>d</mi></msub></mrow><mrow><msqrt><mi>R</mi></msqrt></mrow></mfrac></mrow></mtd></mtr></mtable></mrow></math></div><a class="eqno" href="#eq-5" aria-label="Equation 5">(5)</a></div>
+<div class="equation" id="eq-6"><div class="equation-body"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi mathvariant="normal">CI</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></msub><mo>=</mo><mover><mi>d</mi><mo>¯</mo></mover><mspace width="0.7em" /><mo>±</mo><mspace width="0.7em" /><msub><mi>t</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mo>/</mo><mn>2</mn><mo>,</mo><mi>R</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.7em" /><mi mathvariant="normal">MCSE</mi><mrow><mo>(</mo><mover><mi>d</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow></math></div><a class="eqno" href="#eq-6" aria-label="Equation 6">(6)</a></div>
+<p>Here <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>s</mi><mi>d</mi></msub></mrow></math> is the sample standard deviation, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi></mrow></math> the Student's t quantile, and <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow></math> the configured economic confidence level. Apply the same calculation to paired incremental NMB at each threshold. With one replication, means remain available but standard errors and intervals are unavailable. With two replications, the estimate of precision is particularly unstable. These intervals do not measure scientific validity or all model uncertainty.</p>
+<div class="tw"><table><caption>4. Simulation precision</caption>
+<thead>
+<tr>
+<th scope="col">Table field</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy / Replications</td>
+<td>Strategy compared with the fixed reference and count of paired cohorts</td>
+</tr>
+<tr>
+<td>Cost standard error</td>
+<td>MCSE of mean incremental cost, currency per woman</td>
+</tr>
+<tr>
+<td>QALY standard error</td>
+<td>MCSE of mean incremental QALYs per woman</td>
+</tr>
+<tr>
+<td>Cost precision status / Qaly precision status</td>
+<td>Student's t interval from paired differences, or explanation that at least two replications are needed</td>
+</tr>
+</tbody>
+</table></div>
+<p>The reference can have zero standard error with sufficient replications because its paired differences from itself are identically zero. This does not establish zero uncertainty in its absolute costs or health outcomes.</p>
+<p><strong>Figures: paired simulation differences.</strong> The Costs and QALYs section has a closed-by-default dropdown titled <strong>Cost and QALY plot: averages and simulation runs</strong>. Its plot shows mean differences as filled markers alongside each replication's paired cost and QALY differences as hollow markers. When replication outcomes are unavailable, the dropdown shows the saved means alone. The expandable simulation-precision section retains the figure with replication number, starting at one, on the horizontal axis and separate cost and health panels. Each point compares an alternative with the same replication's reference. These are the paired differences used by the economic intervals; no price draws are plotted.</p>
+<h4 id="conditional-table-discrimination-sensitivity">Conditional table: discrimination sensitivity</h4>
+<p>When selected, <strong>Target</strong> is the requested discrimination level for the configured sensitivity model. <strong>Strategy</strong>, <strong>Incremental cost</strong>, and <strong>Incremental QALYs</strong> show each child run's discounted per-woman differences from its reference. <strong>Status</strong> reports completion or failure; <strong>Reason</strong> explains failed targets. Failed targets may have no strategy or numerical estimate. The experiments reuse prepared women and noise identity while refitting the changed target; they are scenarios, not confidence bounds. Child bundle paths and fuller increments remain in <code>sensitivity.parquet</code>.</p>
+<h3 id="5-screening-and-clinical-outcomes">5. Screening and clinical outcomes</h3>
+<p>The section identifies 2D digital or historical-film mammography. Attendance is separate from test accuracy. Every clinical table cell is a <strong>count per replication cohort, averaged across replications</strong>, computed by summing woman-level counts or indicators within each strategy/replication and then averaging. The denominator is the stated cohort size, not every retained woman or every clinical reference. Fractional counts are expected: 7 and 8 events in two cohorts display as 7.5.</p>
+<div class="tw"><table><caption>5. Screening and clinical outcomes</caption>
+<thead>
+<tr>
+<th scope="col">Displayed outcome</th>
+<th scope="col">What is counted in each cohort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Screening examinations</td>
+<td>Attended routine examinations; one woman may contribute many</td>
+</tr>
+<tr>
+<td>True-positive examinations</td>
+<td>Positive attended exams with an active tumor</td>
+</tr>
+<tr>
+<td>False-positive examinations</td>
+<td>Positive attended exams without an active tumor; these count exams, not unique women or biopsies</td>
+</tr>
+<tr>
+<td>False-negative examinations</td>
+<td>Negative attended exams with an active tumor</td>
+</tr>
+<tr>
+<td>True-negative examinations</td>
+<td>Negative attended exams without an active tumor</td>
+</tr>
+<tr>
+<td>Missed appointments</td>
+<td>Due appointments not attended; excluded from examination/test-result totals</td>
+</tr>
+<tr>
+<td>All diagnoses</td>
+<td>Women with a recorded diagnosis, including forced terminal diagnoses</td>
+</tr>
+<tr>
+<td>Screen-detected</td>
+<td>Women diagnosed through a true-positive screening route</td>
+</tr>
+<tr>
+<td>Symptomatic</td>
+<td>Diagnoses saved with <code>diagnosis_mode=&quot;symptom&quot;</code>, including forced terminal clinical diagnoses at cancer death; not all represent a living symptomatic treatment opportunity</td>
+</tr>
+<tr>
+<td>In situ / Localized / Regional / Distant</td>
+<td>Women classified by stage at diagnosis; these sum to all diagnoses. In situ is node-negative below 0.95 cm; larger node-negative tumors are localized; 1–4 nodes regional; at least 5 distant.</td>
+</tr>
+<tr>
+<td>Cured</td>
+<td>Women with successful modeled cure after diagnosis; excludes terminal diagnoses. This is a model state, not an observed cure rate or an overdiagnosis estimate.</td>
+</tr>
+<tr>
+<td>Breast cancer deaths</td>
+<td>Women whose realized death cause is cancer</td>
+</tr>
+<tr>
+<td>Other-cause deaths</td>
+<td>Women whose realized death cause is other causes</td>
+</tr>
+<tr>
+<td>Alive at end of follow-up</td>
+<td>Women administratively censored at maximum age; these are not deaths</td>
+</tr>
+</tbody>
+</table></div>
+<p>The four test-result counts sum to attended examinations. Screen-detected plus symptomatic counts sum to diagnoses. Death categories plus administrative censoring account for the cohort. These exam classifications use active tumor status at examination; the separate detection-reference sensitivity below uses 12-month cancer attribution. They therefore answer different questions.</p>
+<p>Recurrence, post-diagnosis second primary disease, and overdiagnosis remain unavailable. Their absence from a table must not be interpreted as zero events. No clinical-count confidence intervals or additional clinical figures are displayed.</p>
+<h4 id="clinical-cure-fitting">Clinical cure fitting</h4>
+<p>The summary reports independent <strong>reference tumors</strong>, the number of age/stage/size/subtype <strong>groups</strong>, groups with <strong>undefined fits</strong> when present, groups with <strong>unmatched survival targets</strong>, and the <strong>largest absolute residual</strong> in percentage points. These are clinical-calibration quantities, not evaluation outcomes or prediction fitting results.</p>
+<p>Expand <strong>Cure fitting diagnostics by age, stage, size and subtype</strong>:</p>
+<div class="tw"><table><caption>5. Screening and clinical outcomes</caption>
+<thead>
+<tr>
+<th scope="col">Column</th>
+<th scope="col">Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stage / Age group / Size group / Subtype</td>
+<td>Diagnosis stratum used to select the survival mixture; sizes are in cm, ages in years, and subtype is joint ER/HER2 status. In-situ uses its designated proxy cell.</td>
+</tr>
+<tr>
+<td>Requested ten-year survival</td>
+<td>Treated all-cause survival target <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi></mrow></math>, a probability from the historical annual-odds procedure</td>
+</tr>
+<tr>
+<td>Achieved ten-year survival</td>
+<td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mi>C</mi><mo>+</mo><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mi>U</mi></mrow></math>, with applied cure probability <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi></mrow></math>, fully cured survival <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi></mrow></math>, and uncured survival <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>U</mi></mrow></math> among treatment-eligible reference diagnoses</td>
+</tr>
+<tr>
+<td>Applied cure probability</td>
+<td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi></mrow></math>, the usable mixture probability constrained to [0,1]; not the ten-year survival probability itself</td>
+</tr>
+<tr>
+<td>Difference (percentage points)</td>
+<td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>100</mn><mrow><mo>[</mo><mi>p</mi><mi>C</mi><mo>+</mo><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mi>U</mi><mo>−</mo><mi>T</mi><mo>]</mo></mrow></mrow></math>; positive means achieved survival exceeds the target</td>
+</tr>
+<tr>
+<td>Survival target matched</td>
+<td>Whether the calculation is defined and the absolute residual meets the configured numerical matching tolerance (baseline <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mrow><mo>−</mo><mn>8</mn></mrow></msup></mrow></math> in probability units)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A boundary probability of 0 or 1 can match exactly; being on a boundary does not itself imply failure. Some defined mixtures cannot reach the preserved source target. Undefined fits cannot support clinical simulation. The full <code>clinical_calibration</code> table also retains raw/applied baseline and treated probabilities, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi></mrow></math>, <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>U</mi></mrow></math>, reference/contributing/effective tumor support, treatment-eligible and terminal diagnosis weights, reasons, separate defined/boundary/matched indicators, and the former terminal-as-curable calculation on the same draws for audit. Weights are probability mass, not patient counts. The <a href="methods.html#treatment">source guide</a> explains why residuals require scientific review.</p>
+<h4 id="digital-mammography-fitting-and-independent-check">Digital mammography fitting and independent check</h4>
+<p>For digital selection, the summary gives fitting and independent <strong>reference-history counts</strong>, then <strong>matched fitting targets out of 64 with density enabled (32 in population-average mode)</strong>, <strong>matched independent checks out of the same target count</strong>, and the configured reporting tolerance in percentage points (baseline two). A failed preparation instead shows its reason. Historical-film reports omit this digital fitting block; empty digital tables are expected for that selection.</p>
+<p>Expand <strong>Independent mammography sensitivity checks</strong>:</p>
+<div class="tw"><table><caption>5. Screening and clinical outcomes</caption>
+<thead>
+<tr>
+<th scope="col">Column</th>
+<th scope="col">Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Age group / Interval / Cancer type</td>
+<td>Source age band, first/annual/biennial/triennial exam history, and invasive or in-situ cancer stratum</td>
+</tr>
+<tr>
+<td>Published sensitivity</td>
+<td>Selected source target, a probability, with source DCIS mapped to Riskonomix in-situ disease</td>
+</tr>
+<tr>
+<td>Sensitivity on independent histories</td>
+<td>Weighted positive examinations associated with a cancer diagnosis divided by all weighted cancer-associated examinations in that stratum, using the prepared curves without refitting</td>
+</tr>
+<tr>
+<td>Difference (percentage points)</td>
+<td><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>100</mn><mrow><mo>(</mo><mtext>independent sensitivity</mtext><mo>−</mo><mtext>published sensitivity</mtext><mo>)</mo></mrow></mrow></math></td>
+</tr>
+<tr>
+<td>Within reporting tolerance</td>
+<td>Defined estimate whose absolute difference is within the configured tolerance</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cancers are attributed within 12 months after an exam; the next exam owns diagnoses at its boundary. A positive exam before biological onset can enter the numerator if a cancer follows within its window. Reference attendance is complete; study attendance is separate. Reference histories and probability weights are not the study's examination counts. Source assumptions and reference age/schedule approximations are in <a href="methods.html#prediction">mammography source mapping</a>.</p>
+<p>The full detection fitting/validation tables retain reference support, weighted numerators/denominators, defined and matched indicators; <code>detection_curves</code> saves age/density-specific size/probability knots. The report displays the independent performance table, not all optimizer or fitting-reference rows. Its footer text explains that general-health utilities vary by configured age band, with treatment and temporary harms applied additionally and the youngest value held below its first age boundary.</p>
+<h3 id="6-prediction-quality">6. Prediction quality</h3>
+<p>The section presents C-index, scalar AUC, supplied ROC and empirical construction results for the selected methods. Conventional-only studies show that no prediction model is selected. These are ranking measurements; synthetic scores are not absolute risks. The <a href="methods.html#prediction">score mathematics</a> defines eligible endpoints, comparable pairs, and the fixed-noise search.</p>
+<div class="tw"><table><caption>6. Prediction quality</caption>
+<thead>
+<tr>
+<th scope="col">Main table column</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>Stable selected model, presented with a short label</td>
+</tr>
+<tr>
+<td>Target C-index / AUC</td>
+<td>Requested fitting performance, dimensionless</td>
+</tr>
+<tr>
+<td>C-index / AUC in fitting sample</td>
+<td>Achieved metric at the retained coefficient on calibration women</td>
+</tr>
+<tr>
+<td>C-index / AUC in independent sample (CI)</td>
+<td>Same coefficient measured on separate validation women/noise, with saved patient-bootstrap percentile interval</td>
+</tr>
+<tr>
+<td>Fitting target reached?</td>
+<td>Saved fit success: achieved fitting metric is within the configured tolerance. It says nothing about independent target attainment. Missing status is “Not recorded.”</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="standard-prediction-metrics">Standard prediction metrics</h3>
+<p>Riskonomix uses <code>sksurv.metrics.concordance_index_censored</code> for Harrell's C-index and <code>sklearn.metrics.roc_auc_score</code> for ordinary binary AUC. Both are runtime dependencies, locked with the project. Library calls drive fitting, independent validation, bootstrap estimates, and direct metric evaluation. Riskonomix defines endpoints and constructs synthetic scores; it does not implement another pair-scoring algorithm.</p>
+<p>For C-index, pass <code>incident</code> records as events; pass <code>event_free</code>, <code>competing_death</code>, and <code>incomplete</code> as censored at their recorded times. Exclude <code>occult</code> and explicitly supplied <code>resolved</code> records. Higher scores mean earlier onset. An event and censoring at the same time compare; two events at the same time do not. The public helper is <code>harrell_c_index</code>.</p>
+<p>Set <code>prediction.cindex_score_tie_tolerance</code> in the annotated configuration; its default is <code>1e-8</code>, using the declared near-tie convention. This setting affects C-index only. The <code>binary_auc</code> helper and Gaussian AUC generator use exact score ties and have no custom tie-tolerance argument. AUC cases are incident onsets; controls are completed non-events and competing deaths. Incomplete, occult, and explicitly resolved records are excluded. Undefined C-index/AUC estimates remain unavailable and cannot complete a requested numerical Gaussian fit. Valid analytic AUC and ROC constructions can complete with undefined empirical discrimination.</p>
+<p>An incomplete endpoint is assigned when the stored history ends before entry age plus the prediction horizon, with neither an incident onset nor other-cause death first. Current defaults (entry 50, horizon 10, maximum age 100) do not produce this administrative incompleteness. The <a href="methods.html#which-c-index-does-riskonomix-use">scientific guide</a> gives small examples and the pair definition.</p>
+<p>For C-index, generate each score as signal multiplier × timing signal + Gaussian error and numerically fit the multiplier over fixed histories and errors. For equal-binormal AUC, use a binary case/control signal and select population calculation or finite-sample fitting. Other AUC families use their selected population curve. Only the numerical routes search until the fitting tolerance is met. Independent women and errors measure prepared discrimination without refitting. The <a href="#prediction-construction-validation">construction contract</a> separates these operations from the library that measures accuracy.</p>
+<p>For independent uncertainty, validation women are resampled with replacement through the existing patient multiplicities; the coefficient and scores are not refitted. C-index applies these multiplicities directly as integer frequency weights, without expanding records. AUC passes them as scikit-learn sample weights. Sampling includes the original validation population before metric-specific eligibility filtering, so the random draws and resampling design stay fixed. Percentiles of calculable bootstrap estimates form the interval. Undefined resamples are excluded. No requested bootstraps or fewer than two calculable resamples makes the interval unavailable; the point estimate may still exist. Missing measurements, bounds, or confidence levels retain explicit explanations. Mixed saved confidence levels are labeled per model.</p>
+<p>Expand <strong>Technical fitting diagnostics</strong>:</p>
+<div class="tw"><table><caption>6. Prediction quality</caption>
+<thead>
+<tr>
+<th scope="col">Field</th>
+<th scope="col">Meaning and units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model / Signal multiplier</td>
+<td>Fitted <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>b</mi><mi>m</mi></msub></mrow></math> multiplying the synthetic onset signal; a score-scale coefficient, not a probability</td>
+</tr>
+<tr>
+<td>Explanation if fitting failed</td>
+<td>Undefined metric, target outside the bracket, exhausted coefficient width, or exhausted search steps; a partial bundle can retain these diagnostics</td>
+</tr>
+<tr>
+<td>Comparable pairs of women (fitting)</td>
+<td>Denominator of the calibration metric; a count of pairs, not women</td>
+</tr>
+<tr>
+<td>Fitting search steps</td>
+<td>Bisection iterations; initial endpoint evaluations are not steps. All evaluated coefficient/metric points are saved in <code>traces</code>.</td>
+</tr>
+<tr>
+<td>Independent performance calculable? / Explanation</td>
+<td>Whether a finite independent estimate is saved and why it is unavailable when not</td>
+</tr>
+<tr>
+<td>Comparable pairs of women (independent)</td>
+<td>Denominator on validation women, distinct from the calibration count</td>
+</tr>
+<tr>
+<td>Bootstrap successes / Bootstrap samples</td>
+<td>Calculable resamples / requested resamples; these are not replications of the economic experiment</td>
+</tr>
+<tr>
+<td>Confidence interval note</td>
+<td>Reason for unavailable interval or missing confidence metadata</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Figure: prediction quality in fitting and independent samples.</strong> The horizontal axis is discrimination (C-index or AUC as defined for each model), and the vertical axis identifies models. Crosses mark requested targets; hollow markers mark preparation estimates, which can come from fitting or direct construction; filled markers mark independent estimates. Horizontal bars are saved bootstrap confidence intervals from simulated validation women when available. There are no preparation confidence bars. A mixed-metric figure does not make C-index and AUC interchangeable. If fitting tables are absent, the figure may be unavailable even when partial diagnostic text can be shown.</p>
+</details>
+<details class="reference" id="ref-operations"><summary>Saved-result access and recovery</summary>
+<p>Replace <code>RUN_ID</code> with an existing current-format bundle's directory name. Python accessors read saved tables as eager <code>polars.DataFrame</code> objects:</p>
+<pre><code class="language-python">import polars as pl
+
+from riskonomix import StudyResults
+
+results = StudyResults.load(&quot;.riskonomix/verification/sanity_check&quot;)
+summary = results.summary()
+histories = results.histories()
+cure_fits = results.clinical_calibration()
+detection_fits = results.detection_calibration()
+detection_checks = results.detection_validation()
+increments = results.table(&quot;incremental_outcomes&quot;)
+inventory = results.artifact_inventory()
+
+model_b = increments.filter(pl.col(&quot;strategy&quot;) == &quot;model_b&quot;).select(
+    &quot;incremental_cost&quot;, &quot;incremental_qaly&quot;, &quot;icer_status&quot;
+)
+</code></pre>
+<p>Use Polars <code>select</code>, <code>filter</code>, and explicit-key <code>join</code> operations for analysis. Use <code>to_dicts()</code> for Python records or <code>to_numpy()</code> for numerical arrays. Result accessors and Parquet I/O remain native Polars. Riskonomix does not require pandas or convert its tables to pandas. PyArrow is not required.</p>
+<p>Use the packaged read-only inspection command:</p>
+<pre><code class="language-sh">uv run --locked riskonomix inspect .riskonomix/verification/sanity_check
+</code></pre>
+<p>Inspection verifies artifact hashes, input snapshots, retained sample accounting, paired branches, screen counts, episode relationships, within-boundary event ordering, costs, prediction target attainment, cure-mixture identities, and detection constraints/target indicators. It writes JSON to stdout, returning 0 on success or a diagnostic and 1 on failure. It does not modify artifacts or enter simulation/fitting. It requires completed core numerical results; a prepared-only bundle fails as incomplete. Presentation and optional-analysis success must be checked separately. Passing inspection establishes software consistency, not scientific validation.</p>
+<p>Regenerate presentation with:</p>
+<pre><code class="language-sh">uv run --locked riskonomix report .riskonomix/verification/sanity_check
+</code></pre>
+<p>The Python equivalent is <code>results.render_report()</code>. Regeneration works after relocation using bundle contents and the installed package, without the original configuration path or cache. It replaces presentation files and updates presentation status/manifest hashes. Numerical tables and input/configuration snapshots must retain their bytes. Loading and accessors are read-only; regeneration writes presentation but never simulates or consumes scientific randomness.</p>
+<h4 id="stage-statuses-and-partial-results">Stage statuses and partial results</h4>
+<p>Read <code>metadata/stage_statuses.json</code> before treating a partial report as complete. Normal core order is <code>inputs</code>, <code>clinical_calibration</code>, <code>detection_calibration</code>, <code>histories</code>, <code>models</code>, <code>predictions</code>, <code>clinical</code>, and <code>valuation</code>, followed by selected analyses and <code>presentation</code>.</p>
+<div class="tw"><table><caption>Inspect, regenerate, and recover results</caption>
+<thead>
+<tr>
+<th scope="col">Status or situation</th>
+<th scope="col">Interpretation and next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>complete</code></td>
+<td>That stage finished; still examine clinical target-matching indicators and residuals.</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>Read its reason and preserve completed artifacts. Do not substitute zeros for missing outputs.</td>
+</tr>
+<tr>
+<td><code>not_requested</code></td>
+<td>Analysis or presentation was not selected; absence is expected. In particular, sanity-check CEAC is unavailable because PSA was not requested.</td>
+</tr>
+<tr>
+<td><code>unavailable</code> or absent downstream result</td>
+<td>No usable result exists for that output; check prerequisites and failure reasons rather than inferring success.</td>
+</tr>
+<tr>
+<td>Failed optional analysis</td>
+<td>Core numerical results remain usable; requested uncertainty/scenario outputs may be missing or partial.</td>
+</tr>
+<tr>
+<td>Failed presentation</td>
+<td>Saved numerical work survives. After addressing rendering failure, use <code>riskonomix report BUNDLE</code>; successful regeneration retains earlier failures in <code>previous_failures</code>.</td>
+</tr>
+<tr>
+<td>Prepared-only bundle</td>
+<td>Histories/fits may be available, but there are no completed evaluation/valuation results to interpret. Report-only rendering can show available partial results; it cannot complete simulation.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The ordinary HTML deliberately omits the full stage-status table, file inventory, and assumptions register. Use the saved metadata and <code>artifact_inventory()</code> for those audits. The methods guide records the scientific assumptions and outstanding validation limitations.</p>
+</details>
+</section>
+<section class="section" id="execution"><h2>Execution, architecture, and reuse</h2>
+<p>Start with <a href="methods.html#calibration-validation-evaluation">calibration, validation, and evaluation in plain English</a>: when AUC b is calculated or fitted, how supplied ROC and empirical scores are constructed, and how percentile cutoffs differ from supplied hard cutoffs.</p>
+<details class="reference" id="ref-execution"><summary>Execution, architecture, and reuse — full reference</summary>
+<p>Preparation and execution are explicit stages. Importing the package, reading settings, and opening results never starts a simulation.</p>
+<div class="tw"><table><caption>Execution, architecture, and reuse</caption>
+<thead>
+<tr>
+<th scope="col">Stage</th>
+<th scope="col">Inputs and operation</th>
+<th scope="col">Saved result / failure boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input resolution</td>
+<td>Resolve configuration; validate processed schemas, values, coverage and hashes</td>
+<td>Input/configuration snapshots and provenance</td>
+</tr>
+<tr>
+<td>Clinical cure preparation</td>
+<td>Independent unscreened, treatment-eligible reference tumors</td>
+<td>Cure cells, weights, residuals, audit; undefined mixtures stop dependent work</td>
+</tr>
+<tr>
+<td>Digital detection preparation</td>
+<td>Fit case-enriched histories; measure separate validation histories</td>
+<td>Curves, support, target residuals; undefined support/optimization failure stops preparation</td>
+</tr>
+<tr>
+<td>Population preparation</td>
+<td>Generate candidates, enforce entry eligibility, retain fitting/check/evaluation samples</td>
+<td>Potential episode histories, endpoints, retained/excluded accounting</td>
+</tr>
+<tr>
+<td>Risk-score preparation and calibration</td>
+<td>For C-index or explicitly selected numerical AUC, fit b on simulated calibration women. Analytic AUC calculates b directly; ROC and empirical methods construct scores without b. Estimate percentile screening cutoffs from calibration scores, or use the supplied hard cutoffs. Record preparation and independent validation diagnostics for the selected method.</td>
+<td>Prepared generators, fit traces or ROC construction, and fixed screening score cutoffs</td>
+</tr>
+<tr>
+<td>Prediction validation</td>
+<td>Measure the prepared generator's accuracy on separate women and new noise, without changing its settings</td>
+<td>Independent accuracy measurements and uncertainty intervals</td>
+</tr>
+<tr>
+<td>Evaluation prediction</td>
+<td>Score the retained evaluation women</td>
+<td>Fixed scores and endpoint metadata</td>
+</tr>
+<tr>
+<td>Clinical experiment</td>
+<td>Fresh branch for every woman/strategy; shared appropriate clinical draws</td>
+<td>Unpriced resources, health intervals, temporary harms, ordered events and outcomes</td>
+</tr>
+<tr>
+<td>Valuation</td>
+<td>Price saved resource use; integrate utilities and discount</td>
+<td>Priced ledgers, per-woman outcomes, summaries and paired economics</td>
+</tr>
+<tr>
+<td>Optional analyses</td>
+<td>Reprice fixed pathways or run disease, treatment, quality-of-life and accuracy scenarios</td>
+<td>PSA tables or child bundles, preserving partial failures</td>
+</tr>
+<tr>
+<td>Presentation</td>
+<td>Render from saved numerical artifacts</td>
+<td>Offline HTML/figures and presentation statuses</td>
+</tr>
+</tbody>
+</table></div>
+<p>Clinical calibration references are separate from retained prediction and evaluation populations. Defaults use 4,000 cure reference tumors, 16,000 detection fitting histories and 16,000 independent detection histories. Research prediction preparation and independent checking use 2,000 women each; evaluation uses 5,000 women per replication across 20 replications. The sanity check explicitly uses 2,000/2,000 preparation women and 500 × 2 evaluation women. These are current configurable values, not a scientific requirement to use those sample sizes. Historical film skips digital fitting and saves a film descriptor and typed empty digital tables.</p>
+<p>The shared history contains episode-specific tumor records and background mortality. Random keys identify seed, role, replication, woman, process, and event, including episode identity. Appropriate clinical draws are shared; model noise identities and PSA randomness are separate. Worker count, chunk size, and execution order must not change scientific outcomes.</p>
+<p>Clinical resources remain unpriced until valuation. <code>episode_id</code> connects realized events to potential tumors; <code>boundary_order</code> records the order of same-time events. The end-of-boundary health state governs the ensuing alive interval. Source growth units and exact clinical ordering are described in the scientific paper and must be preserved in mechanism changes.</p>
+<h3 id="architecture-and-change-boundaries">Architecture and change boundaries</h3>
+<div class="tw"><table><caption>Architecture and change boundaries</caption>
+<thead>
+<tr>
+<th scope="col">Module</th>
+<th scope="col">Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config.py</code></td>
+<td>Full resolved Pydantic validation and immutable settings</td>
+</tr>
+<tr>
+<td><code>inputs.py</code></td>
+<td>Processed input loading, checksums, lookup rules and optional source conversion</td>
+</tr>
+<tr>
+<td><code>clinical.py</code>, <code>density.py</code>, <code>randomness.py</code></td>
+<td>Shared potential episodes, clinical branches, keyed scientific draws</td>
+</tr>
+<tr>
+<td><code>treatment.py</code>, <code>detection.py</code></td>
+<td>Independent clinical preparation and detection models</td>
+</tr>
+<tr>
+<td><code>prediction.py</code></td>
+<td>Synthetic generators, ranking metrics, fitting and bootstrap validation</td>
+</tr>
+<tr>
+<td><code>economics.py</code></td>
+<td>Valuation, paired economic analysis, frontier and price-only PSA</td>
+</tr>
+<tr>
+<td><code>study.py</code></td>
+<td>Explicit study lifecycle, orchestration and result accessors</td>
+</tr>
+<tr>
+<td><code>tables.py</code>, <code>persistence.py</code>, <code>inspection.py</code></td>
+<td>Typed tables, bundle persistence, inventories and read-only checks</td>
+</tr>
+<tr>
+<td><code>report.py</code>, packaged templates, <code>cli.py</code>, <code>_progress.py</code></td>
+<td>Saved-result presentation, packaged commands and progress</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep <code>Study.from_toml</code>, <code>Study.prepare</code>, <code>Study.run</code>, <code>PreparedStudy.run</code>, and <code>StudyResults</code> access import-safe. Reading or rendering results must not fit models, generate histories, simulate branches, or consume scientific randomness. Unsupported mechanisms and outcomes must remain explicit.</p>
+<p><strong>Inputs:</strong> completed core results and requested analyses. <strong>Operation:</strong> run optional calculations, save numerical artifacts, generate figures/HTML from saved tables, and finalize schemas/hashes. <strong>Outputs:</strong> a portable bundle with stage statuses and an offline report when rendering succeeds.</p>
+<p>Research experiments default to 200 price-only PSA draws. Each draw applies shared screening and prediction price multipliers to fixed pathways. General sensitivity varies disease, treatment, quality of life and prediction performance, saving portable child bundles with enabled PSA and linked reports. The two-model sanity check has no optional analyses.</p>
+<p>Numerical results are saved before presentation. Optional-analysis or rendering failure preserves completed work and records the reason. Core preparation failures preserve available diagnostics and stop dependent work. The CLI returns 1 on a failed run/report and 130 on interruption. A partial bundle is not evidence that all stages completed.</p>
+<p>Density prevalence and relative risks enter cure-reference weighting, history and detection identities. Derived transitions enter history and detection identities. The selected mammography performance table enters detection preparation and downstream branches, but not potential histories. Reference archives and unused population-average targets do not enter density-specific scientific identities. Changing natural histories also invalidates prediction fitting and frozen cutoffs. The current bundle schema is 18; older formats require their matching historical reader, and there is no schema migration.</p>
+<p>Fingerprints track each stage's actual inputs. A compatible price edit can reuse clinical branches; disease/history edits invalidate downstream preparation. Reusing calibration points requires compatible histories, score construction, fitting controls, and noise identity. Prepared runs reject stale inputs. The disposable <code>.riskonomix/cache/</code> accelerates repeated batches but is not needed to read a completed bundle.</p>
+</details>
+</section>
+<section class="section" id="api"><h2>Python interfaces</h2><details class="reference" id="ref-api"><summary>Python interfaces — full reference</summary>
+<p>Importing Riskonomix, resolving configuration, loading results, and reading tables do not run simulation. Preparation and execution are explicit:</p>
+<pre><code class="language-python">from riskonomix import Study, StudyResults
+
+study = Study.from_toml(&quot;config/verification/sanity_check.toml&quot;)
+prepared = study.prepare()
+results = prepared.run()
+# Alternatively, study.run() performs preparation and execution together.
+
+summary = results.summary()
+histories = results.histories()
+saved = StudyResults.load(results.output_dir)
+saved.render_report()
+</code></pre>
+<p>Python overrides use the same dotted paths, for example <code>overrides={&quot;execution.workers&quot;: 1}</code> in <code>Study.from_toml</code>. <code>PreparedStudy.run(overrides={&quot;execution.progress&quot;: False})</code> reuses compatible preparation while building a new bundle and replacing that experiment’s current successful result. Result accessors return eager <code>polars.DataFrame</code> objects from saved data; they never start simulation. Table selection and pairing use explicit columns, with no implicit row index. See the <a href="#operations">saved-results examples</a>.</p>
+<p><code>Study.from_toml(path, overrides=...)</code> resolves settings without simulation. <code>Study.prepare()</code> creates compatible prepared scientific inputs; <code>PreparedStudy.run()</code> evaluates strategies and values their pathways. <code>Study.run()</code> combines those two explicit operations. <code>StudyResults.load()</code> and accessors read saved results. <code>summary()</code>, <code>histories()</code>, <code>clinical_calibration()</code>, <code>detection_calibration()</code>, <code>detection_validation()</code>, <code>table(name)</code>, and <code>artifact_inventory()</code> do not modify the bundle. <code>render_report()</code> is the explicit presentation-writing operation.</p>
+<p><code>StageError</code> reports a saved partial output directory. Inspect saved stage statuses and diagnostics before retrying; do not discard completed artifacts merely because a later stage failed. The generator also accepts an explicitly supplied <code>resolved</code> endpoint status, but ordinary endpoint construction does not label a woman resolved merely because a pre-entry episode regressed.</p>
+</details>
+</section>
+<section class="section" id="bundles"><h2>Bundle structure and canonical tables</h2><details class="reference" id="ref-bundles"><summary>Bundle structure and canonical tables — full reference</summary>
+<p>A successful public run publishes <code>&lt;output_root&gt;/&lt;experiment_id&gt;/</code>. Keep the whole directory when moving, sharing, or archiving it. Normal completed runs have <code>report.html</code> as the only top-level file, plus <code>metadata/</code>, <code>tables/</code>, <code>figures/</code>, and optional analysis directories. Prepared-only, failed, or presentation-disabled runs may have no report.</p>
+<div class="tw"><table><caption>Bundle and work locations</caption><thead><tr><th scope="col">Purpose</th><th scope="col">Destination</th></tr></thead><tbody><tr><td>Current research</td><td><code>results/v0.1.0/&lt;experiment_id&gt;/</code></td></tr><tr><td>Software sanity check</td><td><code>.riskonomix/verification/sanity_check/</code></td></tr><tr><td>Reusable caches</td><td><code>.riskonomix/cache/</code></td></tr><tr><td>Development previews</td><td>Explicit output root <code>.riskonomix/previews/</code></td></tr><tr><td>Staged, prepared-only or failed runs</td><td><code>&lt;output_root&gt;/.work/&lt;experiment_id&gt;/&lt;run_id&gt;/</code></td></tr></tbody></table></div>
+<p>The generated <code>results/</code> and <code>.riskonomix/</code> roots are ignored by Git and created as needed. <a href="#configuration">Output-root overrides</a> take precedence over configured destinations. Tests use temporary roots.</p>
+<div class="tw"><table><caption>Bundle structure and canonical tables</caption>
+<thead>
+<tr>
+<th scope="col">Artifact</th>
+<th scope="col">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>metadata/config.json</code>, <code>config_source.toml</code>, <code>overrides.json</code>, <code>configuration/</code></td>
+<td>Resolved selected settings, original experiment/defaults/model-card texts, and shared-defaults/experiment/run override record</td>
+</tr>
+<tr>
+<td><code>metadata/inputs/</code></td>
+<td>Actual processed input snapshots and source/hash manifest; runtime data, not reference-only DBT archives</td>
+</tr>
+<tr>
+<td><code>metadata/provenance.json</code>, <code>assumptions.json</code></td>
+<td>Runtime/software provenance, Git commit/tags/working-tree status and lockfile hash when available, sample accounting, stage fingerprints, source attribution, limitations</td>
+</tr>
+<tr>
+<td><code>metadata/diagnostics.json</code></td>
+<td>Eligibility accounting by role/replication: retained, candidates, excluded before entry</td>
+</tr>
+<tr>
+<td><code>metadata/clinical_calibration.json</code>, <code>detection_calibration.json</code></td>
+<td>Clinical reference identities, fit summaries, detector and optimizer diagnostics</td>
+</tr>
+<tr>
+<td><code>metadata/models.json</code></td>
+<td>Prepared Gaussian fits or analytic states, ROC/empirical constructions and fixed screening thresholds</td>
+</tr>
+<tr>
+<td><code>metadata/stage_statuses.json</code></td>
+<td>Completion/failure/unavailability records and retained previous presentation failures</td>
+</tr>
+<tr>
+<td><code>metadata/schemas.json</code>, <code>manifest.json</code></td>
+<td>Saved table schemas, artifact inventory, and content hashes</td>
+</tr>
+<tr>
+<td><code>tables/*.parquet</code></td>
+<td>Full-precision canonical data described below</td>
+</tr>
+<tr>
+<td><code>figures/*.png</code>, <code>report.html</code></td>
+<td>Desktop/mobile figures and offline HTML with inline CSS and embedded images</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Safe publication and failure recovery</h3><p>Work is built under a hidden directory on the same filesystem as the destination. A per-experiment OS file lock rejects competing writers; different IDs can run independently. Regenerating a sensitivity report also locks its enclosing bundles before updating their inventories. Required numerical stages, selected analyses, enabled reporting and manifest checks must succeed before publication. A journal and rollback directory make replacement recoverable: the next writer restores the previous successful result if installation was interrupted, or finishes cleanup after a successful installation. Failed runs retain completed numerical outputs in the hidden work directory and leave the published result intact. Publication refuses unrelated or obsolete destination bundles.</p><p>Unique run IDs and UTC timestamps are retained in provenance. A result handle remembers its run ID; after replacement, access raises a stale-handle error rather than silently returning the new experiment result. Load the current directory again. Prepared inputs remain separately reusable while their scientific fingerprints match. Report regeneration and inspection consume saved artifacts only; moved sensitivity children retain relative links and parent inventories.</p>
+<p>Current bundles use <strong>schema version 17</strong>, and input manifests version 3 (dataset <code>cisnet_selected_v3</code>). Older formats are rejected without migration. Tables use native Polars Parquet I/O with Snappy compression; schema metadata records Polars data types. Empty scientific tables retain their column types, nullable integer identifiers remain integers, and unavailable outcomes use nulls. Histories retain nested episode and trajectory records. The packaged Jinja template uses autoescaping and <code>StrictUndefined</code>. No external fonts, scripts, or image downloads are needed. Wide tables adapt on mobile; print styling expands details. Most report tables show at most 100 rows, with truncation notices where supported; cure diagnostics allow 200. Use canonical tables for complete data.</p>
+<h4 id="canonical-tables-and-report-mappings">Canonical tables and report mappings</h4>
+<div class="tw"><table><caption>Bundle structure and canonical tables</caption>
+<thead>
+<tr>
+<th scope="col">Tables</th>
+<th scope="col">Contents and corresponding report use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>histories</code>, <code>endpoints</code></td>
+<td>Retained women in all roles, episode sequences/latent draws, prediction endpoint status/time/signal; overview accounting and audit</td>
+</tr>
+<tr><td><code>density_diagnostics</code></td><td>Source/retained density distributions, potential-onset exposures, counts and expected values by role and replication; complete scientific diagnostics, with an empty typed table when density is disabled</td></tr>
+<tr>
+<td><code>calibration</code>, <code>validation</code>, <code>traces</code></td>
+<td>Prediction fit, independent measurements/bootstrap diagnostics, evaluated coefficients; prediction section</td>
+</tr>
+<tr>
+<td><code>predictions</code></td>
+<td>Fixed scores in all roles, endpoint metadata, source and final scores, covariates and frozen cutoffs; audit of screening assignments</td>
+</tr>
+<tr><td><code>sampling_support</code></td><td>Conditional empirical source counts, age support, weighted ages, effective sample sizes and extrapolation indicators</td></tr>
+<tr>
+<td><code>clinical_calibration</code></td>
+<td>Cure mixture estimates, reference support, raw/applied probabilities, residuals and statuses; clinical diagnostics</td>
+</tr>
+<tr>
+<td><code>detection_calibration</code>, <code>detection_validation</code>, <code>detection_curves</code></td>
+<td>Digital performance fits/checks with density keys and age/density/size curve knots; clinical diagnostics, empty digital tables for film</td>
+</tr>
+<tr>
+<td><code>resource_events</code>, <code>health_intervals</code>, <code>harms</code></td>
+<td>Unpriced resources, alive time, temporary harm windows; valuation inputs</td>
+</tr>
+<tr>
+<td><code>clinical_events</code>, <code>clinical_outcomes</code></td>
+<td>Ordered realized events and final woman-strategy outcomes, screen results and diagnosis/death; clinical count tables</td>
+</tr>
+<tr>
+<td><code>valued_events</code>, <code>valued_intervals</code>, <code>patient_outcomes</code></td>
+<td>Priced ledgers and per-woman costs/health with category reconciliation; economic audit</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td>Per-woman means, average cohort totals, computational totals; headline, cohort, undiscounted tables and economic plane</td>
+</tr>
+<tr>
+<td><code>replication_outcomes</code>, <code>incremental_outcomes</code></td>
+<td>Replication means/totals and reference-paired increments, MCSEs, intervals, ICER statuses; economics and precision</td>
+</tr>
+<tr>
+<td><code>nmb</code>, <code>frontier</code></td>
+<td>NMB by threshold and efficiency-frontier comparisons; economic tables</td>
+</tr>
+<tr>
+<td><code>psa_draws</code>, <code>psa_strategy_outcomes</code>, <code>ceac</code>, <code>psa_summary</code></td>
+<td>Price multipliers, draw-specific strategy means, winner probabilities/expected NMB, price summaries; conditional CEAC section</td>
+</tr>
+<tr>
+<td><code>sensitivity_catalog</code>, <code>sensitivity</code>, <code>sensitivity_nmb</code>, <code>sensitivity_performance</code>, <code>sensitivity_clinical_diagnostics</code>, <code>sensitivity_roc</code></td>
+<td>Scenario labels/settings/statuses and links; costs, QALYs, paired increments and ICER status; NMB at configured thresholds; prediction performance; fitting diagnostics; saved ROC overlays</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>episode_id</code> links events to retained potential episodes; <code>boundary_order</code> orders resource and clinical events at the same time. Time fields are measured in years from entry unless identified as ages. Canonical tables retain values and status codes even when the report translates labels or rounds estimates.</p>
+<p>Sensitivity child bundles live under the parent's <code>sensitivity/</code> directory. A failed scenario preserves its reason and completed child artifacts. Regenerating an embedded child first verifies enclosing inventories and then refreshes their hashes, preserving numerical tables and overall portability.</p>
+</details>
+</section><section class="section" id="extensions"><h2>Application analysis and reporting</h2><p>Study.run and PreparedStudy.run accept analysis and renderer callbacks. Callbacks also run for requested sensitivity children, with each child's resolved settings and bundle. An analysis receives (prepared, resolved_settings, bundle_path); it runs after numerical engine outputs are saved and before reporting/publication. A renderer receives the bundle path and returns its report path. Errors record a failed stage and retain artifacts without replacing the last successful result.</p><p>Study.prepare(reuse=prepared) and PreparedStudy.run(reuse_bundle=path) offer validated reuse. Actual dependency fingerprints govern compatibility. StudyResults.render_report(renderer=callback) renders independently from simulation. report_context, load_report_tables and render_context allow an application to reuse the generic report with its own packaged template. Applications can share progress reporting through riskonomix.progress and paired-interval calculations through economics.replication_precision. Callers own application settings and analysis tables; the engine does not import application modules.</p><p>Core bundles keep their own resolved settings. Application metadata may be saved in the configuration-resolution snapshot, with application provenance recorded separately from engine provenance. A caller must use its own inspection and report entry points for its additional tables.</p></section>
+<section class="section" id="maintenance"><h2>Maintain sources and metrics</h2><p>Runtime inputs are validated processed CSVs packaged with the wheel and loaded offline. Original source archives are maintained separately. Conversion is optional and requires an explicit source directory:</p><pre><code>uv sync --locked --extra inputs
+uv run --locked riskonomix inputs convert --source /path/to/source/archive</code></pre><p>Preserve raw inputs; verify every processed row against the scientific appendix when changing transformations. The complete electronic appendix includes the reference-only DBT tables, which never enter runtime inputs or fingerprints.</p><h3 id="metric-maintenance">Prediction metrics</h3><p>Harrell concordance uses NumPy grouped cumulative sums over score ranks. Same-time censorings enter before event queries; same-time events enter afterward. Actual absolute score differences define tie windows. Frequency-weighted bootstrap counts preserve the same statistic. Pair counting uses exact integers; the final statistic is a floating-point ratio. Sorting costs O(N log N), and the sweep costs O(NG), with O(N) storage, where G is the number of distinct event times. This favors the current half-year grid; very large irregular-time datasets may need a different counter later.</p><p>Binary AUC retains scikit-learn. Bundle provenance records metric definitions, tie settings and resolved numerical-library versions. Python, NumPy, SciPy, Polars and other compiled dependencies have tested native installations; unsupported platforms must not be assumed compatible. Stable random namespaces are simulation-rng-v1 and diagnostic-bootstrap-v1, independent of repository names.</p><h3>System catalogue maintenance</h3><pre><code>uv run --locked riskonomix model-map --output docs/model-map.json
+uv run --locked riskonomix model-map --check docs/model-map.json</code></pre><p>The catalogue describes engine settings, dependencies, lifecycle and canonical tables. Update it whenever those contracts change.</p></section>
+<section class="section" id="checks"><h2>Required checks</h2><pre><code>uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked ty check
+uv run --locked pytest
+uv run --locked riskonomix run --config config/verification/sanity_check.toml</code></pre><p>Tests cover independent metric oracles, timing boundaries, paired histories, deterministic execution, economic reconciliation, immutable settings, isolated wheel installation, bundle relocation, report reload and failure preservation. Performance checks are explicitly opt-in. The scientific limitations in the methods guide remain even when all software checks pass.</p><p id="verification-2026-12-07"><strong>Software verification · December 7, 2026.</strong> Version 0.1.0 passed locked installation, lint, formatting and type checks on Python 3.15.2. The full suite passed 833 tests; three performance tests remain opt-in. The packaged sanity run and saved-bundle inspection passed. Wheel and source distributions built successfully, and isolated wheel installation loaded the packaged inputs and templates. These results verify software contracts on macOS ARM64, not external clinical validity.</p></section>
+<section class="section" id="documentation"><h2>Documentation</h2><p>Keep this guide and methods.html standalone, with inline CSS, SVG, MathML and scripts. The README is the short entry point. The scientific appendix preserves every processed input row, column and stored decimal. Dated research evidence and historical results are maintained by the research application rather than presented as results of this package.</p></section></main><script>
+'use strict';
+// All content and input rows already exist in this file. No network or storage is used.
+for (const block of document.querySelectorAll('.dataset')) {
+  const rows = Array.from(block.querySelectorAll('tbody tr'));
+  const haystacks = rows.map(row => row.textContent.toLocaleLowerCase());
+  const search = block.querySelector('input[type="search"]');
+  const size = block.querySelector('select');
+  const prev = block.querySelector('[data-prev]'), next = block.querySelector('[data-next]');
+  const all = block.querySelector('[data-all]'), status = block.querySelector('.status');
+  let matches = rows.map((_, i) => i), page = 0;
+  const render = () => {
+    const count = size.value === 'all' ? Math.max(matches.length, 1) : Number(size.value);
+    const pages = Math.max(1, Math.ceil(matches.length / count));
+    page = Math.min(page, pages - 1);
+    for (const row of rows) row.hidden = true;
+    for (const i of matches.slice(page * count, (page + 1) * count)) rows[i].hidden = false;
+    status.textContent = matches.length ? `${matches.length.toLocaleString()} of ${rows.length.toLocaleString()} rows match · Showing ${(page * count + 1).toLocaleString()}–${Math.min((page + 1) * count, matches.length).toLocaleString()} · Page ${page + 1} of ${pages}` : `No matches in ${rows.length.toLocaleString()} rows. Clear the search to restore the table.`;
+    prev.disabled = page === 0; next.disabled = page + 1 >= pages;
+  };
+  search.addEventListener('input', () => {const terms = search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean); matches = rows.map((_, i) => i).filter(i => terms.every(term => haystacks[i].includes(term))); page = 0; render();});
+  size.addEventListener('change', () => {page = 0; render();});
+  prev.addEventListener('click', () => {page--; render();});
+  next.addEventListener('click', () => {page++; render();});
+  all.addEventListener('click', () => {size.value = 'all'; page = 0; render();});
+  block.querySelector('.controls').hidden = false;
+  render();
+}
+
+const references = Array.from(document.querySelectorAll('details.reference'));
+const referenceTools = document.querySelector('.reading-tools');
+const referenceToggle = document.querySelector('[data-reference-toggle]');
+function updateReferenceToggle() {
+  const expanded = references.length > 0 && references.every(d => d.open);
+  referenceToggle.textContent = expanded ? 'Collapse reference details' : 'Expand reference details';
+  referenceToggle.setAttribute('aria-expanded', String(expanded));
+}
+if (referenceTools && referenceToggle) {
+  referenceTools.hidden = false;
+  referenceToggle.addEventListener('click', () => {
+    const expand = !references.every(d => d.open);
+    for (const d of references) d.open = expand;
+    updateReferenceToggle();
+  });
+  for (const d of references) d.addEventListener('toggle', updateReferenceToggle);
+  updateReferenceToggle();
+}
+
+const links = Array.from(document.querySelectorAll('.contents a[href^="#"]'));
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      for (const link of links) {if (link.hash === '#' + entry.target.id) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');}
+    }
+  }, {rootMargin: '-5% 0px -75% 0px'});
+  for (const section of document.querySelectorAll('main > .section')) observer.observe(section);
+}
+function revealAnchor() {const target = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!target) return; for (let p = target; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;}
+window.addEventListener('hashchange', revealAnchor); revealAnchor();
+let printDetails = [];
+window.addEventListener('beforeprint', () => {printDetails = Array.from(document.querySelectorAll('main details')).map(d => [d, d.open]); for (const [d] of printDetails) d.open = true;});
+window.addEventListener('afterprint', () => {for (const [d, open] of printDetails) d.open = open;});
+</script></body></html>

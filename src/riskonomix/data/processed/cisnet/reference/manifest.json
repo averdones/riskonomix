@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "alagoz-2026-risk-supplement.pdf": {
+      "description": "Alagoz et al. 2026 doi:10.1001/jamanetworkopen.2025.52944, Supplement 1 jamanetwopen-e2552944-s001.pdf from official supplementaryFiles ZIP. Recent absolute-risk E/W analysis, not a source for reconstructing 2018 unpublished onset coefficients.",
+      "kind": "original",
+      "sha256": "979d1093773a52ad3a244bac26547418f503578a33bbcfcddd94d21927cf32c0",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12820738/supplementaryFiles",
+      "use": "reference"
+    },
+    "bcsc_advance_2023_appendix_c.pdf": {
+      "description": "BCSC-ADVANCE 2023 Appendix C, preserved original; shared DM/DBT sensitivity and modality-specific stage distributions.",
+      "kind": "original",
+      "sha256": "2fafd27f77c7f20405d9732fca2bcbf5fdbba27cad759e764e047eebbbbe35f3",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK617569/bin/Miglioretti_PCS-1504-30370_Appendix_C.pdf",
+      "use": "reference"
+    },
+    "cisnet-2015-report.pdf": {
+      "description": "CISNET 2015 USPSTF technical report; Tables 2,4,5 printed 37,39,40 / PDF 45,47,48; density methods printed 16. Performance overlap matches 2016 Appendix 3.",
+      "kind": "original",
+      "sha256": "1f84bdc556aae47b88c5879a282d6ee62168f4139e2d5a77e56302bbfd06fe55",
+      "url": "https://www.uspreventiveservicestaskforce.org/Home/GetFile/1/16255/collabmodelingbc/pdf",
+      "use": "reference"
+    },
+    "cisnet-2021-modeling-review.pdf": {
+      "description": "Trentham-Dietz et al. 2021 doi:10.1371/journal.pcbi.1009020; confirms density assignment at 40, transitions at 50/65 and no later change.",
+      "kind": "original",
+      "sha256": "a9edd1d1d4c595f57cdceba5c1cd6bc3766f1b15fc1b2637caff396bebcb04f0",
+      "url": "https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1009020&type=printable",
+      "use": "reference"
+    },
+    "density_mammography_cisnet_2015_table_2.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Table 2 printed 37 / PDF 45, BCSC DR285 2003-2013, 12-month attribution truncated at next screen. No triennial rows.",
+      "sha256": "1347bd92de84cd0c680ae3bf3f325adf7a1a468d87c2dc131ef7041c47784dd7",
+      "source": "cisnet-2015-report.pdf",
+      "use": "reference"
+    },
+    "density_miglioretti_2016_appendix_2.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Appendix Table 2 / PDF 12, baseline probabilities; original rounding preserved.",
+      "sha256": "a2a90803db94a1b79585de32d3d325a02e633f31e652c8f56d1ecb6b76b49b38",
+      "source": "miglioretti-2016-radiation.pdf",
+      "use": "reference"
+    },
+    "density_prevalence_cisnet_2015_table_4.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Table 4 printed 39 / PDF 47, original five-year prevalence groups.",
+      "sha256": "d109b23756c2fa9b8eafac613f6a0c3906707d8e8c5901283b34bd9f522b4a25",
+      "source": "cisnet-2015-report.pdf",
+      "use": "reference"
+    },
+    "density_transitions_miglioretti_2016_appendix_2.csv": {
+      "kind": "reviewed_table_transcription",
+      "location": "Appendix Table 2 / PDF 12; D at 50 stays D .475 or drops C .525. Do not use erroneous HTML rendering.",
+      "sha256": "5d23c4868826c555f36a01be2b5fc677770bceaaa97e4c4f0aa2de00252d21f4",
+      "source": "miglioretti-2016-radiation.pdf",
+      "use": "reference"
+    },
+    "dm_dbt_performance_cisnet_2024_table_3.csv": {
+      "description": "Overall-population source percentages, 12-month follow-up. Separate release from BCSC-ADVANCE.",
+      "kind": "reviewed_table_transcription",
+      "location": "Table 3, printed 31-32 / PDF 41-42",
+      "sha256": "96e894e25350b1b88e823c8b392df4b04a44fb7539a28433070278cf3d375be9",
+      "source": "cisnet-2024-report.pdf",
+      "use": "reference"
+    },
+    "dm_dbt_sensitivity_bcsc_advance_2023_table_c2.csv": {
+      "description": "Shared DM/DBT sensitivity probabilities. No first 65+ or triennial estimates. BCSC 2010-2017, 7234 cancer-associated exams.",
+      "kind": "reviewed_table_transcription",
+      "location": "Appendix C Table C2 / PDF 4",
+      "sha256": "90ef093b2d6aa07fed99cddabbb909983b259c0007b17ae3e7d3bcbf6e334636",
+      "source": "bcsc_advance_2023_appendix_c.pdf",
+      "use": "reference"
+    },
+    "historical_cure_probabilities_modelw_2013_table_5.csv": {
+      "description": "Historical ER-only cure probabilities; reference evidence, not current ER/HER2 inputs.",
+      "kind": "reviewed_table_transcription",
+      "location": "Table 5 / PDF 34",
+      "sha256": "47bd86d86782e4a38ec6390f1624b84b28d53523c8bc03d65c32e161f2dba570",
+      "source": "modelw-2013-registry.pdf",
+      "use": "reference"
+    },
+    "miglioretti-2016-radiation.pdf": {
+      "description": "Miglioretti et al. 2016 doi:10.7326/M15-1241; Appendix Table 2 PDF 12. Alternative published transition release from a related CISNET study, not verified original Model W inputs. PDF resolves erroneous HTML transition row.",
+      "kind": "original",
+      "sha256": "a862e25a9718f416f6741cb2fb761e22d107f502250a8a6982726b6bd66eb621",
+      "url": "https://www.uspreventiveservicestaskforce.org/Home/GetFile/1/16473/rad-induced-breastcan-es/pdf",
+      "use": "reference"
+    },
+    "sprague-2014-density-prevalence.pdf": {
+      "description": "Sprague et al. 2014 doi:10.1093/jnci/dju255; BCSC age/BMI density prevalence. National extrapolation is not substituted for the selected 2018 table.",
+      "kind": "original",
+      "sha256": "37c7a58b276bb58771f54fec74feb67108805560f537e0ed68513414fe1eed01",
+      "url": "https://rgangnon.org/publication/sprague-2014/sprague-2014.pdf",
+      "use": "reference"
+    }
+  },
+  "tables": {
+    "density_mammography_cisnet_2015_table_2.csv": {
+      "rows": 45,
+      "sha256": "1347bd92de84cd0c680ae3bf3f325adf7a1a468d87c2dc131ef7041c47784dd7",
+      "source": {
+        "kind": "reviewed_table_transcription",
+        "location": "Table 2 printed 37 / PDF 45, BCSC DR285 2003-2013, 12-month attribution truncated at next screen. No triennial rows.",
+        "sha256": "1347bd92de84cd0c680ae3bf3f325adf7a1a468d87c2dc131ef7041c47784dd7",
+        "source": "cisnet-2015-report.pdf",
+        "use": "reference"
+      }
+    },
+    "density_mammography_trentham_dietz_2016_appendix_3.csv": {
+      "rows": 32,
+      "sha256": "6604b6491ad4c6750b3832c8fa0d48bde292eee5f70977cf4147df071c926893",
+      "source": {
+        "kind": "reviewed_table_transcription",
+        "location": "Chapter 9 Appendix Table 3, printed 253-254 / PDF 255-256. BI-RADS A-D; annual 9-18, biennial 19-30, triennial 31-42 months. Sensitivity/specificity probabilities; biopsy percent. Prevalence and biopsy retained only for reference.",
+        "sha256": "6604b6491ad4c6750b3832c8fa0d48bde292eee5f70977cf4147df071c926893",
+        "source": "vandenbroek-2019-thesis.pdf",
+        "use": "runtime"
+      }
+    },
+    "density_miglioretti_2016_appendix_2.csv": {
+      "rows": 12,
+      "sha256": "a2a90803db94a1b79585de32d3d325a02e633f31e652c8f56d1ecb6b76b49b38",
+      "source": {
+        "kind": "reviewed_table_transcription",
+        "location": "Appendix Table 2 / PDF 12, baseline probabilities; original rounding preserved.",
+        "sha256": "a2a90803db94a1b79585de32d3d325a02e633f31e652c8f56d1ecb6b76b49b38",
+        "source": "miglioretti-2016-radiation.pdf",
+        "use": "reference"
+      }
+    },
+    "density_prevalence_cisnet_2015_table_4.csv": {
+      "rows": 32,
+      "sha256": "d109b23756c2fa9b8eafac613f6a0c3906707d8e8c5901283b34bd9f522b4a25",
+      "source": {
+        "kind": "reviewed_table_transcription",
+        "location": "Table 4 printed 39 / PDF 47, original five-year prevalence groups.",
+        "sha256": "d109b23756c2fa9b8eafac613f6a0c3906707d8e8c5901283b34bd9f522b4a25",
+        "source": "cisnet-2015-report.pdf",
+        "use": "reference"
+      }
+    },
+    "density_transitions_miglioretti_2016_appendix_2.csv": {
+      "rows": 32,
+      "sha256": "5d23c4868826c555f36a01be2b5fc677770bceaaa97e4c4f0aa2de00252d21f4",
+      "source": {
+        "kind": "reviewed_table_transcription",
+        "location": "Appendix Table 2 / PDF 12; D at 50 stays D .475 or drops C .525. Do not use erroneous HTML rendering.",
+        "sha256": "5d23c4868826c555f36a01be2b5fc677770bceaaa97e4c4f0aa2de00252d21f4",
+        "source": "miglioretti-2016-radiation.pdf",
+        "use": "reference"
+      }
+    },
+    "dm_dbt_performance_cisnet_2024_table_3.csv": {
+      "rows": 44,
+      "sha256": "96e894e25350b1b88e823c8b392df4b04a44fb7539a28433070278cf3d375be9",
+      "source": {
+        "description": "Overall-population source percentages, 12-month follow-up. Separate release from BCSC-ADVANCE.",
+        "kind": "reviewed_table_transcription",
+        "location": "Table 3, printed 31-32 / PDF 41-42",
+        "sha256": "96e894e25350b1b88e823c8b392df4b04a44fb7539a28433070278cf3d375be9",
+        "source": "cisnet-2024-report.pdf",
+        "use": "reference"
+      }
+    },
+    "dm_dbt_sensitivity_bcsc_advance_2023_table_c2.csv": {
+      "rows": 44,
+      "sha256": "90ef093b2d6aa07fed99cddabbb909983b259c0007b17ae3e7d3bcbf6e334636",
+      "source": {
+        "description": "Shared DM/DBT sensitivity probabilities. No first 65+ or triennial estimates. BCSC 2010-2017, 7234 cancer-associated exams.",
+        "kind": "reviewed_table_transcription",
+        "location": "Appendix C Table C2 / PDF 4",
+        "sha256": "90ef093b2d6aa07fed99cddabbb909983b259c0007b17ae3e7d3bcbf6e334636",
+        "source": "bcsc_advance_2023_appendix_c.pdf",
+        "use": "reference"
+      }
+    },
+    "historical_cure_probabilities_modelw_2013_table_5.csv": {
+      "rows": 32,
+      "sha256": "47bd86d86782e4a38ec6390f1624b84b28d53523c8bc03d65c32e161f2dba570",
+      "source": {
+        "description": "Historical ER-only cure probabilities; reference evidence, not current ER/HER2 inputs.",
+        "kind": "reviewed_table_transcription",
+        "location": "Table 5 / PDF 34",
+        "sha256": "47bd86d86782e4a38ec6390f1624b84b28d53523c8bc03d65c32e161f2dba570",
+        "source": "modelw-2013-registry.pdf",
+        "use": "reference"
+      }
+    }
+  },
+  "use": "reference_only_not_loaded_by_studies"
+}
