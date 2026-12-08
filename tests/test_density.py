@@ -170,6 +170,7 @@ def test_diagnosis_after_density_transition_belongs_to_original_exam():
     assert denominator[later] == 0
 
 
+@pytest.mark.integration
 def test_density_fit_and_independent_reference_are_fully_stratified():
     s = settings(
         **{
@@ -194,6 +195,7 @@ def test_density_fit_and_independent_reference_are_fully_stratified():
     assert ref.densities is not None and not ref.densities.flags.writeable
 
 
+@pytest.mark.integration
 def test_density_diagnostics_count_exposure_and_potential_episodes():
     s, data = settings(), load_inputs()
     histories = tuple(

@@ -254,6 +254,7 @@ def test_failed_population_inversion_retains_diagnostics():
     assert failed.iterations == 1 and "inversion failed" in str(failed.reason)
 
 
+@pytest.mark.integration
 def test_family_bundle_relocation_and_fixed_draws(tmp_path, monkeypatch):
     import riskonomix.study as workflow
 

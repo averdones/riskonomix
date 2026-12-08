@@ -193,6 +193,7 @@ class ResourceParser(HTMLParser):
             self.visible_text.append(data)
 
 
+@pytest.mark.integration
 def test_bundle_moves_and_render_preserves_numerical_artifacts(bundle, tmp_path):
     original_hashes = hashes(bundle)
     moved = tmp_path / "moved_run"
@@ -255,6 +256,7 @@ def test_bundle_moves_and_render_preserves_numerical_artifacts(bundle, tmp_path)
     assert hashes(moved) == original_hashes
 
 
+@pytest.mark.integration
 def test_economic_plot_identifies_paired_points_and_mean(bundle, monkeypatch):
     import riskonomix.report as reporting
 
@@ -283,6 +285,7 @@ def test_economic_plot_identifies_paired_points_and_mean(bundle, monkeypatch):
     assert checked == ["economic_plane_replications.png"]
 
 
+@pytest.mark.integration
 def test_untrusted_saved_text_is_escaped(bundle):
     malicious = '<script>alert("unsafe")</script>'
     config = json.loads((bundle / "metadata" / "config.json").read_text())
@@ -300,6 +303,7 @@ def test_untrusted_saved_text_is_escaped(bundle):
     assert parser.scripts == 0
 
 
+@pytest.mark.integration
 def test_render_consumes_no_scientific_randomness(bundle, monkeypatch):
     def fail(*args, **kwargs):
         raise AssertionError("Report attempted to consume randomness")
@@ -311,6 +315,7 @@ def test_render_consumes_no_scientific_randomness(bundle, monkeypatch):
     render_report(bundle)
 
 
+@pytest.mark.integration
 def test_ceac_renders_each_strategy_and_prediction_price_cancellation(bundle):
     config = json.loads((bundle / "metadata" / "config.json").read_text())
     config["analyses"] = ["valuation_psa"]
@@ -365,6 +370,7 @@ def test_ceac_renders_each_strategy_and_prediction_price_cancellation(bundle):
 
 
 @pytest.mark.parametrize("flat", [False, True])
+@pytest.mark.integration
 def test_ceac_plot_preserves_saved_probabilities_and_identifies_flat_curves(
     bundle, monkeypatch, flat
 ):
@@ -415,6 +421,7 @@ def test_ceac_plot_preserves_saved_probabilities_and_identifies_flat_curves(
     assert hashes(bundle) == before
 
 
+@pytest.mark.integration
 def test_dense_ceac_zoom_and_summary_table_use_saved_values_only(bundle, monkeypatch):
     import riskonomix.report as reporting
 
@@ -546,6 +553,7 @@ def test_incremental_view_has_one_comparator_caption_and_combined_intervals():
     assert frame[1, "incremental_cost"] == -47.2487
 
 
+@pytest.mark.integration
 def test_validation_intervals_and_model_definitions_render_once(bundle):
     config = json.loads((bundle / "metadata" / "config.json").read_text())
     config["presentation"]["title"] = "Cost-effectiveness analysis"
@@ -659,6 +667,7 @@ def test_paired_figure_data_joins_by_replication_and_selected_reference():
     assert "model_b" not in result["strategy"]
 
 
+@pytest.mark.integration
 def test_requested_failed_psa_is_visible_and_never_shown_as_zero(bundle):
     config = json.loads((bundle / "metadata" / "config.json").read_text())
     config["analyses"] = ["valuation_psa"]
@@ -674,6 +683,7 @@ def test_requested_failed_psa_is_visible_and_never_shown_as_zero(bundle):
     assert not (bundle / "figures" / "ceac.png").exists()
 
 
+@pytest.mark.integration
 def test_custom_title_and_single_strategy_partial_bundle(bundle):
     config = json.loads((bundle / "metadata" / "config.json").read_text())
     config["strategies"] = ["model_b"]
@@ -802,6 +812,7 @@ def test_independent_measurement_and_interval_unavailability_remain_explained(
     assert "Fitting target reached?" in group["table"]["html"]
 
 
+@pytest.mark.integration
 def test_failed_fit_and_partial_bundle_render_with_plain_explanations(bundle):
     frame = pl.read_parquet(bundle / "tables/calibration.parquet")
     frame[0, "success"] = False
@@ -826,6 +837,7 @@ def test_failed_fit_and_partial_bundle_render_with_plain_explanations(bundle):
     assert "controls the signal's contribution" in document
 
 
+@pytest.mark.integration
 def test_report_focuses_on_economic_results_and_collapses_details(bundle):
     document = render_report(bundle).read_text()
     parser = ResourceParser()
@@ -893,6 +905,7 @@ def test_prediction_intervals_keep_mixed_and_missing_saved_confidence_levels():
     assert "confidence level is not recorded" in " ".join(group["notes"])
 
 
+@pytest.mark.integration
 def test_missing_economic_intervals_keep_estimates_and_visible_explanations(bundle):
     pl.DataFrame(
         {
@@ -923,6 +936,7 @@ def test_missing_economic_intervals_keep_estimates_and_visible_explanations(bund
 
 
 @pytest.mark.parametrize("empty_table", [True, False])
+@pytest.mark.integration
 def test_partial_economics_reports_missing_or_empty_summary(bundle, empty_table):
     path = bundle / "tables/summary.parquet"
     if empty_table:
@@ -936,6 +950,7 @@ def test_partial_economics_reports_missing_or_empty_summary(bundle, empty_table)
     assert "Economic results are unavailable in this bundle" in visible
 
 
+@pytest.mark.integration
 def test_mixed_binary_report_keeps_metrics_intervals_and_model_labels(bundle):
     config_path = bundle / "metadata/config.json"
     config = json.loads(config_path.read_text())
@@ -1040,6 +1055,7 @@ def test_economic_precision_notes_do_not_reclassify_point_estimates(
     assert row["icer_status"] == "dominant"
 
 
+@pytest.mark.integration
 def test_report_keeps_precision_next_to_economic_differences(bundle):
     pl.DataFrame(
         {
@@ -1166,6 +1182,7 @@ def test_headline_incremental_nmb_uses_saved_threshold_and_reference(intervals):
         assert "—\n(CI unavailable)" in html
 
 
+@pytest.mark.integration
 def test_score_density_legend_uses_saved_group_support_and_explains_height(
     bundle, monkeypatch
 ):
@@ -1322,6 +1339,7 @@ def test_sensitivity_overlays_skip_models_without_saved_roc_rows(bundle, monkeyp
     assert_frame_equal(curves, original)
 
 
+@pytest.mark.integration
 def test_custom_figure_layout_runs_after_desktop_export(tmp_path):
     import base64
 

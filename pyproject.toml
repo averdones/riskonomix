@@ -53,6 +53,11 @@ packages = ["src/riskonomix"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "integration: multi-stage simulations, real workers, installed-package workflows and complete report rendering",
+    "performance: opt-in resource and throughput benchmarks",
+]
 
 [tool.ruff]
 target-version = "py315"

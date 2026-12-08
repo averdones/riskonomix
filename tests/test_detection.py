@@ -123,6 +123,7 @@ def digital_fit():
     return s, fit_detection(s, load_inputs())
 
 
+@pytest.mark.integration
 def test_fit_has_independent_validation_and_preserves_mismatches(digital_fit):
     s, (model, calibration, validation, metadata) = digital_fit
     assert metadata["optimizer_success"] and metadata["calculation_defined"]
@@ -148,6 +149,7 @@ def test_fit_has_independent_validation_and_preserves_mismatches(digital_fit):
         )
 
 
+@pytest.mark.integration
 def test_reference_random_identity_and_immutable_arrays():
     s = settings()
     a = reference_histories(s, load_inputs(), "calibration", 200)
@@ -159,6 +161,7 @@ def test_reference_random_identity_and_immutable_arrays():
         a.weights[0] = 0
 
 
+@pytest.mark.integration
 def test_unsupported_reference_preserves_failure_records():
     s = settings(
         **{

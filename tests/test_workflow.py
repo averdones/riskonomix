@@ -37,6 +37,8 @@ from riskonomix.inspection import inspect_bundle
 from riskonomix.persistence import digest, fingerprints, read_json, refresh_manifest
 from riskonomix.prediction import Endpoint
 
+pytestmark = pytest.mark.integration
+
 REPO = Path(__file__).resolve().parents[1]
 
 

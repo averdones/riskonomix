@@ -12,6 +12,8 @@ from riskonomix.catalog import default_settings
 from riskonomix.web.app import create_app
 from riskonomix.web.store import Store
 
+pytestmark = pytest.mark.integration
+
 
 def wait_for(client, identifier, states, timeout=45):
     end = time.monotonic() + timeout

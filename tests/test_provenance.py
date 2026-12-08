@@ -3,12 +3,14 @@
 import hashlib
 import subprocess
 
+import pytest
 from helpers import SANITY
 
 import riskonomix.persistence as persistence
 from riskonomix.config import load_settings
 
 
+@pytest.mark.integration
 def test_bundle_records_checkout_identity_independently_of_working_directory(
     tmp_path, monkeypatch
 ):

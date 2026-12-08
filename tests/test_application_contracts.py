@@ -98,6 +98,7 @@ def test_browser_population_and_analyses_are_explicit():
     assert settings.execution.use_cache is False
 
 
+@pytest.mark.integration
 def test_model_policies_share_scores_without_duplicate_construction(paired_study):
     prepared, detailed, _ = paired_study
     assert len(prepared.models) == 1
@@ -113,6 +114,7 @@ def test_model_policies_share_scores_without_duplicate_construction(paired_study
     assert inspect_bundle(detailed.output_dir)["checks"] == "passed"
 
 
+@pytest.mark.integration
 def test_policy_branch_is_identical_when_run_alone(paired_study, tmp_path):
     prepared, combined, _ = paired_study
     raw = prepared.settings.model_dump(mode="json")
@@ -154,6 +156,7 @@ def test_policy_branch_is_identical_when_run_alone(paired_study, tmp_path):
         )
 
 
+@pytest.mark.integration
 def test_compact_numerics_match_detailed_and_are_independently_reloadable(
     paired_study, monkeypatch
 ):
@@ -280,6 +283,7 @@ def test_http_contract_matches_generated_types_source(
             assert "Frontend assets have not been built" in response.json()["detail"]
 
 
+@pytest.mark.integration
 def test_compact_sensitivity_retains_usable_child_results(paired_study, tmp_path):
     prepared, _, _ = paired_study
     result = prepared.run(

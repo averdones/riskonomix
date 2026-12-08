@@ -96,6 +96,7 @@ def test_failed_rename_restores_previous_result(experiment, monkeypatch):
     assert pending.is_dir()
 
 
+@pytest.mark.integration
 def test_concurrent_writer_rejected_and_lock_released(experiment, tmp_path):
     settings, _ = experiment
     config = tmp_path / "settings.json"

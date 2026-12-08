@@ -34,4 +34,6 @@ uv run --locked riskonomix run --config riskonomix.json
 
 Both guides and downloaded reports work offline. Processed CSV inputs are packaged; Excel and source converters are not required. Research-specific preparation and orchestration belong in calling applications.
 
+Routine CI runs fast Python and frontend checks on Ubuntu. Longer integration tests and the standalone sanity simulation are manual options; [test commands and local verification requirements](docs/developer.html#checks) are in the developer guide.
+
 This is research software with documented Model W adaptations. Illustrative inputs, simulation precision and software checks do not establish a scientifically validated reproduction of CISNET Model W. The prototype supports its current configuration and bundle formats; release notes describe changes without a backward-compatibility guarantee.

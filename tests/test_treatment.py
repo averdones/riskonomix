@@ -62,6 +62,7 @@ def test_boundary_and_unidentified_fits_are_explicit():
     assert solve_mixture(0.9, 0.9, 0.9, 1e-12) == (None, "unidentified_mixture", None)
 
 
+@pytest.mark.integration
 def test_insufficient_reference_support_fails_without_fallback():
     settings = load_settings(
         CONFIG,
@@ -79,6 +80,7 @@ def test_insufficient_reference_support_fails_without_fallback():
         result.probability(failed.stage, age, size, failed.subtype)
 
 
+@pytest.mark.integration
 def test_terminal_diagnoses_are_not_fully_curable_reference_patients():
     from dataclasses import replace
 
@@ -117,6 +119,7 @@ def test_terminal_diagnoses_are_not_fully_curable_reference_patients():
         )
 
 
+@pytest.mark.integration
 def test_conditional_survival_matches_direct_fixed_clock_simulation():
     from dataclasses import replace
 

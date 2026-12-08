@@ -29,6 +29,8 @@ from riskonomix.prediction import (
 from riskonomix.randomness import rng_for
 from riskonomix.roc import ROCCurveGenerator, load_roc
 
+pytestmark = pytest.mark.performance
+
 
 def benchmark(mode, path):
     n = 1_000_000

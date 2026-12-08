@@ -11,14 +11,24 @@ uv sync --locked
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked ty check
-uv run --locked pytest
+uv run --locked pytest -m "not integration and not performance"
 ```
 
-The agreed end-to-end sanity check is:
+Tests without a category marker are fast unit/component checks. Mark tests that run multi-stage preparation/simulation, real worker processes, installed-package workflows, larger reference simulations or complete report rendering with `pytest.mark.integration`. Keep small scientific equation, timing-boundary, validation and API-schema checks in the fast group. Mark resource benchmarks with `pytest.mark.performance`; their existing explicit opt-in still applies. Do not reduce sample sizes, remove assertions or weaken numerical tolerances just to meet a timing target.
+
+Run affected integration tests locally when changing scientific mechanisms, preparation, economics, persisted results, reports, CLI/workers or dependencies. Before pushing changes that span these components, run the full integration group with `uv run --locked pytest -m integration`. `uv run --locked pytest` still runs all ordinary tests; run it before releases. For test-selection/CI-only changes, verify that fast, integration and performance selections are disjoint and together retain every test. Do not claim full integration verification from a fast-only pass.
+
+Agents must run the agreed end-to-end sanity check locally before releases and after changes affecting numerical behavior, shared scientific defaults or the end-to-end simulation/publication workflow:
 
 ```sh
 uv run --locked riskonomix run --config config/verification/sanity_check.toml
+uv run --locked riskonomix inspect .riskonomix/verification/sanity_check
+uv run --locked riskonomix report .riskonomix/verification/sanity_check
 ```
+
+Pure documentation, CI/test categorization and presentation-only edits do not require another standalone simulation. Report changes should use saved-bundle rendering tests. For frontend changes, run `npm ci --ignore-scripts`, `npm test` and `npm run build` from `web/`; run `npm run test:e2e` when changing interactive workflows or backend/frontend integration.
+
+GitHub Actions runs one Ubuntu job: lint, formatting, Python types, fast Python tests and frontend unit/type/build checks on pushes and pull requests. Longer Python/browser integration tests and the standalone sanity run are separate opt-in checkboxes on the manual Checks workflow. No scheduled full simulations or automatic sanity run. Superseded runs on the same ref are cancelled. Agents own the relevant local integration/sanity checks before pushing; GitHub's default green check covers only the fast group.
 
 Keep reusable implementation here. Research designs, private source records, source import checks and paper-specific reports belong to calling applications. Reusable illustrative cards live under `config/models/`; current-format test configurations live under `tests/fixtures/experiments/`. Do not add application-specific schemas, model names, source checks or orchestration to the engine.
 
@@ -26,7 +36,7 @@ Run `riskonomix run --config EXPERIMENT.toml` without a named-study selector. Th
 
 Use the packaged `riskonomix init`, `riskonomix validate`, `riskonomix config show`, `riskonomix run`, `riskonomix reanalyze BUNDLE`, `riskonomix report BUNDLE`, and `riskonomix inspect BUNDLE` commands for operational tasks. Keep Python API examples in `docs/`, using `sanity_check` for tutorial execution. Do not add standalone launcher or inspection scripts. Inspection must be read-only and must not run simulation.
 
-Use focused tests while changing a mechanism, then the required full checks. Harrell concordance uses NumPy grouped cumulative counts; test against an independent pairwise oracle, including time/score ties and integer bootstrap multiplicities. Keep application analysis and rendering behind public callbacks and test failure preservation. Fixtures should test scientific or public-interface contracts, especially boundary timing, paired histories, economic reconciliation, artifact reuse, and failure preservation. Test result reload and report generation independently from simulation.
+Use focused tests while changing a mechanism, then the fast checks and relevant integration/sanity checks described above. Harrell concordance uses NumPy grouped cumulative counts; test against an independent pairwise oracle, including time/score ties and integer bootstrap multiplicities. Keep application analysis and rendering behind public callbacks and test failure preservation. Fixtures should test scientific or public-interface contracts, especially boundary timing, paired histories, economic reconciliation, artifact reuse, and failure preservation. Test result reload and report generation independently from simulation.
 
 The local browser application uses `config/browser.toml`: 10,000 evaluation women (10 × 1,000), the same 2,000 calibration/validation samples, price PSA on and general sensitivity off. Standard artifacts and no scientific cache are the defaults. Detailed output and scientific cache require visible storage warnings. Keep the React/TypeScript frontend, FastAPI adapter and engine in this repository with one version. Generate TypeScript contracts from OpenAPI after schema changes. One managed computational job runs at a time; browser closure does not stop it. SQLite and run artifacts live in the visible Compose bind mount. Do not publish container images or add a registry workflow without a new instruction.
 

@@ -4,8 +4,20 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      integration:
+        description: Run Python integration tests and browser workflows
+        type: boolean
+        default: false
+      sanity:
+        description: Run and inspect the standalone sanity simulation
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,6 +33,35 @@ jobs:
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked ty check
-      - run: uv run --locked pytest
-      - run: uv run --locked riskonomix run --config config/verification/sanity_check.toml
-      - run: uv run --locked riskonomix inspect .riskonomix/verification/sanity_check
+      - name: Python unit and component tests
+        run: uv run --locked pytest -m "not integration and not performance"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24.21.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: web
+      - name: Frontend unit tests
+        run: npm test
+        working-directory: web
+      - name: Frontend type check and production build
+        run: npm run build
+        working-directory: web
+      - name: Python integration tests
+        if: github.event_name == 'workflow_dispatch' && inputs.integration
+        run: uv run --locked pytest -m integration
+      - name: Install browser for integration tests
+        if: github.event_name == 'workflow_dispatch' && inputs.integration
+        run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Browser integration tests
+        if: github.event_name == 'workflow_dispatch' && inputs.integration
+        run: npm run test:e2e
+        working-directory: web
+      - name: Manual sanity simulation
+        if: github.event_name == 'workflow_dispatch' && inputs.sanity
+        run: uv run --locked riskonomix run --config config/verification/sanity_check.toml
+      - name: Inspect manual sanity result
+        if: github.event_name == 'workflow_dispatch' && inputs.sanity
+        run: uv run --locked riskonomix inspect .riskonomix/verification/sanity_check
