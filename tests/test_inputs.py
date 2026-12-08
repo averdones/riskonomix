@@ -1,5 +1,6 @@
-"""Published source fidelity, deterministic conversion and input lookup contracts."""
+"""Processed input validation and scientific lookup contracts."""
 
+import csv
 import json
 import math
 import shutil
@@ -148,3 +149,18 @@ def test_table_keys_are_validated_and_row_order_does_not_change_lookup(tmp_path)
     manifest_path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match="Duplicate, missing or unexpected keys"):
         load_inputs(str(root))
+
+
+def test_packaged_table_manifests_match_csv_bytes_and_row_counts():
+    root = data_directory("processed")
+    for folder, filename in (
+        (root, "input_manifest.json"),
+        (root / "reference", "manifest.json"),
+    ):
+        tables = json.loads((folder / filename).read_text())["tables"]
+        assert set(tables) == {p.name for p in folder.glob("*.csv")}
+        for name, descriptor in tables.items():
+            path = folder / name
+            assert sha256(path.read_bytes()) == descriptor["sha256"]
+            with path.open(newline="") as stream:
+                assert len(list(csv.DictReader(stream))) == descriptor["rows"]

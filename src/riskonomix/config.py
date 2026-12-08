@@ -322,7 +322,7 @@ ROCFamily = Annotated[
 
 
 class GaussianOccultScores(Frozen):
-    kind: Literal["legacy_gaussian"]
+    kind: Literal["gaussian_noise"]
 
 
 class InterpolatedOccultScores(Frozen):
@@ -345,7 +345,7 @@ class AUCDefaults(Frozen):
         "beta",
         "bilogistic",
     ]
-    occult_scores: Literal["legacy_gaussian", "quantile_interpolation"]
+    occult_scores: Literal["gaussian_noise", "quantile_interpolation"]
     sd_ratio: Positive
     concentration: Positive
     noncentrality: Nonnegative
@@ -376,7 +376,7 @@ class AUCDefaults(Frozen):
 
 class AUCSpecification(ScalarSpecification):
     roc_family: ROCFamily = SimpleROCFamily(kind="binormal_equal")
-    occult_scores: OccultScores = GaussianOccultScores(kind="legacy_gaussian")
+    occult_scores: OccultScores = GaussianOccultScores(kind="gaussian_noise")
 
     @model_validator(mode="before")
     @classmethod
@@ -697,8 +697,6 @@ class ModelCard(Frozen):
 
 class ModelSpec(Frozen):
     covariate_effects: CovariateEffects | None = None
-    family: str = ""
-    information_level: Literal["empirical", "roc", "auc"] | None = None
     draw_group: Annotated[str, Field(min_length=1)] | None = None
     residual_draw_group: Annotated[str, Field(min_length=1)] | None = None
     prediction_cost: Nonnegative | None = None
@@ -746,19 +744,9 @@ class Condition(Frozen):
     card: Annotated[str, Field(min_length=1)]
     method: Method
     label: Annotated[str, Field(min_length=1)] | None = None
-    family: Identifier | None = None
-    information_level: Literal["empirical", "roc", "auc"] | None = None
     draw_group: Annotated[str, Field(min_length=1)] | None = None
     residual_draw_group: Annotated[str, Field(min_length=1)] | None = None
     prediction_cost: Nonnegative | None = None
-
-    @model_validator(mode="after")
-    def matching_level(self) -> Condition:
-        if self.information_level is not None and self.information_level != self.method:
-            raise ValueError(
-                "Information level must match the selected prediction method"
-            )
-        return self
 
 
 class ExperimentFile(BaseModel):
@@ -1213,9 +1201,6 @@ class Settings(Frozen):
                 "parametric_auc": "auc",
                 "gaussian_cindex": "cindex",
             }[definition.generator]
-            level = None if method == "cindex" else method
-            if self.models[model_id].information_level not in (None, level):
-                raise ValueError("Information level must match its selected generator")
             if self.method not in ("mixed", method):
                 raise ValueError(
                     "Every model must use the experiment's selected method"
@@ -1416,8 +1401,6 @@ def load_settings(
             noise_identity=f"{card.noise_identity}:{model_id}"
             if experiment.conditions
             else card.noise_identity,
-            family=selection.family or card.id,
-            information_level=selection.information_level,
             draw_group=selection.draw_group,
             residual_draw_group=selection.residual_draw_group,
             covariate_effects=_card_covariates(

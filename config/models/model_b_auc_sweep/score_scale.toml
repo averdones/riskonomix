@@ -1,4 +1,0 @@
-# Shared non-case law used by the first AUC experiment.
-kind = "logitnormal"
-logit_mean = -3.8969093066217306
-logit_sd = 0.5

@@ -32,55 +32,8 @@ def main(argv: list[str] | None = None) -> int:
         "inspect", help="Check a saved bundle without changes"
     )
     inspect.add_argument("bundle")
-    model_map = commands.add_parser(
-        "model-map", help="Generate or check the source-checkout diagram catalogue"
-    )
-    destination = model_map.add_mutually_exclusive_group(required=True)
-    destination.add_argument("--output", type=Path, metavar="PATH")
-    destination.add_argument("--check", type=Path, metavar="PATH")
-    inputs = commands.add_parser("inputs", help="Maintain source-derived input tables")
-    inputs_commands = inputs.add_subparsers(dest="inputs_command", required=True)
-    convert = inputs_commands.add_parser("convert")
-    convert.add_argument("--source", required=True, type=Path)
-    convert.add_argument("--destination", type=Path)
-    convert.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
     started = time.monotonic()
-    if args.command == "model-map":
-        from riskonomix.model_map import model_map_text
-
-        try:
-            text = model_map_text()
-            if args.check is not None:
-                if args.check.read_text() != text:
-                    print(f"Model map is stale: {args.check}", file=sys.stderr)
-                    return 1
-                print(f"Model map is current: {args.check}")
-            else:
-                args.output.write_text(text)
-                print(args.output)
-            return 0
-        except (ValueError, OSError, KeyError) as exc:
-            print(f"Model-map export failed: {exc}", file=sys.stderr)
-            return 1
-    if args.command == "inputs":
-        try:
-            from riskonomix.inputs import convert_inputs
-
-            result = convert_inputs(args.source, args.destination, check=args.check)
-            print(
-                json.dumps(
-                    result,
-                    indent=2,
-                )
-            )
-            return 0
-        except (ValueError, OSError, ImportError) as exc:
-            print(
-                f"Input conversion failed: {exc}. Install the inputs extra if a conversion dependency is unavailable.",
-                file=sys.stderr,
-            )
-            return 1
     if args.command == "inspect":
         try:
             print(json.dumps(inspect_bundle(args.bundle), indent=2, allow_nan=False))

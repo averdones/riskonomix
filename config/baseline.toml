@@ -123,7 +123,7 @@ confidence_level = 0.95
 # Defaults used when selecting an AUC family or occult policy by name.
 [prediction.auc_defaults]
 roc_family = "binormal_equal"
-occult_scores = "legacy_gaussian"
+occult_scores = "gaussian_noise"
 sd_ratio = 1.5 # Case SD divided by control SD for the unequal binormal.
 concentration = 2.0 # Sum of beta ROC shapes.
 noncentrality = 1.0 # Control noncentrality for the proper binormal.

@@ -32,7 +32,7 @@ from riskonomix.inputs import input_hashes, input_snapshot, load_inputs
 from riskonomix.prediction import metric_specification
 from riskonomix.roc import curve_csv, input_metadata, load_roc
 
-BUNDLE_SCHEMA_VERSION = 18
+BUNDLE_SCHEMA_VERSION = 19
 
 
 def digest(value: Any) -> str:
@@ -381,13 +381,6 @@ def fingerprints(settings: Settings) -> dict[str, str]:
                 k: settings.model_definition(k).label
                 for k in settings.strategies
                 if k != "conventional"
-            },
-            "model_conditions": {
-                key: {
-                    "family": settings.models[key].family,
-                    "information_level": settings.models[key].information_level,
-                }
-                for key in settings.models
             },
             "scalar_sources": {
                 k: settings.model_definition(k).model_dump(mode="json")

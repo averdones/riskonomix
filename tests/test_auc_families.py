@@ -102,7 +102,7 @@ def test_beta_extreme_case_quantiles_keep_tail_ordering():
 @pytest.mark.parametrize("weight", [None, 0.0, 0.5, 1.0])
 def test_only_occult_scores_change_with_interpolation(key, weight):
     policy = (
-        {"kind": "legacy_gaussian"}
+        {"kind": "gaussian_noise"}
         if weight is None
         else {"kind": "quantile_interpolation", "case_weight": weight}
     )

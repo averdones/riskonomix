@@ -6,49 +6,49 @@ reference = "equal"
 
 [[conditions]]
 id = "equal"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "unequal"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "power"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "reverse"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "logistic"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "beta"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "wider"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 
 [[conditions]]
 id = "narrower"
-card = "../../../config/models/model_a_auc_070/model.toml"
+card = "../../../config/models/illustrative_auc_070/model.toml"
 method = "auc"
 draw_group = "shared_auc"
 

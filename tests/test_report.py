@@ -1319,3 +1319,46 @@ def test_sensitivity_overlays_skip_models_without_saved_roc_rows(bundle, monkeyp
     assert sections[0]["overlays"] == captured
     assert len(sections[0]["scenarios"]) == 2
     assert_frame_equal(curves, original)
+
+
+def test_custom_figure_layout_runs_after_desktop_export(tmp_path):
+    import base64
+
+    from matplotlib.figure import Figure
+
+    from riskonomix.report import figure as export_figure
+
+    canvas = Figure(figsize=(6, 3))
+    canvas.subplots().plot([0, 1], [0, 1])
+    desktop = tmp_path / "figures/custom.png"
+    observed = []
+
+    def mobile(figure):
+        assert desktop.is_file()
+        observed.append(desktop.read_bytes())
+        figure.set_size_inches(3, 6)
+        figure.axes[0].set_title("Custom mobile layout")
+
+    record = export_figure(
+        tmp_path, canvas, "custom.png", "Title", "Caption", 40, mobile_layout=mobile
+    )
+    assert observed == [base64.b64decode(record["data"])]
+    assert (tmp_path / "figures/custom_mobile.png").read_bytes() == base64.b64decode(
+        record["mobile_data"]
+    )
+    assert record["mobile_data"] != record["data"]
+    assert not canvas.axes
+
+
+def test_custom_table_labels_and_formatter_remain_escaped():
+    from riskonomix.report import table
+
+    output = table(
+        pl.DataFrame({"custom": [1.25]}),
+        {},
+        heading_labels={"custom": "<Group>"},
+        formatter=lambda value, column: f"<b>{value}</b>",
+    )
+    assert "&lt;Group&gt;" in str(output)
+    assert "&lt;b&gt;1.25&lt;/b&gt;" in str(output)
+    assert "<b>1.25</b>" not in str(output)

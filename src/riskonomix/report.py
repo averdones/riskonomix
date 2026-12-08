@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import io
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from numbers import Real
 from pathlib import Path
 from textwrap import fill
@@ -198,12 +198,6 @@ def _number(value: Any, decimals: int = 3, *, money: bool = False) -> str:
 def _format(value: Any, column: str) -> str:
     """Format display values only; never round the saved numerical table."""
     if isinstance(value, (list, tuple, np.ndarray)):
-        if column in {
-            "maximizing_policies",
-            "empirical_maximizing_policies",
-            "shared_maximizers",
-        }:
-            return ", ".join(str(part).replace("_", " ") for part in value) or "None"
         return " to ".join(_format(part, column) for part in value)
     if value is None or (isinstance(value, Real) and np.isnan(value)):
         return "—"
@@ -221,10 +215,7 @@ def _format(value: Any, column: str) -> str:
     if column == "wtp" or column == "icer" or "total_cost" in column:
         return _number(value, 0, money=True)
     if (
-        "cost" in column
-        or "nmb" in column
-        or "premium" in column
-        or column == "decision_loss"
+        "cost" in column or "nmb" in column or "premium" in column
     ) and "multiplier" not in column:
         return _number(value, 2, money=True)
     if column in {"probability_best", "confidence", "confidence_level"}:
@@ -342,11 +333,6 @@ HEADINGS = {
     "highest_probability_best": "Highest probability of being best",
     "cost_se": "Cost standard error",
     "qaly_se": "QALY standard error",
-    "information_level": "Information used",
-    "selected_label": "Selected model",
-    "decision_agreement": "Agrees with real scores",
-    "decision_loss": "Decision loss",
-    "tied_families": "Tied choices",
 }
 
 
@@ -358,14 +344,18 @@ def _table(
     *,
     markers: bool = True,
     row_classes: Sequence[str] = (),
+    heading_labels: Mapping[str, str] | None = None,
+    formatter: Callable[[Any, str], str] | None = None,
 ) -> dict[str, Any]:
     selected = (
         frame
         if columns is None
         else frame.select([column for column in columns if column in frame.columns])
     )
+    titles = {**HEADINGS, **(heading_labels or {})}
+    format_cell = formatter or _format
     headings = [
-        HEADINGS.get(
+        titles.get(
             column,
             column if column[:1].isupper() else column.replace("_", " ").capitalize(),
         )
@@ -375,7 +365,7 @@ def _table(
     def formatted_rows():
         for row in selected.head(limit).iter_rows(named=True):
             yield [
-                _format(
+                format_cell(
                     labels.get(str(value), value)
                     if column
                     in (
@@ -446,13 +436,6 @@ def _icer(row: Mapping[str, Any]) -> str:
         if isinstance(reason, str) and reason
         else description
     )
-
-
-LEVEL_LABELS = {
-    "empirical": "Level 1 — Real scores",
-    "roc": "Level 2 — ROC reconstruction",
-    "auc": "Level 3 — AUC reconstruction",
-}
 
 
 def _finite(value: Any) -> TypeGuard[Real]:
@@ -993,41 +976,22 @@ def _clinical_summary(frame: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def _figure(
-    bundle: Path, figure: Figure, filename: str, title: str, caption: str, dpi: int
-) -> dict[str, str]:
-    image = io.BytesIO()
-    FigureCanvasAgg(figure)
-    figure.savefig(image, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
-    raw = image.getvalue()
-    destination = bundle / "figures" / filename
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(raw)
-    mobile = ""
-    is_ceac = filename == "ceac.png" or filename.startswith(
-        ("experiment_ceac_", "ceac_detail_")
-    )
+def _mobile_layout(figure: Figure, filename: str) -> bool:
+    is_ceac = filename == "ceac.png" or filename.startswith(("ceac_detail_",))
     if is_ceac or filename in {
         "economic_plane.png",
         "economic_plane_replications.png",
         "ceac.png",
         "discrimination.png",
         "replication_outcomes.png",
-        "experiment_information_cost.png",
-        "experiment_information_qaly.png",
     }:
         figure.set_size_inches(
             4.6,
             max(5.5, 3.0 + 0.65 * len(figure.axes[0].get_legend_handles_labels()[1])),
         )
         axis = figure.axes[0]
-        if filename.startswith("experiment_information_"):
-            figure.set_size_inches(4.6, 4.8)
-            axis.set_xlabel(axis.get_xlabel().replace(" (", "\n("))
         axis.xaxis.set_major_locator(MaxNLocator(nbins=3, steps=[1, 2, 5, 10]))
-        if filename != "discrimination.png" and not filename.startswith(
-            "experiment_information_"
-        ):
+        if filename != "discrimination.png":
             axis.yaxis.set_major_locator(MaxNLocator(nbins=4))
         if filename in {"economic_plane.png", "economic_plane_replications.png"}:
             axis.legend(
@@ -1078,63 +1042,39 @@ def _figure(
                 panel.set_subplotspec(grid[index])
                 panel.xaxis.set_major_locator(MaxNLocator(nbins=4, integer=True))
                 panel.yaxis.set_major_locator(MaxNLocator(nbins=4))
-        buffer = io.BytesIO()
-        figure.savefig(
-            buffer, format="png", dpi=dpi, bbox_inches="tight", facecolor="white"
-        )
-        mobile = base64.b64encode(buffer.getvalue()).decode("ascii")
-        destination.with_stem(destination.stem + "_mobile").write_bytes(
-            buffer.getvalue()
-        )
-    if filename.startswith("policy_"):
-        count = len(figure.axes)
-        height = 4.2 if "allocation_" in filename else 3.5
-        if filename == "policy_agreement.png":
-            height = 2.4
-        figure.set_size_inches(4.8, max(4.4, count * height + 0.8))
-        grid = figure.add_gridspec(count, 1)
-        for index, axis in enumerate(figure.axes):
-            axis.set_subplotspec(grid[index])
-            axis.tick_params(labelbottom=True, labelsize=11)
-            axis.set_title(axis.get_title(), fontsize=12)
-            if filename == "policy_preferences.png":
-                axis.set_xticks(
-                    range(3),
-                    ["Real\nscores", "ROC\nreconstruction", "AUC\nreconstruction"],
-                )
-            if "allocation_" in filename:
-                axis.set_yticks(
-                    axis.get_yticks(),
-                    [
-                        label.get_text().replace(" · ", "\n")
-                        for label in axis.get_yticklabels()
-                    ],
-                    fontsize=11,
-                )
-            for label in axis.texts:
-                label.set_fontsize(11)
-                if filename == "policy_preferences.png":
-                    label.set_text(
-                        label.get_text().replace(" intensive", "\nintensive")
-                    )
-            axis.set_xlabel(axis.get_xlabel().replace(" (", "\n("), fontsize=11)
-        for legend in list(figure.legends):
-            entries = [
-                (handle, label.get_text())
-                for handle, label in zip(
-                    legend.legend_handles, legend.get_texts(), strict=True
-                )
-                if handle is not None
-            ]
-            legend.remove()
-            figure.legend(
-                [entry[0] for entry in entries],
-                [entry[1] for entry in entries],
-                loc="outside upper center",
-                ncol=1,
-                frameon=False,
-                fontsize=11,
-            )
+        return True
+    return False
+
+
+def _figure(
+    bundle: Path,
+    figure: Figure,
+    filename: str,
+    title: str,
+    caption: str,
+    dpi: int,
+    *,
+    mobile_layout: Callable[[Figure], None] | None = None,
+) -> dict[str, str]:
+    """Export a desktop figure, then optionally lay out and export a mobile variant.
+
+    A supplied callback replaces the built-in mobile layout. It runs after the
+    desktop image is saved and before the figure is cleared; export errors propagate.
+    """
+    image = io.BytesIO()
+    FigureCanvasAgg(figure)
+    figure.savefig(image, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
+    raw = image.getvalue()
+    destination = bundle / "figures" / filename
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(raw)
+    mobile = ""
+    if mobile_layout is not None:
+        mobile_layout(figure)
+        has_mobile = True
+    else:
+        has_mobile = _mobile_layout(figure, filename)
+    if has_mobile:
         buffer = io.BytesIO()
         figure.savefig(
             buffer, format="png", dpi=dpi, bbox_inches="tight", facecolor="white"

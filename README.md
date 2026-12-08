@@ -16,15 +16,14 @@ uv run --locked riskonomix run --config config/verification/sanity_check.toml
 uv run --locked riskonomix inspect .riskonomix/verification/sanity_check
 ```
 
-Open `.riskonomix/verification/sanity_check/report.html`. This check uses two C-index strategies and 1,000 evaluation women, with no optional analyses. Shared defaults are in [config/baseline.toml](config/baseline.toml); reusable illustrative model cards are in `config/models/`.
+Open `.riskonomix/verification/sanity_check/report.html`. This check uses two C-index strategies and 1,000 evaluation women, with no optional analyses. Shared defaults are in [config/baseline.toml](config/baseline.toml); reusable illustrative model cards are in `config/models/`. The synthetic AUC card at `config/models/illustrative_auc_070/model.toml` demonstrates an assumed AUC of 0.70; supplied ROC examples and the two C-index cards are illustrative too.
 
 ## Documentation
 
 - [Scientific methods](docs/methods.html): assumptions, equations, source provenance and the complete numerical input appendix.
 - [Developer guide](docs/developer.html): configuration, Python APIs, existing commands, extension callbacks, bundles and checks.
-- [System catalogue](docs/model-map.json): machine-readable settings, lifecycle and dependencies.
 
-The HTML guides and generated reports work offline; download them and open them in a browser. Runtime clinical inputs are packaged with the library. Converting an original source archive is an optional maintenance operation.
+The HTML guides and generated reports work offline; download them and open them in a browser. Scientific inputs are supplied as ready-to-use CSVs and loaded offline. You do not need the original workbooks or Excel software. The [data catalogue](docs/methods.html#data-catalogue) explains each table’s source, units, preparation and use. Reference-only tables are included separately and are not used by simulation.
 
 The Python interface exposes `Study.from_toml`, `Study.prepare`, `Study.run`, `PreparedStudy.run` and `StudyResults.load`. Applications can supply analysis and report callbacks while the engine owns simulation, valuation and safe result publication. Research-specific workflows and source-data preparation belong in the calling application.
 

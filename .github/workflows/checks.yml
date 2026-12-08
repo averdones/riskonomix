@@ -21,11 +21,10 @@ jobs:
           version: "0.13.13"
           python-version: "3.15.2"
           enable-cache: true
-      - run: uv sync --locked --all-extras
+      - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked ty check
-      - run: uv run --locked riskonomix model-map --check docs/model-map.json
       - run: uv run --locked pytest
       - run: uv run --locked riskonomix run --config config/verification/sanity_check.toml
       - run: uv run --locked riskonomix inspect .riskonomix/verification/sanity_check

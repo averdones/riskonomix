@@ -1,4 +1,0 @@
-# Intermediate non-case score distribution; experiment scenarios shift the logit mean.
-kind = "logitnormal"
-logit_mean = -3.8969093066217306
-logit_sd = 0.5

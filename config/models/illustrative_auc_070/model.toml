@@ -1,7 +1,7 @@
-id = "model_a_auc_070"
-label = "Model A"
-noise_identity = "model_a_auc_070"
-origin = "author_supplied"
+id = "illustrative_auc_070"
+label = "Illustrative AUC 0.70"
+noise_identity = "illustrative_auc_070"
+origin = "illustrative"
 score_scale_path = "score_scale.toml"
 
 [auc]
@@ -14,8 +14,8 @@ transport_rationale = ""
 
 [auc.source]
 score_description = "Baseline ten-year incident-onset score"
-citation = "First Riskonomix experiments: equal-variance Gaussian AUC design"
-population = "Riskonomix retained women assessed at baseline"
+citation = "Synthetic equal-variance Gaussian example; AUC is a scenario assumption, not a published estimate"
+population = "Simulated women assessed at baseline"
 endpoint = "incident_onset"
 metric = "binary_auc"
 case_definition = "incident_by_horizon_before_competing_death"
