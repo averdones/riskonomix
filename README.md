@@ -18,7 +18,7 @@ Runs and settings persist in **`./riskonomix-data`**. The interface shows storag
 
 ## Python and CLI
 
-Python **3.15.2**, `uv`, one package and application version. The Python API runs independently of the web server. The CLI uses the same engine:
+Version **0.2.0** uses Python **3.15.2** and `uv`, with one package and application version. The Python API runs independently of the web server. The CLI uses the same engine:
 
 ```sh
 uv sync --locked

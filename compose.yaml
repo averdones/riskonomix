@@ -1,0 +1,23 @@
+name: riskonomix
+services:
+  app:
+    image: riskonomix:0.2.0
+    pull_policy: never
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${RISKONOMIX_PORT:-8000}:8000"
+    environment:
+      RISKONOMIX_UID: ${RISKONOMIX_UID:-1000}
+      RISKONOMIX_GID: ${RISKONOMIX_GID:-1000}
+      RISKONOMIX_DATA_DIR: /data
+      RISKONOMIX_HOST_DATA_DIR: ${RISKONOMIX_DATA_DIR:-./riskonomix-data}
+      RISKONOMIX_ALLOWED_HOSTS: ${RISKONOMIX_ALLOWED_HOSTS:-}
+      RISKONOMIX_UPLOAD_MB: ${RISKONOMIX_UPLOAD_MB:-100}
+    volumes:
+      - type: bind
+        source: ${RISKONOMIX_DATA_DIR:-./riskonomix-data}
+        target: /data
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true

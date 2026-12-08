@@ -103,6 +103,7 @@ class ResultResponse(BaseModel):
     storage: dict[str, JsonValue]
     provenance: dict[str, JsonValue]
     unavailable: list[str]
+    scientific_checks: list[dict[str, str | int]]
 
 
 def finite_json(value):
@@ -297,7 +298,15 @@ def create_app(data_dir: Path | str) -> FastAPI:
 
     @app.get("/api/runs/{identifier}/configuration", response_model=Settings)
     def run_configuration(identifier: str):
-        return StudyResults.load(bundle(identifier)).configuration()
+        record = store().get(identifier)
+        if record["bundle"]:
+            try:
+                return StudyResults.load(bundle(identifier)).configuration()
+            except ValueError, OSError, KeyError:
+                # A killed writer can leave an incomplete manifest. The submitted
+                # settings remain independently usable for cancellation/rerun.
+                pass
+        return Settings.model_validate(record["config"])
 
     @app.delete("/api/runs/{identifier}")
     def delete_run(identifier: str) -> dict[str, bool]:
@@ -432,6 +441,8 @@ def create_app(data_dir: Path | str) -> FastAPI:
                         "frontier",
                         "ceac",
                         "psa_summary",
+                        "sensitivity",
+                        "sensitivity_nmb",
                     ):
                         if (source.output_dir / "tables" / f"{name}.parquet").exists():
                             archive.writestr(

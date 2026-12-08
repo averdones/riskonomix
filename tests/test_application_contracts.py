@@ -252,3 +252,33 @@ def test_web_catalog_drafts_inputs_and_path_boundaries(tmp_path):
     with TestClient(create_app(tmp_path)) as client:
         assert client.get("/api/draft").json()["configuration"]
         assert (tmp_path / "app.sqlite3").is_file()
+
+
+def test_http_contract_matches_generated_types_source(tmp_path):
+    import json
+
+    expected = json.loads((Path(__file__).parents[1] / "web/openapi.json").read_text())
+    assert create_app(tmp_path).openapi() == expected
+
+
+def test_compact_sensitivity_retains_usable_child_results(paired_study, tmp_path):
+    prepared, _, _ = paired_study
+    result = prepared.run(
+        overrides={
+            "execution.artifacts": "standard",
+            "execution.output_root": str(tmp_path),
+            "analyses": ["valuation_psa", "sensitivity"],
+            "sensitivity.areas": ["quality_of_life"],
+            "sensitivity.quality_of_life_tests": ["screening"],
+            "sensitivity.procedure_loss_factors": [0.5, 1.0],
+        }
+    )
+    assert result.statuses()["sensitivity"]["status"] == "complete"
+    assert result.table("sensitivity").height > 0
+    assert result.table("sensitivity_nmb").height > 0
+    children = list((result.output_dir / "sensitivity").glob("*/metadata/config.json"))
+    assert children
+    for config in children:
+        child = StudyResults.load(config.parents[1])
+        assert inspect_bundle(child.output_dir)["checks"] == "passed"
+        assert not (child.output_dir / "tables/health_intervals.parquet").exists()

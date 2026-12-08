@@ -1,0 +1,16 @@
+.git
+.venv
+.riskonomix
+results
+riskonomix-data
+.env
+__pycache__
+.pytest_cache
+.ruff_cache
+web/node_modules
+web/test-results
+web/playwright-report
+web/*.tsbuildinfo
+src/riskonomix/web/static
+dist
+tests

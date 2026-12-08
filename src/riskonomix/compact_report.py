@@ -20,12 +20,13 @@ def render_compact_report(bundle: str | Path) -> Path:
     result = StudyResults(Path(bundle))
     data = result_payload(result)
     tables, labels = data["tables"], data["labels"]
+    dpi = data["settings"]["presentation"]["figure_dpi"]
     figures = []
     for name in ("cost_effectiveness", "ceac"):
         rows = tables.get("summary" if name == "cost_effectiveness" else "ceac", [])
         if not rows:
             continue
-        fig = Figure(figsize=(7.2, 4.0), dpi=140, layout="constrained")
+        fig = Figure(figsize=(7.2, 4.0), dpi=dpi, layout="constrained")
         FigureCanvasAgg(fig)
         ax = fig.subplots()
         for strategy, label in labels.items():
@@ -56,7 +57,7 @@ def render_compact_report(bundle: str | Path) -> Path:
         ax.grid(alpha=0.15)
         ax.legend(frameon=False, fontsize=8)
         stream = io.BytesIO()
-        fig.savefig(stream, format="png", dpi=140)
+        fig.savefig(stream, format="png", dpi=dpi)
         figures.append(
             {
                 "title": "Cost effectiveness"

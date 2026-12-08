@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 import polars as pl
 
 
@@ -80,23 +82,51 @@ def result_payload(result) -> dict:
         "score_distributions",
         "validation",
         "calibration",
+        "clinical_calibration",
+        "detection_calibration",
+        "detection_validation",
         "cutoff_audit",
         "sensitivity",
         "sensitivity_nmb",
+        "sensitivity_catalog",
     )
     tables = {
         name: result.table(name).to_dicts()
         for name in names
         if (result.output_dir / "tables" / f"{name}.parquet").exists()
     }
+    labels = {s: settings.strategy_label(s) for s in settings.strategies}
+    frequencies = Counter(labels.values())
+    labels = {
+        s: f"{label} · {s}" if frequencies[label] > 1 else label
+        for s, label in labels.items()
+    }
+    checks = []
+    for name, label in (
+        ("clinical_calibration", "Clinical cure targets"),
+        ("detection_calibration", "Mammography calibration targets"),
+        ("detection_validation", "Independent mammography targets"),
+    ):
+        rows = tables.get(name, [])
+        if rows:
+            checks.append(
+                {
+                    "name": label,
+                    "table": name,
+                    "total": len(rows),
+                    "defined": sum(r["calculation_defined"] is True for r in rows),
+                    "matched": sum(r["target_matched"] is True for r in rows),
+                }
+            )
     return {
         "title": settings.presentation.title,
         "reference": settings.reference,
-        "labels": {s: settings.strategy_label(s) for s in settings.strategies},
+        "labels": labels,
         "settings": settings.model_dump(mode="json"),
         "statuses": result.statuses(),
         "provenance": read_json(result.output_dir / "metadata/provenance.json"),
         "storage": read_json(result.output_dir / "metadata/storage.json"),
         "tables": tables,
+        "scientific_checks": checks,
         "unavailable": [name for name in names if name not in tables],
     }

@@ -61,6 +61,11 @@ def test_single_worker_cancel_and_shutdown_keep_settings(tmp_path):
         while app.state.manager.processes and time.monotonic() < end:
             time.sleep(0.05)
         assert not app.state.manager.processes
+        # Even a killed writer with an invalid partial bundle can rerun settings.
+        partial = tmp_path / "runs" / identifier / "partial"
+        partial.mkdir()
+        app.state.store.update(identifier, bundle=str(partial))
+        assert client.get(f"/api/runs/{identifier}/configuration").json() == config
         assert client.delete(f"/api/runs/{identifier}").status_code == 200
         second = client.post("/api/runs", json={"configuration": config}).json()
     with TestClient(create_app(tmp_path)) as client:

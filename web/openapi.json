@@ -1,0 +1,4363 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Riskonomix",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog": {
+      "get": {
+        "summary": "Catalog",
+        "operationId": "catalog_api_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/validate": {
+      "post": {
+        "summary": "Validate",
+        "operationId": "validate_api_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/draft": {
+      "get": {
+        "summary": "Get Draft",
+        "operationId": "get_draft_api_draft_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Draft Api Draft Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save Draft",
+        "operationId": "save_draft_api_draft_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Save Draft Api Draft Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "summary": "Runs",
+        "operationId": "runs_api_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Runs Api Runs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start Run",
+        "operationId": "start_run_api_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}": {
+      "get": {
+        "summary": "Run",
+        "operationId": "run_api_runs__identifier__get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Run",
+        "operationId": "delete_run_api_runs__identifier__delete",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Delete Run Api Runs  Identifier  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/cancel": {
+      "post": {
+        "summary": "Cancel",
+        "operationId": "cancel_api_runs__identifier__cancel_post",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/reanalyze": {
+      "post": {
+        "summary": "Reanalyze",
+        "operationId": "reanalyze_api_runs__identifier__reanalyze_post",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReanalysisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/report": {
+      "post": {
+        "summary": "Regenerate Report",
+        "operationId": "regenerate_report_api_runs__identifier__report_post",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/results": {
+      "get": {
+        "summary": "Results",
+        "operationId": "results_api_runs__identifier__results_get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/configuration": {
+      "get": {
+        "summary": "Run Configuration",
+        "operationId": "run_configuration_api_runs__identifier__configuration_get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage": {
+      "get": {
+        "summary": "Storage",
+        "operationId": "storage_api_storage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Storage Api Storage Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/cleanup": {
+      "post": {
+        "summary": "Cleanup",
+        "operationId": "cleanup_api_storage_cleanup_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object",
+                  "title": "Response Cleanup Api Storage Cleanup Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/download": {
+      "get": {
+        "summary": "Download",
+        "operationId": "download_api_runs__identifier__download_get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "report",
+                "bundle",
+                "tables",
+                "configuration"
+              ],
+              "type": "string",
+              "default": "report",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inputs": {
+      "post": {
+        "summary": "Upload",
+        "operationId": "upload_api_inputs_post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "roc",
+                "empirical"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_inputs_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Inputs",
+        "operationId": "inputs_api_inputs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Inputs Api Inputs Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/input-tables/{name}": {
+      "get": {
+        "summary": "Input Table",
+        "operationId": "input_table_api_input_tables__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "directory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "packaged",
+              "title": "Directory"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/input-tables": {
+      "post": {
+        "summary": "Replace Tables",
+        "operationId": "replace_tables_api_input_tables_post",
+        "parameters": [
+          {
+            "name": "directory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "packaged",
+              "title": "Directory"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_replace_tables_api_input_tables_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Replace Tables Api Input Tables Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guides/{guide}": {
+      "get": {
+        "summary": "Guide",
+        "operationId": "guide_api_guides__guide__get",
+        "parameters": [
+          {
+            "name": "guide",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "methods",
+                "developer"
+              ],
+              "type": "string",
+              "title": "Guide"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AUCDefaults": {
+        "properties": {
+          "roc_family": {
+            "type": "string",
+            "enum": [
+              "binormal_equal",
+              "binormal_unequal",
+              "proper_binormal",
+              "lehmann",
+              "lehmann_reverse",
+              "beta",
+              "bilogistic"
+            ],
+            "title": "Roc Family"
+          },
+          "occult_scores": {
+            "type": "string",
+            "enum": [
+              "gaussian_noise",
+              "quantile_interpolation"
+            ],
+            "title": "Occult Scores"
+          },
+          "sd_ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Sd Ratio"
+          },
+          "concentration": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Concentration"
+          },
+          "noncentrality": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Noncentrality"
+          },
+          "branch": {
+            "type": "string",
+            "enum": [
+              "case_wider",
+              "case_narrower"
+            ],
+            "title": "Branch"
+          },
+          "case_weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Case Weight"
+          },
+          "population_auc_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Population Auc Tolerance"
+          },
+          "solver_iterations": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Solver Iterations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "roc_family",
+          "occult_scores",
+          "sd_ratio",
+          "concentration",
+          "noncentrality",
+          "branch",
+          "case_weight",
+          "population_auc_tolerance",
+          "solver_iterations"
+        ],
+        "title": "AUCDefaults"
+      },
+      "AUCDefinition": {
+        "properties": {
+          "construction": {
+            "type": "string",
+            "enum": [
+              "fit",
+              "analytic"
+            ],
+            "title": "Construction",
+            "default": "fit"
+          },
+          "score_scale": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/UniformScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/NormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogNormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogitNormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogitNormalMixtureScoreScale"
+              }
+            ],
+            "title": "Score Scale",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "logitnormal": "#/components/schemas/LogitNormalScoreScale",
+                "logitnormal_mixture": "#/components/schemas/LogitNormalMixtureScoreScale",
+                "lognormal": "#/components/schemas/LogNormalScoreScale",
+                "native": "#/components/schemas/NativeScoreScale",
+                "normal": "#/components/schemas/NormalScoreScale",
+                "uniform": "#/components/schemas/UniformScoreScale"
+              }
+            }
+          },
+          "target": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "prediction_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Prediction Horizon Years"
+          },
+          "evaluation_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Evaluation Horizon Years"
+          },
+          "acknowledge_transport": {
+            "type": "boolean",
+            "title": "Acknowledge Transport"
+          },
+          "transport_rationale": {
+            "type": "string",
+            "title": "Transport Rationale"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScalarSource"
+          },
+          "roc_family": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SimpleROCFamily"
+              },
+              {
+                "$ref": "#/components/schemas/UnequalBinormal"
+              },
+              {
+                "$ref": "#/components/schemas/BetaROC"
+              },
+              {
+                "$ref": "#/components/schemas/ProperBinormal"
+              }
+            ],
+            "title": "Roc Family",
+            "default": {
+              "kind": "binormal_equal"
+            },
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "beta": "#/components/schemas/BetaROC",
+                "bilogistic": "#/components/schemas/SimpleROCFamily",
+                "binormal_equal": "#/components/schemas/SimpleROCFamily",
+                "binormal_unequal": "#/components/schemas/UnequalBinormal",
+                "lehmann": "#/components/schemas/SimpleROCFamily",
+                "lehmann_reverse": "#/components/schemas/SimpleROCFamily",
+                "proper_binormal": "#/components/schemas/ProperBinormal"
+              }
+            }
+          },
+          "occult_scores": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GaussianOccultScores"
+              },
+              {
+                "$ref": "#/components/schemas/InterpolatedOccultScores"
+              }
+            ],
+            "title": "Occult Scores",
+            "default": {
+              "kind": "gaussian_noise"
+            },
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "gaussian_noise": "#/components/schemas/GaussianOccultScores",
+                "quantile_interpolation": "#/components/schemas/InterpolatedOccultScores"
+              }
+            }
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "generator": {
+            "type": "string",
+            "enum": [
+              "gaussian_auc",
+              "parametric_auc"
+            ],
+            "title": "Generator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score_scale",
+          "target",
+          "prediction_horizon_years",
+          "evaluation_horizon_years",
+          "acknowledge_transport",
+          "transport_rationale",
+          "source",
+          "label",
+          "generator"
+        ],
+        "title": "AUCDefinition"
+      },
+      "AgeDensityAllocation": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "beta_age": {
+            "type": "number",
+            "title": "Beta Age"
+          },
+          "reference_age": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Reference Age"
+          },
+          "density_effect": {
+            "$ref": "#/components/schemas/DensityEffects"
+          },
+          "noise_sd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Noise Sd"
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "coefficient_lower": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Coefficient Lower"
+          },
+          "coefficient_upper": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Coefficient Upper"
+          },
+          "tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Tolerance"
+          },
+          "max_iterations": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Iterations"
+          },
+          "minimum_subgroup_cases": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Subgroup Cases"
+          },
+          "minimum_subgroup_controls": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Subgroup Controls"
+          },
+          "minimum_subgroup_events": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Subgroup Events"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "beta_age",
+          "reference_age",
+          "density_effect",
+          "noise_sd",
+          "seed",
+          "coefficient_lower",
+          "coefficient_upper",
+          "tolerance",
+          "max_iterations",
+          "minimum_subgroup_cases",
+          "minimum_subgroup_controls",
+          "minimum_subgroup_events"
+        ],
+        "title": "AgeDensityAllocation"
+      },
+      "BetaROC": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "beta",
+            "title": "Kind"
+          },
+          "concentration": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Concentration",
+            "default": 2.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "BetaROC"
+      },
+      "Body_replace_tables_api_input_tables_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_replace_tables_api_input_tables_post"
+      },
+      "Body_upload_api_inputs_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_inputs_post"
+      },
+      "CatalogResponse": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/Settings-Output"
+          },
+          "model_templates": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelSpec"
+            },
+            "type": "object",
+            "title": "Model Templates"
+          },
+          "capabilities": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Capabilities"
+          },
+          "input_tables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Input Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "defaults",
+          "model_templates",
+          "capabilities",
+          "input_tables"
+        ],
+        "title": "CatalogResponse"
+      },
+      "ClinicalCalibration": {
+        "properties": {
+          "reference_tumors": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Reference Tumors"
+          },
+          "reference_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Reference Years"
+          },
+          "age_step_years": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.5,
+            "title": "Age Step Years"
+          },
+          "horizon_years": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 10.0,
+            "title": "Horizon Years"
+          },
+          "minimum_denominator": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Denominator"
+          },
+          "probability_cutoff": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Probability Cutoff"
+          },
+          "match_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Match Tolerance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference_tumors",
+          "reference_years",
+          "age_step_years",
+          "horizon_years",
+          "minimum_denominator",
+          "probability_cutoff",
+          "match_tolerance"
+        ],
+        "title": "ClinicalCalibration"
+      },
+      "CombinedSensitivity": {
+        "properties": {
+          "growth_factors": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Growth Factors"
+          },
+          "treatment_factors": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Treatment Factors"
+          },
+          "procedure_loss_factors": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Procedure Loss Factors"
+          },
+          "cancer_loss_factors": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Cancer Loss Factors"
+          },
+          "accuracy_changes": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Accuracy Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "growth_factors",
+          "treatment_factors",
+          "procedure_loss_factors",
+          "cancer_loss_factors",
+          "accuracy_changes"
+        ],
+        "title": "CombinedSensitivity"
+      },
+      "CovariateEffects": {
+        "properties": {
+          "reference_age": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 50.0,
+            "title": "Reference Age"
+          },
+          "case": {
+            "$ref": "#/components/schemas/CovariateEquation"
+          },
+          "control": {
+            "$ref": "#/components/schemas/CovariateEquation"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference_age",
+          "case",
+          "control",
+          "source_sha256"
+        ],
+        "title": "CovariateEffects"
+      },
+      "CovariateEquation": {
+        "properties": {
+          "intercept": {
+            "type": "number",
+            "title": "Intercept"
+          },
+          "beta_age": {
+            "type": "number",
+            "title": "Beta Age"
+          },
+          "density_effects": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Density Effects"
+          },
+          "residual_sd": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 1.0,
+            "title": "Residual Sd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intercept",
+          "beta_age",
+          "density_effects",
+          "residual_sd"
+        ],
+        "title": "CovariateEquation"
+      },
+      "Density": {
+        "properties": {
+          "mechanism": {
+            "type": "string",
+            "enum": [
+              "none",
+              "cisnet_2018_age_only"
+            ],
+            "title": "Mechanism"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mechanism"
+        ],
+        "title": "Density"
+      },
+      "DensityEffects": {
+        "properties": {
+          "A": {
+            "type": "number",
+            "title": "A"
+          },
+          "B": {
+            "type": "number",
+            "title": "B"
+          },
+          "C": {
+            "type": "number",
+            "title": "C"
+          },
+          "D": {
+            "type": "number",
+            "title": "D"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "title": "DensityEffects",
+        "description": "Additional score-ordering assumptions, using Riskonomix's density labels."
+      },
+      "Detection": {
+        "properties": {
+          "mechanism": {
+            "type": "string",
+            "enum": [
+              "registry_2013_film",
+              "cisnet_2018_digital"
+            ],
+            "title": "Mechanism"
+          },
+          "attendance": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Attendance"
+          },
+          "specificity_first_gap_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Specificity First Gap Years"
+          },
+          "interval_cancer_window_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Interval Cancer Window Years"
+          },
+          "false_positive_biopsy_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "False Positive Biopsy Probability"
+          },
+          "workup_delay_years": {
+            "type": "number",
+            "maximum": 0.0,
+            "minimum": 0.0,
+            "title": "Workup Delay Years"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mechanism",
+          "attendance",
+          "specificity_first_gap_years",
+          "interval_cancer_window_years",
+          "false_positive_biopsy_probability",
+          "workup_delay_years"
+        ],
+        "title": "Detection"
+      },
+      "DetectionCalibration": {
+        "properties": {
+          "reference_histories": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Reference Histories"
+          },
+          "validation_histories": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Validation Histories"
+          },
+          "preparation_age": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Preparation Age"
+          },
+          "maximum_age": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Maximum Age"
+          },
+          "screening_start_age": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Screening Start Age"
+          },
+          "screening_stop_age": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Screening Stop Age"
+          },
+          "max_iterations": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Iterations"
+          },
+          "optimizer_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Optimizer Tolerance"
+          },
+          "match_tolerance": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Match Tolerance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reference_histories",
+          "validation_histories",
+          "preparation_age",
+          "maximum_age",
+          "screening_start_age",
+          "screening_stop_age",
+          "max_iterations",
+          "optimizer_tolerance",
+          "match_tolerance"
+        ],
+        "title": "DetectionCalibration"
+      },
+      "Disease": {
+        "properties": {
+          "cycle_years": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.5,
+            "title": "Cycle Years"
+          },
+          "ordering": {
+            "type": "string",
+            "const": "six_month",
+            "title": "Ordering"
+          },
+          "onset_after_regression": {
+            "type": "boolean",
+            "const": true,
+            "title": "Onset After Regression"
+          },
+          "onset_lag_direction": {
+            "type": "string",
+            "const": "biological_onset_precedes_incidence",
+            "title": "Onset Lag Direction"
+          },
+          "onset_lag_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Onset Lag Years"
+          },
+          "onset_proportion": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Onset Proportion"
+          },
+          "lmp_fraction": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Lmp Fraction"
+          },
+          "initial_diameter_cm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Initial Diameter Cm"
+          },
+          "maximum_diameter_cm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Maximum Diameter Cm"
+          },
+          "growth_mean_per_month": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Growth Mean Per Month"
+          },
+          "growth_variance_per_month2": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Growth Variance Per Month2"
+          },
+          "lmp_maximum_cm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Lmp Maximum Cm"
+          },
+          "lmp_dwell_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Lmp Dwell Years"
+          },
+          "in_situ_boundary_cm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "In Situ Boundary Cm"
+          },
+          "aggressive_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Aggressive Probability"
+          },
+          "highly_aggressive_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Highly Aggressive Probability"
+          },
+          "aggressive_nodes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Aggressive Nodes"
+          },
+          "distant_nodes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Distant Nodes"
+          },
+          "nodal_coefficients": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "number",
+                "minimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Nodal Coefficients"
+          },
+          "nodal_diameter_multiplier": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Nodal Diameter Multiplier"
+          },
+          "nodal_time_unit": {
+            "type": "string",
+            "const": "month",
+            "title": "Nodal Time Unit"
+          },
+          "distant_survival_law": {
+            "type": "string",
+            "const": "cisnet_subtype_survival",
+            "title": "Distant Survival Law"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cycle_years",
+          "ordering",
+          "onset_after_regression",
+          "onset_lag_direction",
+          "onset_lag_years",
+          "onset_proportion",
+          "lmp_fraction",
+          "initial_diameter_cm",
+          "maximum_diameter_cm",
+          "growth_mean_per_month",
+          "growth_variance_per_month2",
+          "lmp_maximum_cm",
+          "lmp_dwell_years",
+          "in_situ_boundary_cm",
+          "aggressive_probability",
+          "highly_aggressive_probability",
+          "aggressive_nodes",
+          "distant_nodes",
+          "nodal_coefficients",
+          "nodal_diameter_multiplier",
+          "nodal_time_unit",
+          "distant_survival_law"
+        ],
+        "title": "Disease"
+      },
+      "DraftRequest": {
+        "properties": {
+          "configuration": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Configuration"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configuration"
+        ],
+        "title": "DraftRequest"
+      },
+      "Economics": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "const": "USD",
+            "title": "Currency"
+          },
+          "price_year": {
+            "type": "integer",
+            "const": 2018,
+            "title": "Price Year"
+          },
+          "perspective": {
+            "type": "string",
+            "const": "federal_payer_proxy",
+            "title": "Perspective"
+          },
+          "cost_discount_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cost Discount Rate"
+          },
+          "health_discount_rate": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Health Discount Rate"
+          },
+          "screening_cost": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Screening Cost"
+          },
+          "prediction_cost": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Prediction Cost"
+          },
+          "false_imaging_cost": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "False Imaging Cost"
+          },
+          "age_bands": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Age Bands"
+          },
+          "true_workup_costs": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "True Workup Costs"
+          },
+          "false_biopsy_costs": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "False Biopsy Costs"
+          },
+          "treatment_costs": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Treatment Costs"
+          },
+          "terminal_costs": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Terminal Costs"
+          },
+          "annual_followup_costs": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Annual Followup Costs"
+          },
+          "utility_ages": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Utility Ages"
+          },
+          "utility_values": {
+            "items": {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Utility Values"
+          },
+          "utility_interpolation": {
+            "type": "string",
+            "const": "step",
+            "title": "Utility Interpolation"
+          },
+          "stage_utility_decrements": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Stage Utility Decrements"
+          },
+          "stage_decrement_durations": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Stage Decrement Durations"
+          },
+          "screening_harm_decrement": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Screening Harm Decrement"
+          },
+          "screening_harm_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Screening Harm Years"
+          },
+          "diagnostic_harm_decrement": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Diagnostic Harm Decrement"
+          },
+          "diagnostic_harm_years": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Diagnostic Harm Years"
+          },
+          "utility_min": {
+            "type": "number",
+            "title": "Utility Min"
+          },
+          "utility_max": {
+            "type": "number",
+            "title": "Utility Max"
+          },
+          "willingness_to_pay": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "title": "Willingness To Pay"
+          },
+          "confidence_level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Confidence Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency",
+          "price_year",
+          "perspective",
+          "cost_discount_rate",
+          "health_discount_rate",
+          "screening_cost",
+          "prediction_cost",
+          "false_imaging_cost",
+          "age_bands",
+          "true_workup_costs",
+          "false_biopsy_costs",
+          "treatment_costs",
+          "terminal_costs",
+          "annual_followup_costs",
+          "utility_ages",
+          "utility_values",
+          "utility_interpolation",
+          "stage_utility_decrements",
+          "stage_decrement_durations",
+          "screening_harm_decrement",
+          "screening_harm_years",
+          "diagnostic_harm_decrement",
+          "diagnostic_harm_years",
+          "utility_min",
+          "utility_max",
+          "willingness_to_pay",
+          "confidence_level"
+        ],
+        "title": "Economics"
+      },
+      "EmpiricalDefinition": {
+        "properties": {
+          "sampling": {
+            "type": "string",
+            "enum": [
+              "pooled",
+              "age_density"
+            ],
+            "title": "Sampling",
+            "default": "pooled"
+          },
+          "age_bandwidth_years": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Bandwidth Years"
+          },
+          "scores_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Scores Path"
+          },
+          "prediction_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Prediction Horizon Years"
+          },
+          "evaluation_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Evaluation Horizon Years"
+          },
+          "acknowledge_transport": {
+            "type": "boolean",
+            "title": "Acknowledge Transport"
+          },
+          "transport_rationale": {
+            "type": "string",
+            "title": "Transport Rationale"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ROCSource"
+          },
+          "score_scale": {
+            "$ref": "#/components/schemas/NativeScoreScale"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "generator": {
+            "type": "string",
+            "const": "empirical_scores",
+            "title": "Generator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scores_path",
+          "prediction_horizon_years",
+          "evaluation_horizon_years",
+          "acknowledge_transport",
+          "transport_rationale",
+          "source",
+          "label",
+          "generator"
+        ],
+        "title": "EmpiricalDefinition"
+      },
+      "Execution": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "workers": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Workers"
+          },
+          "chunk_size": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Chunk Size"
+          },
+          "cache_root": {
+            "type": "string",
+            "title": "Cache Root"
+          },
+          "output_root": {
+            "type": "string",
+            "title": "Output Root"
+          },
+          "use_cache": {
+            "type": "boolean",
+            "title": "Use Cache"
+          },
+          "progress": {
+            "type": "boolean",
+            "title": "Progress"
+          },
+          "artifacts": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "detailed"
+            ],
+            "title": "Artifacts",
+            "default": "standard"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seed",
+          "workers",
+          "chunk_size",
+          "cache_root",
+          "output_root",
+          "use_cache",
+          "progress"
+        ],
+        "title": "Execution"
+      },
+      "GaussianDefinition": {
+        "properties": {
+          "construction": {
+            "type": "string",
+            "enum": [
+              "fit",
+              "analytic"
+            ],
+            "title": "Construction",
+            "default": "fit"
+          },
+          "score_scale": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/UniformScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/NormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogNormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogitNormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogitNormalMixtureScoreScale"
+              }
+            ],
+            "title": "Score Scale",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "logitnormal": "#/components/schemas/LogitNormalScoreScale",
+                "logitnormal_mixture": "#/components/schemas/LogitNormalMixtureScoreScale",
+                "lognormal": "#/components/schemas/LogNormalScoreScale",
+                "native": "#/components/schemas/NativeScoreScale",
+                "normal": "#/components/schemas/NormalScoreScale",
+                "uniform": "#/components/schemas/UniformScoreScale"
+              }
+            }
+          },
+          "target": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "prediction_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Prediction Horizon Years"
+          },
+          "evaluation_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Evaluation Horizon Years"
+          },
+          "acknowledge_transport": {
+            "type": "boolean",
+            "title": "Acknowledge Transport"
+          },
+          "transport_rationale": {
+            "type": "string",
+            "title": "Transport Rationale"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ScalarSource"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "generator": {
+            "type": "string",
+            "const": "gaussian_cindex",
+            "title": "Generator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score_scale",
+          "target",
+          "prediction_horizon_years",
+          "evaluation_horizon_years",
+          "acknowledge_transport",
+          "transport_rationale",
+          "source",
+          "label",
+          "generator"
+        ],
+        "title": "GaussianDefinition"
+      },
+      "GaussianOccultScores": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "gaussian_noise",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "GaussianOccultScores"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InputResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "preview": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "filename",
+          "bytes",
+          "columns",
+          "preview"
+        ],
+        "title": "InputResponse"
+      },
+      "Inputs": {
+        "properties": {
+          "directory": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Directory"
+          },
+          "dataset": {
+            "type": "string",
+            "const": "cisnet_selected_v3",
+            "title": "Dataset"
+          },
+          "apc_extrapolation": {
+            "type": "string",
+            "const": "hold_boundary",
+            "title": "Apc Extrapolation"
+          },
+          "survival_age_extrapolation": {
+            "type": "string",
+            "const": "youngest_and_70plus",
+            "title": "Survival Age Extrapolation"
+          },
+          "survival_tail": {
+            "type": "string",
+            "const": "last_annual_hazard",
+            "title": "Survival Tail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "directory",
+          "dataset",
+          "apc_extrapolation",
+          "survival_age_extrapolation",
+          "survival_tail"
+        ],
+        "title": "Inputs"
+      },
+      "InterpolatedOccultScores": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "quantile_interpolation",
+            "title": "Kind"
+          },
+          "case_weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Case Weight",
+            "default": 0.5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "InterpolatedOccultScores"
+      },
+      "JsonValue": {},
+      "LogNormalScoreScale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "lognormal",
+            "title": "Kind"
+          },
+          "log_mean": {
+            "type": "number",
+            "title": "Log Mean"
+          },
+          "log_sd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Log Sd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "log_mean",
+          "log_sd"
+        ],
+        "title": "LogNormalScoreScale"
+      },
+      "LogitNormalComponent": {
+        "properties": {
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Weight"
+          },
+          "logit_mean": {
+            "type": "number",
+            "title": "Logit Mean"
+          },
+          "logit_sd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Logit Sd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weight",
+          "logit_mean",
+          "logit_sd"
+        ],
+        "title": "LogitNormalComponent"
+      },
+      "LogitNormalMixtureScoreScale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "logitnormal_mixture",
+            "title": "Kind"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/LogitNormalComponent"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Components"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "components"
+        ],
+        "title": "LogitNormalMixtureScoreScale"
+      },
+      "LogitNormalScoreScale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "logitnormal",
+            "title": "Kind"
+          },
+          "logit_mean": {
+            "type": "number",
+            "title": "Logit Mean"
+          },
+          "logit_sd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Logit Sd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "logit_mean",
+          "logit_sd"
+        ],
+        "title": "LogitNormalScoreScale"
+      },
+      "ModelSpec": {
+        "properties": {
+          "covariate_effects": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CovariateEffects"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draw_group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw Group"
+          },
+          "residual_draw_group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residual Draw Group"
+          },
+          "prediction_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prediction Cost"
+          },
+          "noise_identity": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Noise Identity"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "illustrative",
+              "published",
+              "author_supplied"
+            ],
+            "title": "Origin"
+          },
+          "definition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GaussianDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/AUCDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/ROCDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/EmpiricalDefinition"
+              }
+            ],
+            "title": "Definition",
+            "discriminator": {
+              "propertyName": "generator",
+              "mapping": {
+                "empirical_scores": "#/components/schemas/EmpiricalDefinition",
+                "gaussian_auc": "#/components/schemas/AUCDefinition",
+                "gaussian_cindex": "#/components/schemas/GaussianDefinition",
+                "parametric_auc": "#/components/schemas/AUCDefinition",
+                "roc_curve": "#/components/schemas/ROCDefinition"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "noise_identity",
+          "origin",
+          "definition"
+        ],
+        "title": "ModelSpec"
+      },
+      "Models-Input": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/ModelSpec"
+        },
+        "type": "object",
+        "title": "Models",
+        "description": "Selected immutable models, serialized as a keyed mapping."
+      },
+      "Models-Output": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/ModelSpec"
+        },
+        "type": "object"
+      },
+      "NativeScoreScale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "native",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "NativeScoreScale"
+      },
+      "NormalScoreScale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "normal",
+            "title": "Kind"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "sd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Sd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "mean",
+          "sd"
+        ],
+        "title": "NormalScoreScale"
+      },
+      "PSA": {
+        "properties": {
+          "draws": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Draws"
+          },
+          "ceac_points": {
+            "type": "integer",
+            "minimum": 2.0,
+            "title": "Ceac Points"
+          },
+          "screening_multiplier_sd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Screening Multiplier Sd"
+          },
+          "prediction_multiplier_sd": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Prediction Multiplier Sd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draws",
+          "ceac_points",
+          "screening_multiplier_sd",
+          "prediction_multiplier_sd"
+        ],
+        "title": "PSA"
+      },
+      "Population": {
+        "properties": {
+          "preparation_age": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Preparation Age"
+          },
+          "entry_age": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Entry Age"
+          },
+          "entry_year": {
+            "type": "integer",
+            "title": "Entry Year"
+          },
+          "entry_month": {
+            "type": "integer",
+            "enum": [
+              1,
+              7
+            ],
+            "title": "Entry Month"
+          },
+          "maximum_age": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Maximum Age"
+          },
+          "calibration_n": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Calibration N"
+          },
+          "validation_n": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Validation N"
+          },
+          "cohort_n": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cohort N"
+          },
+          "replications": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Replications"
+          },
+          "max_candidate_multiplier": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Candidate Multiplier"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preparation_age",
+          "entry_age",
+          "entry_year",
+          "entry_month",
+          "maximum_age",
+          "calibration_n",
+          "validation_n",
+          "cohort_n",
+          "replications",
+          "max_candidate_multiplier"
+        ],
+        "title": "Population"
+      },
+      "Prediction": {
+        "properties": {
+          "auc_defaults": {
+            "$ref": "#/components/schemas/AUCDefaults"
+          },
+          "endpoint": {
+            "type": "string",
+            "const": "incident_onset",
+            "title": "Endpoint"
+          },
+          "horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Horizon Years"
+          },
+          "noise_mean": {
+            "type": "number",
+            "title": "Noise Mean"
+          },
+          "noise_sd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Noise Sd"
+          },
+          "occult_score_policy": {
+            "type": "string",
+            "const": "method_specific",
+            "title": "Occult Score Policy"
+          },
+          "incomplete_noise_mean": {
+            "type": "number",
+            "title": "Incomplete Noise Mean"
+          },
+          "incomplete_noise_sd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Incomplete Noise Sd"
+          },
+          "non_event_signal": {
+            "type": "number",
+            "maximum": 0.0,
+            "minimum": 0.0,
+            "title": "Non Event Signal"
+          },
+          "competing_death_signal": {
+            "type": "number",
+            "maximum": 0.0,
+            "minimum": 0.0,
+            "title": "Competing Death Signal"
+          },
+          "coefficient_lower": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Coefficient Lower"
+          },
+          "coefficient_upper": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Coefficient Upper"
+          },
+          "fit_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Fit Tolerance"
+          },
+          "max_iterations": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Iterations"
+          },
+          "coefficient_width_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Coefficient Width Tolerance"
+          },
+          "cindex_score_tie_tolerance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cindex Score Tie Tolerance"
+          },
+          "bootstrap_samples": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bootstrap Samples"
+          },
+          "confidence_level": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Confidence Level"
+          },
+          "age_density_allocation": {
+            "$ref": "#/components/schemas/AgeDensityAllocation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "auc_defaults",
+          "endpoint",
+          "horizon_years",
+          "noise_mean",
+          "noise_sd",
+          "occult_score_policy",
+          "incomplete_noise_mean",
+          "incomplete_noise_sd",
+          "non_event_signal",
+          "competing_death_signal",
+          "coefficient_lower",
+          "coefficient_upper",
+          "fit_tolerance",
+          "max_iterations",
+          "coefficient_width_tolerance",
+          "cindex_score_tie_tolerance",
+          "bootstrap_samples",
+          "confidence_level",
+          "age_density_allocation"
+        ],
+        "title": "Prediction"
+      },
+      "Presentation": {
+        "properties": {
+          "score_distribution_bins": {
+            "type": "integer",
+            "minimum": 2.0,
+            "title": "Score Distribution Bins"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "render": {
+            "type": "boolean",
+            "title": "Render"
+          },
+          "figure_dpi": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Figure Dpi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score_distribution_bins",
+          "title",
+          "render",
+          "figure_dpi"
+        ],
+        "title": "Presentation"
+      },
+      "ProperBinormal": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "proper_binormal",
+            "title": "Kind"
+          },
+          "noncentrality": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Noncentrality",
+            "default": 1.0
+          },
+          "branch": {
+            "type": "string",
+            "enum": [
+              "case_wider",
+              "case_narrower"
+            ],
+            "title": "Branch",
+            "default": "case_wider"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ProperBinormal"
+      },
+      "ROCDefinition": {
+        "properties": {
+          "curve_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Curve Path"
+          },
+          "prediction_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Prediction Horizon Years"
+          },
+          "evaluation_horizon_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Evaluation Horizon Years"
+          },
+          "interpolation": {
+            "type": "string",
+            "const": "linear",
+            "title": "Interpolation"
+          },
+          "score_scale": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/UniformScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/NormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogNormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogitNormalScoreScale"
+              },
+              {
+                "$ref": "#/components/schemas/LogitNormalMixtureScoreScale"
+              }
+            ],
+            "title": "Score Scale",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "logitnormal": "#/components/schemas/LogitNormalScoreScale",
+                "logitnormal_mixture": "#/components/schemas/LogitNormalMixtureScoreScale",
+                "lognormal": "#/components/schemas/LogNormalScoreScale",
+                "native": "#/components/schemas/NativeScoreScale",
+                "normal": "#/components/schemas/NormalScoreScale",
+                "uniform": "#/components/schemas/UniformScoreScale"
+              }
+            }
+          },
+          "other_excluded_status_law": {
+            "type": "string",
+            "const": "uniform_0_1",
+            "title": "Other Excluded Status Law"
+          },
+          "published_auc_tolerance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Published Auc Tolerance"
+          },
+          "sparse_warning_vertices": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sparse Warning Vertices"
+          },
+          "acknowledge_auc_discrepancy": {
+            "type": "boolean",
+            "title": "Acknowledge Auc Discrepancy"
+          },
+          "auc_discrepancy_rationale": {
+            "type": "string",
+            "title": "Auc Discrepancy Rationale"
+          },
+          "acknowledge_transport": {
+            "type": "boolean",
+            "title": "Acknowledge Transport"
+          },
+          "transport_rationale": {
+            "type": "string",
+            "title": "Transport Rationale"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ROCSource"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ROCVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "generator": {
+            "type": "string",
+            "const": "roc_curve",
+            "title": "Generator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "curve_path",
+          "prediction_horizon_years",
+          "evaluation_horizon_years",
+          "interpolation",
+          "score_scale",
+          "other_excluded_status_law",
+          "published_auc_tolerance",
+          "sparse_warning_vertices",
+          "acknowledge_auc_discrepancy",
+          "auc_discrepancy_rationale",
+          "acknowledge_transport",
+          "transport_rationale",
+          "source",
+          "label",
+          "generator"
+        ],
+        "title": "ROCDefinition"
+      },
+      "ROCSource": {
+        "properties": {
+          "score_description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Score Description"
+          },
+          "endpoint": {
+            "type": "string",
+            "enum": [
+              "incident_onset",
+              "diagnosis",
+              "other",
+              "unknown"
+            ],
+            "title": "Endpoint"
+          },
+          "case_definition": {
+            "type": "string",
+            "enum": [
+              "incident_by_horizon_before_competing_death",
+              "other",
+              "unknown"
+            ],
+            "title": "Case Definition"
+          },
+          "control_definition": {
+            "type": "string",
+            "enum": [
+              "event_free_or_competing_death",
+              "alive_event_free_at_horizon",
+              "other",
+              "unknown"
+            ],
+            "title": "Control Definition"
+          },
+          "competing_death": {
+            "type": "string",
+            "enum": [
+              "control",
+              "censored",
+              "excluded",
+              "unknown"
+            ],
+            "title": "Competing Death"
+          },
+          "censoring_method": {
+            "type": "string",
+            "enum": [
+              "exclude_incomplete",
+              "none",
+              "ipcw",
+              "other",
+              "unknown"
+            ],
+            "title": "Censoring Method"
+          },
+          "citation": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Citation"
+          },
+          "population": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Population"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "illustrative",
+              "author_supplied",
+              "digitized"
+            ],
+            "title": "Origin"
+          },
+          "definition_notes": {
+            "type": "string",
+            "title": "Definition Notes"
+          },
+          "published_auc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Auc"
+          },
+          "published_cindex": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Cindex"
+          },
+          "sample_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Size"
+          },
+          "published_auc_interval": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "maximum": 1.0,
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "number",
+                    "maximum": 1.0,
+                    "minimum": 0.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Auc Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score_description",
+          "endpoint",
+          "case_definition",
+          "control_definition",
+          "competing_death",
+          "censoring_method",
+          "citation",
+          "population",
+          "origin",
+          "definition_notes"
+        ],
+        "title": "ROCSource"
+      },
+      "ROCVariant": {
+        "properties": {
+          "requested_auc": {
+            "type": "number",
+            "title": "Requested Auc"
+          },
+          "source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requested_auc",
+          "source_sha256"
+        ],
+        "title": "ROCVariant",
+        "description": "Hypothetical derived input; source evidence and bytes remain unchanged."
+      },
+      "ReanalysisRequest": {
+        "properties": {
+          "overrides": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Overrides"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "overrides"
+        ],
+        "title": "ReanalysisRequest"
+      },
+      "ResultResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Labels"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings-Output"
+          },
+          "tables": {
+            "additionalProperties": {
+              "items": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Tables"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StageResponse"
+            },
+            "type": "object",
+            "title": "Statuses"
+          },
+          "storage": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Storage"
+          },
+          "provenance": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "type": "object",
+            "title": "Provenance"
+          },
+          "unavailable": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unavailable"
+          },
+          "scientific_checks": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Scientific Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "reference",
+          "labels",
+          "settings",
+          "tables",
+          "statuses",
+          "storage",
+          "provenance",
+          "unavailable",
+          "scientific_checks"
+        ],
+        "title": "ResultResponse"
+      },
+      "RunRequest": {
+        "properties": {
+          "configuration": {
+            "$ref": "#/components/schemas/Settings-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configuration"
+        ],
+        "title": "RunRequest"
+      },
+      "RunResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "config": {
+            "$ref": "#/components/schemas/Settings-Output"
+          },
+          "progress": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Progress"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "has_results": {
+            "type": "boolean",
+            "title": "Has Results"
+          },
+          "has_report": {
+            "type": "boolean",
+            "title": "Has Report"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "created_at",
+          "updated_at",
+          "config",
+          "progress",
+          "error",
+          "parent_id",
+          "bytes",
+          "has_results",
+          "has_report"
+        ],
+        "title": "RunResponse"
+      },
+      "ScalarSource": {
+        "properties": {
+          "score_description": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Score Description"
+          },
+          "citation": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Citation"
+          },
+          "population": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Population"
+          },
+          "endpoint": {
+            "type": "string",
+            "enum": [
+              "incident_onset",
+              "diagnosis",
+              "other",
+              "unknown"
+            ],
+            "title": "Endpoint"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "harrell_cindex",
+              "binary_auc"
+            ],
+            "title": "Metric"
+          },
+          "case_definition": {
+            "type": "string",
+            "enum": [
+              "incident_by_horizon_before_competing_death",
+              "other",
+              "unknown"
+            ],
+            "title": "Case Definition"
+          },
+          "control_definition": {
+            "type": "string",
+            "enum": [
+              "event_free_or_competing_death",
+              "alive_event_free_at_horizon",
+              "not_applicable",
+              "other",
+              "unknown"
+            ],
+            "title": "Control Definition"
+          },
+          "competing_death": {
+            "type": "string",
+            "enum": [
+              "control",
+              "censored",
+              "excluded",
+              "unknown"
+            ],
+            "title": "Competing Death"
+          },
+          "censoring_method": {
+            "type": "string",
+            "enum": [
+              "right_censored",
+              "exclude_incomplete",
+              "none",
+              "ipcw",
+              "other",
+              "unknown"
+            ],
+            "title": "Censoring Method"
+          },
+          "definition_notes": {
+            "type": "string",
+            "title": "Definition Notes"
+          },
+          "reported_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Value"
+          },
+          "sample_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Size"
+          },
+          "reported_interval": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "maximum": 1.0,
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "number",
+                    "maximum": 1.0,
+                    "minimum": 0.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "score_description",
+          "citation",
+          "population",
+          "endpoint",
+          "metric",
+          "case_definition",
+          "control_definition",
+          "competing_death",
+          "censoring_method",
+          "definition_notes"
+        ],
+        "title": "ScalarSource",
+        "description": "Evidence describes the reported metric, independently of scenario targets."
+      },
+      "Screening": {
+        "properties": {
+          "start_age": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Start Age"
+          },
+          "stop_age": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Stop Age"
+          },
+          "cutoff_mode": {
+            "type": "string",
+            "enum": [
+              "percentile",
+              "hard"
+            ],
+            "title": "Cutoff Mode"
+          },
+          "percentiles": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Percentiles"
+          },
+          "hard_cutoffs": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Hard Cutoffs"
+          },
+          "intervals_years": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Intervals Years"
+          },
+          "conventional_interval_years": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Conventional Interval Years"
+          },
+          "fixed_baseline_predictions": {
+            "type": "boolean",
+            "const": true,
+            "title": "Fixed Baseline Predictions"
+          },
+          "freeze_calibration_thresholds": {
+            "type": "boolean",
+            "const": true,
+            "title": "Freeze Calibration Thresholds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_age",
+          "stop_age",
+          "cutoff_mode",
+          "percentiles",
+          "hard_cutoffs",
+          "intervals_years",
+          "conventional_interval_years",
+          "fixed_baseline_predictions",
+          "freeze_calibration_thresholds"
+        ],
+        "title": "Screening"
+      },
+      "ScreeningPolicy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "screening": {
+            "$ref": "#/components/schemas/Screening"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "screening"
+        ],
+        "title": "ScreeningPolicy",
+        "description": "A named, reusable schedule; score construction belongs to the model."
+      },
+      "Sensitivity": {
+        "properties": {
+          "areas": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "disease",
+                "treatment",
+                "quality_of_life",
+                "accuracy"
+              ]
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "disease_tests": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "growth_mean",
+                "growth_variance",
+                "lmp_fraction",
+                "lmp_duration"
+              ]
+            },
+            "type": "array",
+            "title": "Disease Tests"
+          },
+          "treatment_tests": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "chemotherapy",
+                "hormonal",
+                "trastuzumab",
+                "distant_her2",
+                "all"
+              ]
+            },
+            "type": "array",
+            "title": "Treatment Tests"
+          },
+          "quality_of_life_tests": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "screening",
+                "diagnostic",
+                "cancer_treatment",
+                "no_screening_workup"
+              ]
+            },
+            "type": "array",
+            "title": "Quality Of Life Tests"
+          },
+          "accuracy_tests": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "individual",
+                "all_selected"
+              ]
+            },
+            "type": "array",
+            "title": "Accuracy Tests"
+          },
+          "disease_factors": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Disease Factors"
+          },
+          "lmp_duration_factors": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Lmp Duration Factors"
+          },
+          "treatment_factors": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Treatment Factors"
+          },
+          "procedure_loss_factors": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Procedure Loss Factors"
+          },
+          "cancer_loss_factors": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Cancer Loss Factors"
+          },
+          "accuracy_changes": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Accuracy Changes"
+          },
+          "targets": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "models": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "all_nonreference"
+              },
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Models"
+          },
+          "combined_scenarios": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "faster_weaker_higher_weaker",
+                "faster_weaker_lower_stronger",
+                "slower_stronger_higher_weaker",
+                "slower_stronger_lower_stronger"
+              ]
+            },
+            "type": "array",
+            "title": "Combined Scenarios"
+          },
+          "combined": {
+            "$ref": "#/components/schemas/CombinedSensitivity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "areas",
+          "disease_tests",
+          "treatment_tests",
+          "quality_of_life_tests",
+          "accuracy_tests",
+          "disease_factors",
+          "lmp_duration_factors",
+          "treatment_factors",
+          "procedure_loss_factors",
+          "cancer_loss_factors",
+          "accuracy_changes",
+          "targets",
+          "models",
+          "combined_scenarios",
+          "combined"
+        ],
+        "title": "Sensitivity"
+      },
+      "Settings-Input": {
+        "properties": {
+          "study_name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Study Name"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "auc",
+              "cindex",
+              "roc",
+              "empirical",
+              "mixed"
+            ],
+            "title": "Method"
+          },
+          "strategies": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "type": "array",
+            "title": "Strategies"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/ScreeningPolicy"
+            },
+            "type": "array",
+            "title": "Policies",
+            "default": []
+          },
+          "strategy_specs": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySpec"
+            },
+            "type": "array",
+            "title": "Strategy Specs",
+            "default": []
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "analyses": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "valuation_psa",
+                "sensitivity"
+              ]
+            },
+            "type": "array",
+            "title": "Analyses"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/Inputs"
+          },
+          "clinical_calibration": {
+            "$ref": "#/components/schemas/ClinicalCalibration"
+          },
+          "detection_calibration": {
+            "$ref": "#/components/schemas/DetectionCalibration"
+          },
+          "population": {
+            "$ref": "#/components/schemas/Population"
+          },
+          "disease": {
+            "$ref": "#/components/schemas/Disease"
+          },
+          "density": {
+            "$ref": "#/components/schemas/Density"
+          },
+          "detection": {
+            "$ref": "#/components/schemas/Detection"
+          },
+          "treatment": {
+            "$ref": "#/components/schemas/Treatment"
+          },
+          "models": {
+            "$ref": "#/components/schemas/Models-Input"
+          },
+          "prediction": {
+            "$ref": "#/components/schemas/Prediction"
+          },
+          "screening": {
+            "$ref": "#/components/schemas/Screening"
+          },
+          "economics": {
+            "$ref": "#/components/schemas/Economics"
+          },
+          "execution": {
+            "$ref": "#/components/schemas/Execution"
+          },
+          "psa": {
+            "$ref": "#/components/schemas/PSA"
+          },
+          "sensitivity": {
+            "$ref": "#/components/schemas/Sensitivity"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/Presentation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "study_name",
+          "method",
+          "strategies",
+          "reference",
+          "analyses",
+          "inputs",
+          "clinical_calibration",
+          "detection_calibration",
+          "population",
+          "disease",
+          "density",
+          "detection",
+          "treatment",
+          "models",
+          "prediction",
+          "screening",
+          "economics",
+          "execution",
+          "psa",
+          "sensitivity",
+          "presentation"
+        ],
+        "title": "Settings"
+      },
+      "Settings-Output": {
+        "properties": {
+          "study_name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Study Name"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "auc",
+              "cindex",
+              "roc",
+              "empirical",
+              "mixed"
+            ],
+            "title": "Method"
+          },
+          "strategies": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "type": "array",
+            "title": "Strategies"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/ScreeningPolicy"
+            },
+            "type": "array",
+            "title": "Policies",
+            "default": []
+          },
+          "strategy_specs": {
+            "items": {
+              "$ref": "#/components/schemas/StrategySpec"
+            },
+            "type": "array",
+            "title": "Strategy Specs",
+            "default": []
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "analyses": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "valuation_psa",
+                "sensitivity"
+              ]
+            },
+            "type": "array",
+            "title": "Analyses"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/Inputs"
+          },
+          "clinical_calibration": {
+            "$ref": "#/components/schemas/ClinicalCalibration"
+          },
+          "detection_calibration": {
+            "$ref": "#/components/schemas/DetectionCalibration"
+          },
+          "population": {
+            "$ref": "#/components/schemas/Population"
+          },
+          "disease": {
+            "$ref": "#/components/schemas/Disease"
+          },
+          "density": {
+            "$ref": "#/components/schemas/Density"
+          },
+          "detection": {
+            "$ref": "#/components/schemas/Detection"
+          },
+          "treatment": {
+            "$ref": "#/components/schemas/Treatment"
+          },
+          "models": {
+            "$ref": "#/components/schemas/Models-Output"
+          },
+          "prediction": {
+            "$ref": "#/components/schemas/Prediction"
+          },
+          "screening": {
+            "$ref": "#/components/schemas/Screening"
+          },
+          "economics": {
+            "$ref": "#/components/schemas/Economics"
+          },
+          "execution": {
+            "$ref": "#/components/schemas/Execution"
+          },
+          "psa": {
+            "$ref": "#/components/schemas/PSA"
+          },
+          "sensitivity": {
+            "$ref": "#/components/schemas/Sensitivity"
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/Presentation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "study_name",
+          "method",
+          "strategies",
+          "reference",
+          "analyses",
+          "inputs",
+          "clinical_calibration",
+          "detection_calibration",
+          "population",
+          "disease",
+          "density",
+          "detection",
+          "treatment",
+          "models",
+          "prediction",
+          "screening",
+          "economics",
+          "execution",
+          "psa",
+          "sensitivity",
+          "presentation"
+        ],
+        "title": "Settings"
+      },
+      "SimpleROCFamily": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "binormal_equal",
+              "lehmann",
+              "lehmann_reverse",
+              "bilogistic"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SimpleROCFamily"
+      },
+      "StageResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StageResponse"
+      },
+      "StrategySpec": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Label"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Policy Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "policy_id"
+        ],
+        "title": "StrategySpec",
+        "description": "An explicit model\u2013policy pairing. No model means conventional screening."
+      },
+      "Treatment": {
+        "properties": {
+          "stages": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "in_situ",
+                "localized",
+                "regional",
+                "distant"
+              ]
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "scenario": {
+            "type": "string",
+            "const": "most_effective_full_adherence",
+            "title": "Scenario"
+          },
+          "subtype_source": {
+            "type": "string",
+            "const": "bcsc_2024_all_age_pooled",
+            "title": "Subtype Source"
+          },
+          "chemotherapy_effect": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Chemotherapy Effect"
+          },
+          "hormonal_effect": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Hormonal Effect"
+          },
+          "trastuzumab_effect": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Trastuzumab Effect"
+          },
+          "distant_her2_effect": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Distant Her2 Effect"
+          },
+          "in_situ_baseline_cure": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "In Situ Baseline Cure"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stages",
+          "scenario",
+          "subtype_source",
+          "chemotherapy_effect",
+          "hormonal_effect",
+          "trastuzumab_effect",
+          "distant_her2_effect",
+          "in_situ_baseline_cure"
+        ],
+        "title": "Treatment"
+      },
+      "UnequalBinormal": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "binormal_unequal",
+            "title": "Kind"
+          },
+          "sd_ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Sd Ratio",
+            "default": 1.5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "UnequalBinormal"
+      },
+      "UniformScoreScale": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "uniform",
+            "title": "Kind"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "lower",
+          "upper"
+        ],
+        "title": "UniformScoreScale"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

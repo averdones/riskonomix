@@ -113,7 +113,7 @@ def inspect_result(bundle: Path) -> None:
         raise ValueError(f"Inspection failed: invalid JSON: {exc}") from exc
     except pl.exceptions.PolarsError as exc:
         raise ValueError(f"Inspection failed: invalid Parquet: {exc}") from exc
-    except (ValueError, KeyError, OSError) as exc:
+    except (ValueError, KeyError, OSError, AssertionError) as exc:
         raise ValueError(f"Inspection failed: {exc}") from exc
     typer.echo(json.dumps(result, indent=2, allow_nan=False))
 
