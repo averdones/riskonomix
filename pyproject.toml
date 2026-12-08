@@ -9,20 +9,47 @@ description = "Risk generation and screening cost-effectiveness simulation"
 readme = "README.md"
 requires-python = ">=3.15.2,<3.16"
 dependencies = [
-  "numpy>=2.4", "polars>=1.44.2",
-  "pydantic>=2.14", "scipy>=1.17", "matplotlib>=3.10",
-  "jinja2>=3.1", "rich>=14.1",
+  "numpy>=2.4",
+  "polars>=1.44.2",
+  "pydantic>=2.14",
+  "scipy>=1.17",
+  "matplotlib>=3.10",
+  "jinja2>=3.1",
+  "rich>=14.1",
   "scikit-learn>=1.9",
+  "typer>=0.29.3",
 ]
 
 [project.scripts]
 riskonomix = "riskonomix.cli:main"
 
+[project.optional-dependencies]
+web = [
+    "fastapi>=0.165.2",
+    "python-multipart>=0.0.34",
+    "uvicorn>=0.56.0",
+]
+
 [dependency-groups]
-dev = ["pytest>=9", "ruff>=0.14", "ty>=0.0.15"]
+dev = [
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "httpx2>=2.18.1",
+    "pytest>=9",
+    "python-multipart>=0.0.34",
+    "ruff>=0.14",
+    "ty>=0.0.15",
+    "uvicorn>=0.56.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/riskonomix"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"config/baseline.toml" = "riskonomix/resources/config/baseline.toml"
+"config/browser.toml" = "riskonomix/resources/config/browser.toml"
+"config/models" = "riskonomix/resources/config/models"
+"docs" = "riskonomix/resources/docs"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

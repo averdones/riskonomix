@@ -32,7 +32,31 @@ from riskonomix.inputs import input_hashes, input_snapshot, load_inputs
 from riskonomix.prediction import metric_specification
 from riskonomix.roc import curve_csv, input_metadata, load_roc
 
-BUNDLE_SCHEMA_VERSION = 19
+BUNDLE_SCHEMA_VERSION = 20
+DETAILED_TABLES = frozenset(
+    {
+        "histories",
+        "endpoints",
+        "predictions",
+        "clinical_events",
+        "clinical_outcomes",
+        "resource_events",
+        "health_intervals",
+        "harms",
+        "patient_outcomes",
+        "valued_events",
+        "valued_intervals",
+    }
+)
+
+
+def retains_table(root: Path, name: str) -> bool:
+    config = root / "metadata/config.json"
+    return (
+        name not in DETAILED_TABLES
+        or not config.exists()
+        or read_json(config)["execution"].get("artifacts", "detailed") == "detailed"
+    )
 
 
 def digest(value: Any) -> str:
@@ -276,11 +300,7 @@ def fingerprints(settings: Settings) -> dict[str, str]:
         }
     )
     models = digest(
-        {
-            key: model_fingerprint(settings, key, histories)
-            for key in settings.strategies
-            if key != "conventional"
-        }
+        {key: model_fingerprint(settings, key, histories) for key in settings.models}
     )
     allocation = settings.prediction.age_density_allocation
     scores = digest(
@@ -295,8 +315,7 @@ def fingerprints(settings: Settings) -> dict[str, str]:
             ),
             "score_scales": {
                 key: settings.model_definition(key).score_scale.model_dump(mode="json")
-                for key in settings.strategies
-                if key != "conventional"
+                for key in settings.models
             },
             "score_scale_code": code_digest("score_scale.py"),
             "score_distribution_bins": settings.presentation.score_distribution_bins,
@@ -311,7 +330,10 @@ def fingerprints(settings: Settings) -> dict[str, str]:
     predictions = digest(
         {
             "scores": scores,
-            "cutoffs": settings.screening.cutoff_specification,
+            "cutoffs": {
+                s: settings.strategy_policy(s).cutoff_specification
+                for s in settings.strategies
+            },
         }
     )
     branch_common = {
@@ -331,33 +353,37 @@ def fingerprints(settings: Settings) -> dict[str, str]:
             settings.economics.diagnostic_harm_years,
         ],
     }
-    branch_keys = {
-        strategy: digest(
+    branch_keys = {}
+    for strategy in settings.strategies:
+        model_id = settings.strategy_model(strategy)
+        policy = settings.strategy_policy(strategy)
+        branch_keys[strategy] = digest(
             {
                 **branch_common,
-                "cutoffs": settings.screening.cutoff_specification
-                if strategy != "conventional"
-                else None,
+                "screening": policy.model_dump(
+                    exclude={"cutoff_mode", "percentiles", "hard_cutoffs"}
+                ),
+                "cutoffs": policy.cutoff_specification if model_id else None,
                 "strategy": strategy,
-                "model": model_fingerprint(settings, strategy, histories)
-                if strategy != "conventional"
+                "model": model_fingerprint(settings, model_id, histories)
+                if model_id
                 else None,
                 "score_scale": settings.model_definition(
-                    strategy
+                    model_id
                 ).score_scale.model_dump(mode="json")
-                if strategy != "conventional"
+                if model_id
                 else None,
-                "covariate_effects": _ordering_effects(settings, strategy),
+                "covariate_effects": _ordering_effects(settings, model_id)
+                if model_id
+                else None,
                 "allocation": allocation.model_dump(mode="json")
-                if allocation.enabled and strategy != "conventional"
+                if allocation.enabled and model_id
                 else None,
                 "score_code": code_digest(
                     "score_scale.py", "allocation.py", "allocation_diagnostics.py"
                 ),
             }
         )
-        for strategy in settings.strategies
-    }
     branches = digest(branch_keys)
     valuation = digest(
         {
@@ -378,9 +404,7 @@ def fingerprints(settings: Settings) -> dict[str, str]:
             "valuation": valuation,
             "presentation": s["presentation"],
             "model_labels": {
-                k: settings.model_definition(k).label
-                for k in settings.strategies
-                if k != "conventional"
+                k: settings.model_definition(k).label for k in settings.models
             },
             "scalar_sources": {
                 k: settings.model_definition(k).model_dump(mode="json")
@@ -471,7 +495,18 @@ def new_bundle(settings: Settings, source: str, overrides: dict[str, Any]) -> Pa
     (root / "metadata").mkdir()
     progress.output(root)
     write_json(root / "metadata" / "config.json", settings.model_dump(mode="json"))
-    (root / "metadata" / "config_source.toml").write_text(source)
+    source_suffix = "json" if overrides.get("format") == "resolved_json" else "toml"
+    (root / "metadata" / f"config_source.{source_suffix}").write_text(source)
+    write_json(
+        root / "metadata/storage.json",
+        {
+            "mode": settings.execution.artifacts,
+            "individual_tables_retained": settings.execution.artifacts == "detailed",
+            "excluded_tables": sorted(DETAILED_TABLES)
+            if settings.execution.artifacts == "standard"
+            else [],
+        },
+    )
     write_json(root / "metadata" / "overrides.json", overrides)
     sources = overrides.get("sources", {})
     for name in ("experiment", "defaults"):
@@ -528,8 +563,7 @@ def new_bundle(settings: Settings, source: str, overrides: dict[str, Any]) -> Pa
                 settings.model_definition(model_id).generator,
                 settings.prediction.cindex_score_tie_tolerance,
             )
-            for model_id in settings.strategies
-            if model_id != "conventional"
+            for model_id in settings.models
         },
         "fingerprints": {},
         "source_hashes": {
@@ -560,8 +594,11 @@ def new_bundle(settings: Settings, source: str, overrides: dict[str, Any]) -> Pa
                 "publication.py",
                 "tables.py",
                 "report.py",
+                "result_views.py",
+                "compact_report.py",
                 "reanalysis.py",
                 "templates/report.html.j2",
+                "templates/compact.html.j2",
                 "data/assumptions.json",
             )
         },
@@ -590,9 +627,7 @@ def save_inputs(root: Path, settings: Settings) -> None:
         snapshot, "Save input snapshots", len(snapshot), "files", eta=False, log=False
     ):
         (destination / name).write_bytes(content)
-    for model_id in settings.strategies:
-        if model_id == "conventional":
-            continue
+    for model_id in settings.models:
         spec = settings.model_definition(model_id)
         if isinstance(spec, ScalarSpecification):
             warnings = spec.source_warnings(settings.prediction.endpoint)
@@ -663,6 +698,8 @@ def stage_status(
 
 
 def save_table(root: Path, name: str, table: pl.DataFrame) -> None:
+    if not retains_table(root, name):
+        return
     with progress.task(
         f"Write {name}.parquet · {len(table):,} rows", eta=False, log=False
     ):

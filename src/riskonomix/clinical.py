@@ -614,7 +614,7 @@ def simulate_branch(
             and not cured
         ):
             start_clock()
-        if j == 0 and strategy != "conventional":
+        if j == 0 and score is not None:
             event(time, "prediction")
         if episode is not None and episode.onset_age == age:
             exposure_age = age - d.cycle_years

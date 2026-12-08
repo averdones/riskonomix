@@ -79,3 +79,6 @@ kind = "proper_binormal"
 [overrides.models.narrower.definition.roc_family]
 kind = "proper_binormal"
 branch = "case_narrower"
+
+[overrides.execution]
+artifacts = "detailed"

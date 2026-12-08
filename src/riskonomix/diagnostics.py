@@ -20,17 +20,38 @@ def cutoff_audit(
     settings: Settings,
     root: Path,
     scenario_id: str = "baseline",
+    *,
+    predictions: pl.DataFrame | None = None,
 ) -> list[dict]:
     from riskonomix.empirical import EmpiricalConstruction
     from riskonomix.prediction import FitResult
     from riskonomix.score_scale import transform_for
 
-    predictions = pl.read_parquet(root / "tables/predictions.parquet")
+    if predictions is None:
+        predictions = pl.read_parquet(root / "tables/predictions.parquet")
+    from riskonomix.study import prepare_strategies
+
+    strategy_cutoffs = prepare_strategies(settings, prepared.models, predictions)
+    selected_frames = [
+        predictions.filter(pl.col("model_id") == s.model_id).with_columns(
+            pl.lit(s.strategy_id).alias("strategy"),
+            pl.lit(s.thresholds[0]).alias("threshold_lower"),
+            pl.lit(s.thresholds[1]).alias("threshold_upper"),
+        )
+        for s in strategy_cutoffs
+        if s.model_id is not None and s.thresholds is not None
+    ]
+    if not selected_frames:
+        return []
+    predictions = pl.concat(selected_frames)
+
     states = {m.model_id: m.state for m in prepared.models}
     rows = []
-    ordered = predictions.sort("model_id", "role", "replication", "woman_id")
-    for (model_id, role), group in ordered.group_by(
-        "model_id", "role", maintain_order=True
+    ordered = predictions.sort(
+        "strategy", "model_id", "role", "replication", "woman_id"
+    )
+    for (strategy, model_id, role), group in ordered.group_by(
+        "strategy", "model_id", "role", maintain_order=True
     ):
         score = group["score"].to_numpy()
         low, high = (
@@ -89,6 +110,7 @@ def cutoff_audit(
                 {
                     "scenario_id": scenario_id,
                     "model_id": model_id,
+                    "strategy": strategy,
                     "role": role,
                     "cutoff": cutoff,
                     "n_total": len(score),
@@ -115,7 +137,7 @@ def cutoff_audit(
                     },
                     **{
                         f"{name}_interval_years": float(
-                            settings.screening.intervals_years[i]
+                            settings.strategy_policy(strategy).intervals_years[i]
                         )
                         for i, name in enumerate(("low", "intermediate", "high"))
                     },
@@ -124,11 +146,14 @@ def cutoff_audit(
     clinical_path = root / "tables/clinical_outcomes.parquet"
     if clinical_path.exists():
         clinical = pl.read_parquet(clinical_path)
-        for model_id in settings.models:
-            arm = clinical.filter(pl.col("strategy") == model_id)
+        for strategy in settings.strategies:
+            model_id = settings.strategy_model(strategy)
+            if model_id is None:
+                continue
+            arm = clinical.filter(pl.col("strategy") == strategy)
             if len(arm):
                 selected = predictions.filter(
-                    (pl.col("model_id") == model_id) & (pl.col("role") == "evaluation")
+                    (pl.col("strategy") == strategy) & (pl.col("role") == "evaluation")
                 )
                 joined = arm.join(
                     selected.select(
@@ -155,7 +180,7 @@ def cutoff_audit(
                     )
                     if (
                         row["interval_years"]
-                        != settings.screening.intervals_years[index]
+                        != settings.strategy_policy(strategy).intervals_years[index]
                     ):
                         raise ValueError(
                             "Clinical screening interval disagrees with final-score cutoffs"

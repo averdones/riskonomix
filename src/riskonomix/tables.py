@@ -402,7 +402,7 @@ def records_frame(name: str, records: Sequence[dict[str, Any]]) -> pl.DataFrame:
 
 TABLE_SCHEMAS["cutoff_audit"] = pl.Schema(
     {
-        **dict.fromkeys("scenario_id model_id role".split(), pl.String),
+        **dict.fromkeys("scenario_id model_id role strategy".split(), pl.String),
         **dict.fromkeys(
             "n_total n_cases n_controls at_or_above equal_to_cutoff low_count intermediate_count high_count".split(),
             pl.Int64,

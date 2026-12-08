@@ -457,9 +457,7 @@ def _inspect_event_order(
 
 def _inspect_roc(result: StudyResults, config: Settings) -> None:
     """Reconcile saved construction and measurements without sampling or file sources."""
-    for model_id in config.strategies:
-        if model_id == "conventional":
-            continue
+    for model_id in config.models:
         spec = config.model_definition(model_id)
         if not isinstance(spec, ROCDefinition):
             continue
@@ -718,19 +716,37 @@ def _inspect_allocations(result: StudyResults, config: Settings) -> dict[str, ob
                         raise ValueError(
                             "Allocation did not retain the closest measured candidate"
                         )
-    # Clinical branches must consume precisely the persisted final score.
+    # Expand model scores onto their explicitly selected policies, without redrawing.
     clinical = result.table("clinical_outcomes").filter(
-        pl.col("strategy") != "conventional"
+        pl.col("strategy").is_in(
+            [s for s in config.strategies if config.strategy_model(s) is not None]
+        )
+    )
+    copies = [
+        predictions.filter(
+            (pl.col("role") == "evaluation")
+            & (pl.col("model_id") == config.strategy_model(s))
+        ).select(
+            "woman_id",
+            pl.lit(s).alias("strategy"),
+            pl.col("score").alias("saved_score"),
+        )
+        for s in config.strategies
+        if config.strategy_model(s) is not None
+    ]
+    saved_scores = (
+        pl.concat(copies)
+        if copies
+        else pl.DataFrame(
+            schema={
+                "woman_id": pl.String,
+                "strategy": pl.String,
+                "saved_score": pl.Float64,
+            }
+        )
     )
     paired = clinical.join(
-        predictions.filter(pl.col("role") == "evaluation").select(
-            "woman_id",
-            pl.col("model_id").alias("strategy"),
-            pl.col("score").alias("saved_score"),
-        ),
-        on=["woman_id", "strategy"],
-        how="left",
-        validate="1:1",
+        saved_scores, on=["woman_id", "strategy"], how="left", validate="1:1"
     )
     if paired["saved_score"].null_count() or not paired["score"].equals(
         paired["saved_score"]
@@ -960,9 +976,7 @@ def _inspect_score_scales(result: StudyResults, config: Settings) -> None:
         row["model_id"]: row
         for row in read_json(result.output_dir / "metadata/score_scales.json")
     }
-    if set(models) != set(metadata) or set(models) != set(config.strategies) - {
-        "conventional"
-    }:
+    if set(models) != set(metadata) or set(models) != set(config.models):
         raise ValueError("Score-scale model coverage does not reconcile")
     expected_rows = []
     expected_operating = []
@@ -1040,20 +1054,31 @@ def _inspect_score_scales(result: StudyResults, config: Settings) -> None:
                 or not (selected_column == cutoffs.selected[j]).all()
             ):
                 raise ValueError("Per-woman cutoff records do not reconcile")
-        outcomes = result.table("clinical_outcomes").filter(pl.col("strategy") == key)
-        clinical_scores = outcomes["score"].to_numpy()
-        intervals = config.screening.intervals_years
-        expected_intervals = np.where(
-            clinical_scores < cutoffs.selected[0],
-            intervals[0],
-            np.where(clinical_scores < cutoffs.selected[1], intervals[1], intervals[2]),
-        )
-        if not np.array_equal(
-            expected_intervals, outcomes["interval_years"].to_numpy()
-        ):
-            raise ValueError(
-                "Screening intervals do not reconcile with final-score cutoffs"
+        for strategy in config.strategies:
+            if config.strategy_model(strategy) != key:
+                continue
+            policy = config.strategy_policy(strategy)
+            policy_cutoffs = resolve_cutoffs(policy, mapping, calibration)
+            outcomes = result.table("clinical_outcomes").filter(
+                pl.col("strategy") == strategy
             )
+            clinical_scores = outcomes["score"].to_numpy()
+            intervals = policy.intervals_years
+            expected_intervals = np.where(
+                clinical_scores < policy_cutoffs.selected[0],
+                intervals[0],
+                np.where(
+                    clinical_scores < policy_cutoffs.selected[1],
+                    intervals[1],
+                    intervals[2],
+                ),
+            )
+            if not np.array_equal(
+                expected_intervals, outcomes["interval_years"].to_numpy()
+            ):
+                raise ValueError(
+                    "Screening intervals do not reconcile with final-score cutoffs"
+                )
         validation = rows.filter(pl.col("role") == "validation")
         expected_rows.extend(
             distribution_rows(
@@ -1143,6 +1168,8 @@ def inspect_bundle(path: str | Path) -> dict[str, object]:
     config = Settings.model_validate(
         read_json(result.output_dir / "metadata" / "config.json")
     )
+    if config.execution.artifacts == "standard":
+        return inspect_compact(result, config)
     p = config.population
     histories = result.histories()
     if histories["woman_id"].is_duplicated().any():
@@ -1291,4 +1318,85 @@ def inspect_bundle(path: str | Path) -> dict[str, object]:
         "summary": result.summary()
         .select("strategy", "cost", "qaly", "life_years")
         .to_dicts(),
+    }
+
+
+def inspect_compact(result: StudyResults, config: Settings) -> dict[str, object]:
+    """Verify only the compact contract; never claim to audit unretained ledgers."""
+    from polars.testing import assert_frame_equal
+
+    from riskonomix.economics import analyze_replications, calculate_ceac, ceac_wtp_grid
+    from riskonomix.persistence import DETAILED_TABLES
+
+    if any(
+        (result.output_dir / "tables" / f"{name}.parquet").exists()
+        for name in DETAILED_TABLES
+    ):
+        raise ValueError("Standard bundle unexpectedly contains individual artifacts")
+    replication = result.table("replication_outcomes")
+    if len(replication) != config.population.replications * len(config.strategies):
+        raise ValueError("Replication count does not match configuration")
+    if not replication["cohort_size"].eq(config.population.cohort_n).all():
+        raise ValueError("Replication population does not match configuration")
+    expected = analyze_replications(
+        replication,
+        result.table("economic_totals"),
+        config.reference,
+        config.economics.willingness_to_pay,
+        config.economics.confidence_level,
+    )
+    for name, frame in expected.items():
+        keys = [
+            key for key in ("strategy", "replication", "wtp") if key in frame.columns
+        ]
+        assert_frame_equal(
+            result.table(name).select(frame.columns).sort(keys),
+            frame.sort(keys),
+            check_exact=False,
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        )
+    if (
+        "valuation_psa" in config.analyses
+        and result.statuses().get("valuation_psa", {}).get("status") == "complete"
+    ):
+        expected_ceac = calculate_ceac(
+            result.table("psa_strategy_outcomes"),
+            ceac_wtp_grid(config.economics.willingness_to_pay, config.psa.ceac_points),
+        )
+        assert_frame_equal(
+            result.table("ceac").select(expected_ceac.columns).sort("strategy", "wtp"),
+            expected_ceac.sort("strategy", "wtp"),
+        )
+    clinical = result.table("clinical_summary")
+    if set(clinical["strategy"]) != set(config.strategies):
+        raise ValueError("Clinical summary strategies differ from configuration")
+    if not np.allclose(
+        clinical["screens"],
+        clinical.select(
+            pl.sum_horizontal(
+                "true_positive", "false_positive", "true_negative", "false_negative"
+            )
+        ).to_series(),
+    ):
+        raise ValueError("Clinical screen counts do not reconcile")
+    directory = str(result.output_dir / "metadata/inputs")
+    load_inputs(directory)
+    provenance = read_json(result.output_dir / "metadata/provenance.json")
+    if input_hashes(directory) != provenance["input_hashes"]:
+        raise ValueError("Saved inputs disagree with provenance")
+    return {
+        "checks": "passed",
+        "retention": "standard",
+        "evaluation_women": config.population.cohort_n * config.population.replications,
+        "strategies": list(config.strategies),
+        "verified": [
+            "artifact hashes",
+            "input snapshots",
+            "paired replication aggregates",
+            "economic comparisons",
+            "saved price CEACs",
+            "clinical screen counts",
+        ],
+        "unavailable": "Individual histories and ledgers were not retained; individual-level audit requires Detailed mode.",
     }

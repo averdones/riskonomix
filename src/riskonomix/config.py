@@ -16,6 +16,7 @@ from pydantic import (
     RootModel,
     TypeAdapter,
     ValidationInfo,
+    field_validator,
     model_serializer,
     model_validator,
 )
@@ -710,7 +711,7 @@ class Models(RootModel[tuple[tuple[Identifier, ModelSpec], ...]]):
 
     model_config = ConfigDict(frozen=True)
 
-    @model_validator(mode="before")
+    @field_validator("root", mode="before", json_schema_input_type=dict[str, ModelSpec])
     @classmethod
     def from_mapping(cls, value: Any) -> Any:
         return tuple(sorted(value.items())) if isinstance(value, dict) else value
@@ -723,8 +724,8 @@ class Models(RootModel[tuple[tuple[Identifier, ModelSpec], ...]]):
         return self
 
     @model_serializer
-    def serialize(self) -> dict[str, Any]:
-        return {key: value.model_dump(mode="json") for key, value in self.root}
+    def serialize(self) -> dict[str, ModelSpec]:
+        return dict(self.root)
 
     def __getitem__(self, key: str) -> ModelSpec:
         for name, spec in self.root:
@@ -761,6 +762,8 @@ class ExperimentFile(BaseModel):
     conditions: tuple[Condition, ...] = ()
     reference: Identifier
     comparators: tuple[Literal["conventional"], ...] = ()
+    policies: tuple[ScreeningPolicy, ...] = ()
+    strategy_specs: tuple[StrategySpec, ...] = ()
     overrides: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -860,6 +863,23 @@ class Screening(Frozen):
         }
 
 
+class ScreeningPolicy(Frozen):
+    """A named, reusable schedule; score construction belongs to the model."""
+
+    id: Identifier
+    label: Annotated[str, Field(min_length=1)]
+    screening: Screening
+
+
+class StrategySpec(Frozen):
+    """An explicit model–policy pairing. No model means conventional screening."""
+
+    id: Identifier
+    label: Annotated[str, Field(min_length=1)]
+    model_id: Identifier | None = None
+    policy_id: Identifier
+
+
 class Economics(Frozen):
     currency: Literal["USD"]
     price_year: Literal[2018]
@@ -898,6 +918,7 @@ class Execution(Frozen):
     output_root: str
     use_cache: bool
     progress: bool
+    artifacts: Literal["standard", "detailed"] = "standard"
 
 
 class PSA(Frozen):
@@ -975,6 +996,8 @@ class Settings(Frozen):
     study_name: Identifier
     method: StudyMethod
     strategies: tuple[Identifier, ...]
+    policies: tuple[ScreeningPolicy, ...] = ()
+    strategy_specs: tuple[StrategySpec, ...] = ()
     reference: str
     analyses: tuple[Literal["valuation_psa", "sensitivity"], ...]
     inputs: Inputs
@@ -997,13 +1020,32 @@ class Settings(Frozen):
     def model_definition(self, model_id: str) -> ModelDefinition:
         return self.models[model_id].definition
 
+    def strategy_model(self, strategy: str) -> str | None:
+        if self.strategy_specs:
+            for spec in self.strategy_specs:
+                if spec.id == strategy:
+                    return spec.model_id
+            raise ValueError(f"Unknown strategy: {strategy}")
+        return None if strategy == "conventional" else strategy
+
+    def strategy_policy(self, strategy: str) -> Screening:
+        if not self.strategy_specs:
+            return self.screening
+        spec = next(s for s in self.strategy_specs if s.id == strategy)
+        return next(p.screening for p in self.policies if p.id == spec.policy_id)
+
+    def strategy_label(self, strategy: str) -> str:
+        if self.strategy_specs:
+            return next(s.label for s in self.strategy_specs if s.id == strategy)
+        model = self.strategy_model(strategy)
+        return self.model_definition(model).label if model else "Conventional screening"
+
     def sensitivity_models(self) -> tuple[str, ...]:
         if self.sensitivity.models == "all_nonreference":
             return tuple(
                 k
-                for k in self.strategies
-                if k != self.reference
-                and k != "conventional"
+                for k in self.models
+                if k != self.strategy_model(self.reference)
                 and self.model_definition(k).generator != "empirical_scores"
             )
         return self.sensitivity.models
@@ -1017,6 +1059,46 @@ class Settings(Frozen):
 
     @model_validator(mode="after")
     def check_consistency(self) -> Settings:
+        if self.strategy_specs:
+            ids = [s.id for s in self.strategy_specs]
+            policies = [p.id for p in self.policies]
+            if len(set(ids)) != len(ids) or set(ids) != set(self.strategies):
+                raise ValueError(
+                    "Strategy definitions must exactly match selected strategy IDs"
+                )
+            if len(set(policies)) != len(policies):
+                raise ValueError("Policy IDs must be unique")
+            if any(s.policy_id not in policies for s in self.strategy_specs):
+                raise ValueError("Every strategy must reference a declared policy")
+        elif self.policies:
+            raise ValueError("Named policies require explicit strategy definitions")
+        for policy in self.policies:
+            s, p = policy.screening, self.population
+            if not p.entry_age <= s.start_age <= s.stop_age < p.maximum_age:
+                raise ValueError(
+                    f"{policy.id}: screening bounds must be within follow-up"
+                )
+            if self.density.enabled and not 50 <= s.start_age <= s.stop_age <= 74:
+                raise ValueError(
+                    f"{policy.id}: density-specific screening requires ages 50–74"
+                )
+            if not 0 < s.percentiles[0] < s.percentiles[1] < 1:
+                raise ValueError(
+                    f"{policy.id}: percentiles must strictly increase inside (0,1)"
+                )
+            if any(
+                abs(x / self.disease.cycle_years - round(x / self.disease.cycle_years))
+                > 1e-9
+                for x in (
+                    s.start_age,
+                    s.stop_age,
+                    *s.intervals_years,
+                    s.conventional_interval_years,
+                )
+            ):
+                raise ValueError(
+                    f"{policy.id}: screening schedules must be on the six-month grid"
+                )
         for _, model in self.models.root:
             conditioned = (
                 isinstance(model.definition, EmpiricalDefinition)
@@ -1178,7 +1260,9 @@ class Settings(Frozen):
             raise ValueError("Require unique strategies and a selected reference")
         if len(set(self.analyses)) != len(self.analyses):
             raise ValueError("Duplicate analyses")
-        if set(self.strategies) - {"conventional"} != set(self.models):
+        if {self.strategy_model(s) for s in self.strategies} - {None} != set(
+            self.models
+        ):
             raise ValueError("Selected strategies must match the supplied model cards")
         identities = [self.models[k].noise_identity for k in self.models]
         if len(set(identities)) != len(identities):
@@ -1187,7 +1271,8 @@ class Settings(Frozen):
             raise ValueError("WTP grid must be nonempty")
         varied = self.sensitivity_models()
         if len(set(varied)) != len(varied) or any(
-            k not in self.models or k == self.reference for k in varied
+            k not in self.models or k == self.strategy_model(self.reference)
+            for k in varied
         ):
             raise ValueError(
                 "Sensitivity models must be selected nonreference risk models"
@@ -1440,7 +1525,13 @@ def load_settings(
         **baseline,
         "study_name": experiment.id,
         "method": "mixed" if experiment.conditions else experiment.method,
-        "strategies": [*order, *experiment.comparators],
+        "strategies": [s.id for s in experiment.strategy_specs]
+        if experiment.strategy_specs
+        else [*order, *experiment.comparators],
+        "policies": [p.model_dump(mode="json") for p in experiment.policies],
+        "strategy_specs": [
+            s.model_dump(mode="json") for s in experiment.strategy_specs
+        ],
         "reference": experiment.reference,
         "models": models,
         "presentation": {**baseline["presentation"], "title": experiment.title},

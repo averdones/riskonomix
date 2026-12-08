@@ -7,3 +7,10 @@ results/
 dist/
 .DS_Store
 .idea/
+web/node_modules/
+web/*.tsbuildinfo
+web/playwright-report/
+web/test-results/
+src/riskonomix/web/static/
+riskonomix-data/
+.env

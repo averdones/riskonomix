@@ -31,6 +31,7 @@ def bundle(tmp_path):
     (root / "tables").mkdir(parents=True)
     (root / "metadata").mkdir()
     config = {
+        "execution": {"artifacts": "detailed"},
         "study_name": "sanity_check",
         "strategies": ["model_a", "model_b"],
         "reference": "model_a",

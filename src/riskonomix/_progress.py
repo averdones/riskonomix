@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable, Generator, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import wraps
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,62 @@ from rich.table import Table
 from rich.text import Text
 
 _current: ContextVar[Reporter | None] = ContextVar("riskonomix_progress", default=None)
+_observer: ContextVar[Callable[[ProgressEvent], None] | None] = ContextVar(
+    "riskonomix_observer", default=None
+)
+_cancelled: ContextVar[Callable[[], bool] | None] = ContextVar(
+    "riskonomix_cancelled", default=None
+)
+
+
+class SimulationCancelled(RuntimeError):
+    """Raised at a cooperative execution boundary; completed artifacts survive."""
+
+
+@dataclass(frozen=True)
+class ProgressEvent:
+    kind: str
+    label: str
+    completed: int | None = None
+    total: int | None = None
+    unit: str = ""
+
+
+def checkpoint() -> None:
+    check = _cancelled.get()
+    if check is not None and check():
+        _cancelled.set(
+            None
+        )  # Allow failure preservation and manifest writes to finish.
+        raise SimulationCancelled("Simulation cancelled")
+
+
+def emit(
+    kind: str,
+    label: str,
+    completed: int | None = None,
+    total: int | None = None,
+    unit: str = "",
+) -> None:
+    checkpoint()
+    observer = _observer.get()
+    if observer is not None:
+        observer(ProgressEvent(kind, label, completed, total, unit))
+
+
+@contextmanager
+def observe(
+    callback: Callable[[ProgressEvent], None],
+    *,
+    cancelled: Callable[[], bool] | None = None,
+) -> Generator[None]:
+    """Subscribe to structured progress without parsing terminal output."""
+    token, cancel_token = _observer.set(callback), _cancelled.set(cancelled)
+    try:
+        yield
+    finally:
+        _observer.reset(token)
+        _cancelled.reset(cancel_token)
 
 
 def duration(seconds: float) -> str:
@@ -56,6 +113,7 @@ class Task:
         self.bar_id = None
 
     def __enter__(self) -> Task:
+        emit("task", self.label, self.completed, self.total, self.unit)
         r = self.reporter
         if r is not None and r.enabled:
             self.bar_id = r.bars.add_task(
@@ -71,6 +129,7 @@ class Task:
         self.completed += advance
         if detail is not None:
             self.detail = detail
+        emit("progress", self.label, self.completed, self.total, self.unit)
         r = self.reporter
         if r is not None and r.enabled and self.bar_id is not None:
             percentage = (
@@ -239,6 +298,22 @@ def introduction(config: Mapping[str, Any], mode: str = "Run study") -> None:
     if mode == "Create report":
         return
     p, e, screening = config["population"], config["execution"], config["screening"]
+    if config.get("strategy_specs"):
+        from riskonomix.config import Settings
+
+        settings = Settings.model_validate(config)
+        r.console.print(
+            Text(
+                "Strategies: "
+                + " · ".join(settings.strategy_label(s) for s in settings.strategies)
+            )
+        )
+        r.console.print(
+            Text(
+                f"Evaluation: {p['cohort_n'] * p['replications']:,} women · {p['replications']} replications"
+            )
+        )
+        return
     descriptions = []
     for strategy in config["strategies"]:
         if strategy == "conventional":
@@ -289,6 +364,7 @@ def strategy_label(strategy: str) -> str:
 
 
 def stage(label: str) -> None:
+    emit("stage", label)
     r = current()
     if r is not None:
         if r.enabled and r.heading != label and not r.context:
@@ -298,6 +374,7 @@ def stage(label: str) -> None:
 
 
 def output(path: Path) -> None:
+    emit("bundle", str(path.resolve()))
     r = current()
     if r is not None and r.bundle is None:
         r.bundle = path.resolve()
@@ -314,6 +391,7 @@ def detail(message: str) -> None:
 
 
 def notice(message: str, *, warning: bool = False) -> None:
+    emit("warning" if warning else "notice", message)
     r = current()
     if r is not None and (r.enabled or warning):
         if warning and message in r.messages:
@@ -365,7 +443,11 @@ def track[T](
     describe: Callable[[T], str] | None = None,
 ) -> Iterator[T]:
     r = current()
-    if r is None or not r.enabled:
+    if (
+        (r is None or not r.enabled)
+        and _observer.get() is None
+        and _cancelled.get() is None
+    ):
         yield from iterable
         return
     step = max(1, min(1024, total // 200))
@@ -412,11 +494,12 @@ def results_table(
     table.add_column("Strategy")
     table.add_column("Cost", justify="right")
     table.add_column("QALYs", justify="right")
+    from riskonomix.config import Settings
+
+    settings = Settings.model_validate(config)
     for row in summary.iter_rows(named=True):
         table.add_row(
-            config["models"][row["strategy"]]["definition"]["label"]
-            if row["strategy"] != "conventional"
-            else "Conventional screening",
+            settings.strategy_label(row["strategy"]),
             f"${row['cost']:,.2f}",
             f"{row['qaly']:.3f}",
         )

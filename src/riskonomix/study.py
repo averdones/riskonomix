@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass, field
@@ -30,6 +30,7 @@ from riskonomix.config import (
     AUCDefinition,
     EmpiricalDefinition,
     ROCDefinition,
+    Screening,
     Settings,
     expand_overrides,
     load_settings,
@@ -66,6 +67,7 @@ from riskonomix.persistence import (
     new_bundle,
     read_json,
     refresh_manifest,
+    retains_table,
     save_inputs,
     save_table,
     stage_status,
@@ -406,6 +408,46 @@ class PreparedModel:
     native_thresholds: tuple[float, float] | None
 
 
+@dataclass(frozen=True)
+class PreparedStrategy:
+    strategy_id: str
+    model_id: str | None
+    screening: Screening
+    thresholds: tuple[float, float] | None
+    native_thresholds: tuple[float, float] | None
+
+
+def prepare_strategies(
+    settings: Settings, models: tuple[PreparedModel, ...], predictions: pl.DataFrame
+) -> tuple[PreparedStrategy, ...]:
+    """Resolve policy cutoffs from the same retained model calibration scores."""
+    by_id = {m.model_id: m for m in models}
+    prepared = []
+    for strategy in settings.strategies:
+        model_id, policy = (
+            settings.strategy_model(strategy),
+            settings.strategy_policy(strategy),
+        )
+        if model_id is None:
+            prepared.append(PreparedStrategy(strategy, None, policy, None, None))
+            continue
+        model = by_id[model_id]
+        calibration = predictions.filter(
+            (pl.col("model_id") == model_id) & (pl.col("role") == "calibration")
+        )
+        cutoffs = resolve_cutoffs(
+            policy,
+            transform_for(settings, model_id, model.state),
+            calibration["native_original_score"].to_numpy(),
+        )
+        prepared.append(
+            PreparedStrategy(
+                strategy, model_id, policy, cutoffs.selected, cutoffs.native
+            )
+        )
+    return tuple(prepared)
+
+
 def _prepared_model(
     settings: Settings,
     model_id: str,
@@ -586,9 +628,7 @@ def _fit_models(
     e = settings.execution
     history_key = fingerprints(settings)["histories"]
     failed = []
-    for model_id in settings.strategies:
-        if model_id == "conventional":
-            continue
+    for model_id in settings.models:
         generator = generator_for(settings, model_id)
         key = model_fingerprint(settings, model_id, history_key)
         if (
@@ -1112,7 +1152,7 @@ def _clinical_chunk(
     args: tuple[
         Settings,
         tuple[History, ...],
-        tuple[PreparedModel, ...],
+        tuple[PreparedStrategy, ...],
         CureModel,
         DetectionModel,
         dict[str, str],
@@ -1122,14 +1162,19 @@ def _clinical_chunk(
 ) -> ChunkResult:
     settings, histories, models, cures, detector, stage_keys, scores, skip = args
     e = settings.execution
-    model_map = {m.model_id: m for m in models}
+    model_map = {m.strategy_id: m for m in models}
     inputs = load_inputs(settings.inputs.directory)
     branches = {}
     reused = True
     for strategy in settings.strategies:
         if strategy in skip:
             continue
-        model = model_map.get(strategy)
+        branch = model_map[strategy]
+        model = branch if branch.model_id is not None else None
+        selected_scores = (
+            scores.get(branch.model_id) if branch.model_id is not None else None
+        )
+        branch_settings = settings.model_copy(update={"screening": branch.screening})
         key = digest(
             [
                 stage_keys[f"branch:{strategy}"],
@@ -1140,7 +1185,7 @@ def _clinical_chunk(
                 }
                 if model
                 else None,
-                scores[strategy].tolist() if strategy in scores else None,
+                selected_scores.tolist() if selected_scores is not None else None,
             ]
         )
         cached = cache_read(e.cache_root, "clinical_chunks", key, e.use_cache)
@@ -1150,9 +1195,11 @@ def _clinical_chunk(
                 simulate_branch(
                     history,
                     strategy,
-                    float(scores[strategy][index]) if strategy in scores else None,
+                    float(selected_scores[index])
+                    if selected_scores is not None
+                    else None,
                     model.thresholds if model else None,
-                    settings,
+                    branch_settings,
                     inputs,
                     cures,
                     detector,
@@ -1194,8 +1241,10 @@ def valuation_settings(settings: Settings) -> ValuationSettings:
         stages=settings.treatment.stages,
         prediction_costs={
             strategy: e.prediction_cost if cost is None else cost
-            for strategy in settings.models
-            for cost in (settings.models[strategy].prediction_cost,)
+            for strategy in settings.strategies
+            for model_id in (settings.strategy_model(strategy),)
+            if model_id is not None
+            for cost in (settings.models[model_id].prediction_cost,)
         },
         event_costs={
             "screening": e.screening_cost,
@@ -1363,6 +1412,8 @@ class PreparedStudy:
                 eta=False,
                 describe=lambda name: f"Load prepared {name}.parquet",
             ):
+                if not retains_table(root, name):
+                    continue
                 save_table(
                     root,
                     name,
@@ -1407,6 +1458,12 @@ class PreparedStudy:
         progress.stage("Run screening experiment")
         try:
             e = settings.execution
+            standard = e.artifacts == "standard"
+            if (
+                _reuse_bundle is not None
+                and not (_reuse_bundle / "tables/predictions.parquet").exists()
+            ):
+                _reuse_bundle = None
             stage_keys = fingerprints(settings)
             reuse_keys = (
                 read_json(_reuse_bundle / "metadata/provenance.json")["fingerprints"]
@@ -1515,6 +1572,44 @@ class PreparedStudy:
                     )
             stage_status(root, stage, "complete")
             stage = "clinical"
+            prepared_strategies = prepare_strategies(settings, models, predictions)
+            save_table(
+                root,
+                "strategy_cutoffs",
+                pl.from_dicts(
+                    [
+                        {
+                            "strategy": s.strategy_id,
+                            "model_id": s.model_id,
+                            "threshold_lower": s.thresholds[0]
+                            if s.thresholds
+                            else None,
+                            "threshold_upper": s.thresholds[1]
+                            if s.thresholds
+                            else None,
+                            "native_threshold_lower": s.native_thresholds[0]
+                            if s.native_thresholds
+                            else None,
+                            "native_threshold_upper": s.native_thresholds[1]
+                            if s.native_thresholds
+                            else None,
+                        }
+                        for s in prepared_strategies
+                    ],
+                    schema_overrides={
+                        "model_id": pl.String,
+                        **dict.fromkeys(
+                            (
+                                "threshold_lower",
+                                "threshold_upper",
+                                "native_threshold_lower",
+                                "native_threshold_upper",
+                            ),
+                            pl.Float64,
+                        ),
+                    },
+                ),
+            )
             evaluation = tuple(h for h in self.histories if h.role == "evaluation")
             evaluation_ids = pl.DataFrame(
                 {"woman_id": [h.woman_id for h in evaluation]}
@@ -1550,7 +1645,7 @@ class PreparedStudy:
                     (
                         settings,
                         evaluation[start : start + e.chunk_size],
-                        models,
+                        prepared_strategies,
                         self.cures,
                         self.detector,
                         stage_keys,
@@ -1569,6 +1664,10 @@ class PreparedStudy:
             # Whole-study Python row dictionaries cost far more memory than
             # the columnar tables and need not survive clinical collection.
             combined: dict[str, list[pl.DataFrame]] = {}
+            compact_values: dict[str, list[pl.DataFrame]] = {
+                "patient_outcomes": [],
+                "valued_events": [],
+            }
             completed_by_rep = Counter()
             reused = 0
             replication_started = time.monotonic()
@@ -1585,7 +1684,40 @@ class PreparedStudy:
                     active.update(
                         detail="Collect clinical records from the completed batch"
                     )
-                    for table, records in chunk.data.items():
+                    if standard:
+                        batch = {
+                            name: records_frame(name, rows)
+                            for name, rows in chunk.data.items()
+                        }
+                        values = value_ledgers(
+                            batch["resource_events"],
+                            batch["health_intervals"],
+                            batch["harms"],
+                            valuation_settings(settings),
+                        )
+                        compact_values["patient_outcomes"].append(
+                            values["patient_outcomes"]
+                        )
+                        compact_values["valued_events"].append(
+                            values["valued_events"]
+                            .filter(
+                                pl.col("resource").is_in(["screening", "prediction"])
+                            )
+                            .select(
+                                "replication",
+                                "woman_id",
+                                "strategy",
+                                "resource",
+                                "time",
+                                "boundary_order",
+                                "cost",
+                            )
+                        )
+                        combined.setdefault("clinical_outcomes", []).append(
+                            batch["clinical_outcomes"]
+                        )
+                        del batch, values
+                    for table, records in () if standard else chunk.data.items():
                         combined.setdefault(table, []).append(
                             records_frame(table, records)
                         )
@@ -1658,16 +1790,28 @@ class PreparedStudy:
                 save_table(root, name, table)
             stage_status(root, stage, "complete")
             stage = "valuation"
+            from riskonomix.result_views import clinical_summary
+
+            save_table(
+                root, "clinical_summary", clinical_summary(tables["clinical_outcomes"])
+            )
             progress.stage("Calculate costs and health outcomes")
             valuation_tables = cached_tables(
                 e.cache_root, "valuation", stage_keys["valuation"], e.use_cache
             )
             if valuation_tables is None:
-                values = value_ledgers(
-                    tables["resource_events"],
-                    tables["health_intervals"],
-                    tables["harms"],
-                    valuation_settings(settings),
+                values = (
+                    {
+                        name: pl.concat(frames, rechunk=True)
+                        for name, frames in compact_values.items()
+                    }
+                    if standard
+                    else value_ledgers(
+                        tables["resource_events"],
+                        tables["health_intervals"],
+                        tables["harms"],
+                        valuation_settings(settings),
+                    )
                 )
                 outcomes = analyze_outcomes(
                     values["patient_outcomes"],
@@ -1688,6 +1832,7 @@ class PreparedStudy:
             values = {
                 name: valuation_tables[name]
                 for name in ("patient_outcomes", "valued_events", "valued_intervals")
+                if name in valuation_tables
             }
             for name, table in progress.track(
                 valuation_tables.items(),
@@ -1699,6 +1844,11 @@ class PreparedStudy:
                 save_table(root, name, table)
             stage_status(root, stage, "complete")
             refresh_manifest(root)
+            psa_inputs = (
+                (values["patient_outcomes"], values["valued_events"])
+                if standard
+                else None
+            )
             # All large numerical tables are durable before child analyses.
             # Retaining the parent's clinical and valued intervals here would
             # double their memory footprint while each child runs.
@@ -1713,8 +1863,12 @@ class PreparedStudy:
             try:
                 if analysis_name == "valuation_psa":
                     outputs = run_valuation_psa(
-                        pl.read_parquet(root / "tables/patient_outcomes.parquet"),
-                        pl.read_parquet(root / "tables/valued_events.parquet"),
+                        psa_inputs[0]
+                        if psa_inputs is not None
+                        else pl.read_parquet(root / "tables/patient_outcomes.parquet"),
+                        psa_inputs[1]
+                        if psa_inputs is not None
+                        else pl.read_parquet(root / "tables/valued_events.parquet"),
                         settings.reference,
                         settings.economics.willingness_to_pay,
                         draws=settings.psa.draws,
@@ -1764,7 +1918,10 @@ class PreparedStudy:
             save_table(
                 root,
                 "cutoff_audit",
-                records_frame("cutoff_audit", cutoff_audit(self, settings, root)),
+                records_frame(
+                    "cutoff_audit",
+                    cutoff_audit(self, settings, root, predictions=predictions),
+                ),
             )
             stage_status(root, "diagnostics", "complete")
         except Exception as exc:
@@ -2098,6 +2255,62 @@ class Study:
     overrides_json: str
 
     @classmethod
+    def from_config(
+        cls,
+        config: Settings | Mapping[str, Any],
+        *,
+        base_dir: str | Path | None = None,
+        overrides: dict[str, Any] | None = None,
+    ) -> Study:
+        """Resolve typed/in-memory settings without preparation or simulation.
+
+        Relative data paths are interpreted against ``base_dir``. The exact
+        supplied and resolved configuration is recorded even without a TOML file.
+        """
+        raw = (
+            config.model_dump(mode="json")
+            if isinstance(config, Settings)
+            else json.loads(json.dumps(config))
+        )
+        supplied = json.loads(json.dumps(raw))
+        raw = Settings.model_validate(raw).model_dump(mode="json")
+        if overrides:
+            raw = merge_checked(raw, expand_overrides(overrides))
+        directory = Path(base_dir or Path.cwd()).resolve()
+        if raw["inputs"]["directory"] != "packaged":
+            raw["inputs"]["directory"] = str(
+                (directory / raw["inputs"]["directory"]).resolve()
+            )
+        for model in raw["models"].values():
+            definition = model["definition"]
+            for key in ("curve_path", "scores_path"):
+                if key in definition:
+                    definition[key] = str((directory / definition[key]).resolve())
+        settings = Settings.model_validate(raw)
+        snapshot = {
+            "supplied_configuration": supplied,
+            "run_overrides": overrides or {},
+            "format": "resolved_json",
+        }
+        return cls(
+            settings,
+            json.dumps(supplied, indent=2),
+            json.dumps(snapshot, sort_keys=True),
+        )
+
+    def validate(self) -> Settings:
+        """Validate inputs and coverage without fitting models or drawing women."""
+        inputs = load_inputs(self.settings.inputs.directory)
+        validate_coverage(self.settings, inputs)
+        for model_id in self.settings.models:
+            definition = self.settings.model_definition(model_id)
+            if isinstance(definition, ROCDefinition):
+                load_roc(definition, self.settings.prediction.endpoint)
+            elif isinstance(definition, EmpiricalDefinition):
+                load_empirical(definition)
+        return self.settings
+
+    @classmethod
     def from_toml(
         cls, path: str | Path, *, overrides: dict[str, Any] | None = None
     ) -> Study:
@@ -2129,6 +2342,8 @@ class Study:
                 if _reuse is None or keys[stage] != original_keys[stage]:
                     return False
                 for name in tables:
+                    if not retains_table(root, name):
+                        continue
                     save_table(
                         root,
                         name,
@@ -2285,13 +2500,57 @@ class StudyResults:
             raise ValueError("Table name must be an identifier")
         path = self.output_dir / "tables" / f"{name}.parquet"
         if not path.is_file():
-            raise KeyError(f"Table {name!r} unavailable in this bundle")
+            raise KeyError(
+                f"Table {name!r} unavailable in this bundle. Individual artifacts require execution.artifacts='detailed' when running the simulation."
+            )
         result = pl.read_parquet(path)
         self._check_identity()
         return result
 
     def summary(self) -> pl.DataFrame:
         return self.table("summary")
+
+    def statuses(self) -> dict[str, Any]:
+        self._check_identity()
+        return read_json(self.output_dir / "metadata/stage_statuses.json")
+
+    def configuration(self, *, portable: bool = False) -> Settings:
+        """Resolved settings using the bundle's own input snapshots after relocation."""
+        self._check_identity()
+        raw = read_json(self.output_dir / "metadata/config.json")
+        prefix = Path(".") if portable else self.output_dir
+        raw["inputs"]["directory"] = str(prefix / "metadata/inputs")
+        for model_id, model in raw["models"].items():
+            for key, kind in (("curve_path", "roc"), ("scores_path", "empirical")):
+                if key in model["definition"]:
+                    model["definition"][key] = str(
+                        prefix / "metadata" / kind / model_id / "source.csv"
+                    )
+        return Settings.model_validate(raw)
+
+    def reanalyze(
+        self,
+        overrides: dict[str, Any] | None = None,
+        *,
+        output_root: str | Path | None = None,
+    ) -> StudyResults:
+        """Derive comparisons from saved numerical results without scientific work."""
+        from riskonomix.reanalysis import reanalyze
+
+        raw = self.configuration().model_dump(mode="json")
+        raw = merge_checked(raw, expand_overrides(overrides or {}))
+        if raw["strategy_specs"]:
+            raw["strategy_specs"] = [
+                s for s in raw["strategy_specs"] if s["id"] in raw["strategies"]
+            ]
+            used = {s["model_id"] for s in raw["strategy_specs"]}
+        else:
+            used = set(raw["strategies"]) - {"conventional"}
+        raw["models"] = {k: v for k, v in raw["models"].items() if k in used}
+        raw["execution"]["output_root"] = str(
+            output_root or self.output_dir.parent / "derived"
+        )
+        return reanalyze(Study.from_config(raw), self.output_dir)
 
     def histories(self) -> pl.DataFrame:
         return self.table("histories")

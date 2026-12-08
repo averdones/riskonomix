@@ -662,7 +662,7 @@ def test_progress_matches_work_and_preserves_numerical_artifacts(
         "Generate figures": (4, "figures"),
         "Assemble clinical tables": (5, "tables"),
         "Save clinical tables": (5, "tables"),
-        "Save economic tables": (8, "tables"),
+        "Save economic tables": (9, "tables"),
         "Load report tables": (
             sum(
                 (visible.output_dir / "tables" / f"{name}.parquet").exists()

@@ -18,3 +18,4 @@ replications = 2
 bootstrap_samples = 100
 [overrides.execution]
 output_root = ".riskonomix/verification"
+artifacts = "detailed" # Verify the complete scientific audit contract.

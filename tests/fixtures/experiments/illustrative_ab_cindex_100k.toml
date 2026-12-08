@@ -9,3 +9,6 @@ comparators = []
 [overrides.population]
 cohort_n = 5000
 replications = 20
+
+[overrides.execution]
+artifacts = "detailed"

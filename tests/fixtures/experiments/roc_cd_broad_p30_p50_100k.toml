@@ -16,3 +16,6 @@ percentiles = [0.30, 0.50]
 # Calibration and validation use 2,000 each: 104,000 retained women overall.
 cohort_n = 5000
 replications = 20
+
+[overrides.execution]
+artifacts = "detailed"

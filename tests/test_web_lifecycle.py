@@ -1,0 +1,133 @@
+"""Real subprocess lifecycle and storage, independent of browser transport."""
+
+import io
+import time
+import zipfile
+
+import pytest
+from fastapi.testclient import TestClient
+
+from riskonomix import Study, StudyResults
+from riskonomix.catalog import default_settings
+from riskonomix.web.app import create_app
+from riskonomix.web.store import Store
+
+
+def wait_for(client, identifier, states, timeout=45):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        record = client.get(f"/api/runs/{identifier}").json()
+        if record["status"] in states:
+            return record
+        time.sleep(0.1)
+    pytest.fail(f"Worker did not reach {states}: {record}")
+
+
+def small_config():
+    return Study.from_config(
+        default_settings(),
+        overrides={
+            "clinical_calibration.reference_tumors": 400,
+            "detection_calibration.reference_histories": 1000,
+            "detection_calibration.validation_histories": 1000,
+            "population.calibration_n": 200,
+            "population.validation_n": 200,
+            "population.cohort_n": 10,
+            "population.replications": 2,
+            "prediction.bootstrap_samples": 5,
+            "execution.workers": 1,
+            "execution.chunk_size": 7,
+            "psa.draws": 5,
+        },
+    ).settings.model_dump(mode="json")
+
+
+def test_single_worker_cancel_and_shutdown_keep_settings(tmp_path):
+    config = default_settings().model_dump(mode="json")
+    app = create_app(tmp_path)
+    with TestClient(app) as client:
+        first = client.post("/api/runs", json={"configuration": config})
+        assert first.status_code == 201, first.text
+        identifier = first.json()["id"]
+        assert (
+            client.post("/api/runs", json={"configuration": config}).status_code == 409
+        )
+        assert client.delete(f"/api/runs/{identifier}").status_code == 409
+        assert client.post("/api/storage/cleanup").status_code == 409
+        assert client.post(f"/api/runs/{identifier}/cancel").status_code == 200
+        assert wait_for(client, identifier, {"cancelled"})["config"] == config
+        # Wait for process reaping, rather than leaving a zombie between jobs.
+        end = time.monotonic() + 20
+        while app.state.manager.processes and time.monotonic() < end:
+            time.sleep(0.05)
+        assert not app.state.manager.processes
+        assert client.delete(f"/api/runs/{identifier}").status_code == 200
+        second = client.post("/api/runs", json={"configuration": config}).json()
+    with TestClient(create_app(tmp_path)) as client:
+        saved = client.get(f"/api/runs/{second['id']}").json()
+        assert saved["status"] == "interrupted"
+        assert saved["config"] == config
+
+
+def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
+    config = small_config()
+    with TestClient(create_app(tmp_path)) as client:
+        unused = client.post(
+            "/api/inputs?kind=roc",
+            files={"file": ("roc.csv", b"fpr,tpr\n0,0\n0.5,0.8\n1,1\n")},
+        ).json()
+        client.put("/api/draft", json={"configuration": {"source": unused["path"]}})
+        assert client.post("/api/storage/cleanup").json()["freed_bytes"] == 0
+        client.put("/api/draft", json={"configuration": config})
+        assert client.post("/api/storage/cleanup").json()["freed_bytes"] > 0
+        response = client.post("/api/runs", json={"configuration": config})
+        assert response.status_code == 201, response.text
+        identifier = response.json()["id"]
+        record = wait_for(client, identifier, {"completed", "failed"}, timeout=60)
+        assert record["status"] == "completed", record
+        assert record["has_results"] and record["has_report"]
+        result = client.get(f"/api/runs/{identifier}/results")
+        assert result.status_code == 200, result.text
+        assert len(result.json()["tables"]["ceac"]) >= 2001 * 2
+        download = client.get(f"/api/runs/{identifier}/download?kind=bundle")
+        destination = tmp_path / "relocated"
+        with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
+            archive.extractall(destination)
+        assert StudyResults.load(destination).summary().height == 2
+        rerun = Study.from_config(
+            __import__("json").loads((destination / "riskonomix.json").read_text()),
+            base_dir=destination,
+        )
+        rerun.validate()
+        derived = client.post(
+            f"/api/runs/{identifier}/reanalyze",
+            json={
+                "overrides": {
+                    "economics.willingness_to_pay": [0, 75000],
+                    "reference": next(iter(config["models"])),
+                }
+            },
+        )
+        assert derived.status_code == 201, derived.text
+        outcome = wait_for(client, derived.json()["id"], {"completed", "failed"})
+        assert outcome["status"] == "completed", outcome
+        assert client.get(f"/api/runs/{outcome['id']}/results").json()["settings"][
+            "economics"
+        ]["willingness_to_pay"] == [0, 75000]
+    with TestClient(create_app(tmp_path)) as client:
+        assert len(client.get("/api/runs").json()) == 2
+        assert client.delete(f"/api/runs/{identifier}").status_code == 200
+        assert client.get(f"/api/runs/{outcome['id']}/results").status_code == 200
+
+
+def test_database_version_and_server_lock_fail_without_resetting_data(tmp_path):
+    store = Store(tmp_path)
+    with TestClient(create_app(tmp_path)):
+        with pytest.raises(RuntimeError, match="Another Riskonomix server"):
+            with TestClient(create_app(tmp_path)):
+                pass
+    with store.connect() as db:
+        db.execute("PRAGMA user_version=999")
+    with pytest.raises(ValueError, match="Preserve this folder"):
+        Store(tmp_path)
+    assert store.path.exists()

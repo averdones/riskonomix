@@ -205,7 +205,9 @@ cache_root = ".riskonomix/cache"
 # package version. Update with an authorized version bump; verification and
 # explicit output-root overrides retain their own destinations.
 output_root = "results/v0.1.0"
-use_cache = true
+use_cache = false # Explicitly enable reusable scientific caches; these can be large.
+# Standard retains compact summaries; detailed also retains individual audit ledgers.
+artifacts = "standard"
 # Rich stage headings and one live progress area on stderr; redirected logs are plain.
 # False hides progress and the introduction, retaining final results and mismatch notices.
 progress = true

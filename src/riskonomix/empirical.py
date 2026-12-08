@@ -38,6 +38,11 @@ class EmpiricalInput:
         return self.source_sha256
 
 
+def validate_empirical_file(content: bytes) -> EmpiricalInput:
+    """Validate the supplied CSV independently of a chosen sampling policy."""
+    return _load_empirical_bytes(content)
+
+
 def load_empirical(
     definition: EmpiricalDefinition, content: bytes | None = None
 ) -> EmpiricalInput:

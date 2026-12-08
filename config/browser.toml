@@ -1,0 +1,18 @@
+id = "screening_comparison"
+title = "Screening comparison"
+defaults = "baseline.toml"
+method = "auc"
+model_cards = ["models/illustrative_auc_070/model.toml"]
+reference = "conventional"
+comparators = ["conventional"]
+
+[overrides]
+analyses = ["valuation_psa"]
+[overrides.population]
+# An initial browser run uses 10,000 evaluation women. Preparation sizes are unchanged.
+cohort_n = 1000
+replications = 10
+[overrides.execution]
+use_cache = false
+artifacts = "standard"
+

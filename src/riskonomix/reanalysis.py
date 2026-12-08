@@ -20,7 +20,12 @@ import polars as pl
 
 from riskonomix import _progress as progress
 from riskonomix.config import AUCDefinition, Settings
-from riskonomix.economics import analyze_outcomes, calculate_ceac, ceac_wtp_grid
+from riskonomix.economics import (
+    analyze_outcomes,
+    analyze_replications,
+    calculate_ceac,
+    ceac_wtp_grid,
+)
 from riskonomix.inputs import input_hashes
 from riskonomix.persistence import (
     code_digest,
@@ -60,10 +65,19 @@ def _copy(source, target):
 def _compatible(settings: Settings, source: Path) -> None:
     saved = read_json(source / "metadata/config.json")
     proposed = settings.model_dump(mode="json")
+    if saved["execution"]["artifacts"] != settings.execution.artifacts:
+        raise ValueError("Reanalysis cannot change artifact retention")
     if not set(settings.strategies).issubset(saved["strategies"]):
         raise ValueError("Reanalysis cannot add unsimulated strategies")
     for value in (saved, proposed):
         value["models"] = {k: value["models"][k] for k in settings.models}
+        value["strategy_specs"] = [
+            s for s in value["strategy_specs"] if s["id"] in settings.strategies
+        ]
+        value["inputs"].pop("directory")
+        for model in value["models"].values():
+            model["definition"].pop("curve_path", None)
+            model["definition"].pop("scores_path", None)
         # Selected definitions already contain their effective shape and occult settings.
         defaults = value["prediction"].pop("auc_defaults")
         if any(
@@ -139,15 +153,20 @@ def _compatible(settings: Settings, source: Path) -> None:
     )
     if any(statuses.get(s, {}).get("status") != "complete" for s in required):
         raise ValueError("Reanalysis requires completed source stages and analyses")
-    for name in (
-        "histories",
-        "predictions",
-        "clinical_outcomes",
-        "patient_outcomes",
-        "valued_events",
-        "valued_intervals",
-        "cutoff_audit",
-    ):
+    required_tables = (
+        ("economic_totals", "replication_outcomes", "summary", "cutoff_audit")
+        if settings.execution.artifacts == "standard"
+        else (
+            "histories",
+            "predictions",
+            "clinical_outcomes",
+            "patient_outcomes",
+            "valued_events",
+            "valued_intervals",
+            "cutoff_audit",
+        )
+    )
+    for name in required_tables:
         if not (source / "tables" / f"{name}.parquet").is_file():
             raise ValueError(f"Missing reanalysis artifact: {name}")
     if "valuation_psa" in settings.analyses:
@@ -179,7 +198,11 @@ def _selected(path: Path, settings: Settings) -> pl.LazyFrame | None:
     )
     if column is None:
         return None
-    return pl.scan_parquet(path).filter(pl.col(column).is_in(settings.strategies))
+    return pl.scan_parquet(path).filter(
+        pl.col(column).is_in(
+            tuple(settings.models) if column == "model_id" else settings.strategies
+        )
+    )
 
 
 def _storage_check(
@@ -205,7 +228,12 @@ def _storage_check(
                 estimated = int(probe.stat().st_size * max(1, n / max(1, len(sample))))
                 estimate += estimated * 2
                 largest = max(largest, path.stat().st_size)
-    required = estimate + largest + 1024**3 + (0 if cloning else total * 2)
+    required = (
+        estimate
+        + largest
+        + (32 * 1024**2 if jobs[0][1].execution.artifacts == "standard" else 1024**3)
+        + (0 if cloning else total * 2)
+    )
     free = shutil.disk_usage(output).free
     record = {
         "source_bytes": total,
@@ -340,7 +368,9 @@ def _derive(
         "source_manifest_sha256": file_digest(source / "metadata/manifest.json"),
         "source_provenance": original,
         "retained_strategies": list(settings.strategies),
-        "reused": "Saved histories, predictions, clinical ledgers, patient outcomes and price draws; no simulation or sampling",
+        "reused": "Saved replication outcomes, aggregate diagnostics and price outcomes; no simulation or sampling"
+        if settings.execution.artifacts == "standard"
+        else "Saved histories, predictions, clinical ledgers, patient outcomes and price draws; no simulation or sampling",
     }
     provenance["fingerprints"] = {
         "reanalysis": digest(
@@ -361,12 +391,21 @@ def _derive(
     statuses = read_json(source / "metadata/stage_statuses.json")
     statuses.pop("presentation", None)
     write_json(root / "metadata/stage_statuses.json", statuses)
-    tables = analyze_outcomes(
-        pl.read_parquet(root / "tables/patient_outcomes.parquet"),
-        settings.reference,
-        wtp if wtp is not None else list(settings.economics.willingness_to_pay),
-        confidence_level=settings.economics.confidence_level,
-    )
+    if settings.execution.artifacts == "standard":
+        tables = analyze_replications(
+            pl.read_parquet(root / "tables/replication_outcomes.parquet"),
+            pl.read_parquet(root / "tables/economic_totals.parquet"),
+            settings.reference,
+            wtp if wtp is not None else list(settings.economics.willingness_to_pay),
+            confidence_level=settings.economics.confidence_level,
+        )
+    else:
+        tables = analyze_outcomes(
+            pl.read_parquet(root / "tables/patient_outcomes.parquet"),
+            settings.reference,
+            wtp if wtp is not None else list(settings.economics.willingness_to_pay),
+            confidence_level=settings.economics.confidence_level,
+        )
     for name, frame in tables.items():
         save_table(root, name, frame)
     if "valuation_psa" in settings.analyses:

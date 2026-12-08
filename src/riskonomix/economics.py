@@ -716,6 +716,67 @@ def analyze_outcomes(
             ]
         )
     )
+    totals = (
+        patient_outcomes.sort(KEYS)
+        .group_by("strategy")
+        .agg(
+            [
+                pl.col(outcome).sum().alias(f"computational_total_{outcome}")
+                for outcome in OUTCOMES
+            ]
+        )
+    )
+    return analyze_replications(
+        replication, totals, reference, wtp_values, confidence_level
+    )
+
+
+def analyze_replications(
+    replication: pl.DataFrame,
+    computational_totals: pl.DataFrame,
+    reference: str,
+    wtp_values: Sequence[float],
+    confidence_level: float = 0.95,
+) -> dict[str, pl.DataFrame]:
+    """Reanalyze sufficient paired aggregates, without individual ledgers or RNG."""
+    if (
+        not 0 < confidence_level < 1
+        or not wtp_values
+        or any(not np.isfinite(v) or v < 0 for v in wtp_values)
+    ):
+        raise ValueError("Invalid confidence level or willingness-to-pay values")
+    if (
+        replication.is_empty()
+        or replication.select("replication", "strategy").is_duplicated().any()
+    ):
+        raise ValueError(
+            "Replication outcomes must have unique strategy/replication keys"
+        )
+    if not np.isfinite(replication.select(OUTCOMES).to_numpy()).all():
+        raise ValueError("Replication outcomes must be finite")
+    strategies = sorted(replication["strategy"].unique())
+    if reference not in strategies:
+        raise ValueError("Reference strategy is absent from replication outcomes")
+    reference_counts = (
+        replication.filter(pl.col("strategy") == reference)
+        .select("replication", "cohort_size")
+        .sort("replication")
+    )
+    for strategy in strategies:
+        counts = (
+            replication.filter(pl.col("strategy") == strategy)
+            .select("replication", "cohort_size")
+            .sort("replication")
+        )
+        if not counts.equals(reference_counts) or (counts["cohort_size"] <= 0).any():
+            raise ValueError("Paired replication populations disagree")
+    replication = replication.select(
+        "replication",
+        "strategy",
+        "cohort_size",
+        *OUTCOMES,
+        *[f"cohort_total_{v}" for v in OUTCOMES],
+    )
     progress.detail("Summarize strategy outcomes")
     summary = (
         replication.group_by("strategy")
@@ -732,14 +793,7 @@ def analyze_outcomes(
             ],
         )
         .join(
-            patient_outcomes.sort(KEYS)
-            .group_by("strategy")
-            .agg(
-                [
-                    pl.col(outcome).sum().alias(f"computational_total_{outcome}")
-                    for outcome in OUTCOMES
-                ]
-            ),
+            computational_totals,
             on="strategy",
             validate="1:1",
         )
@@ -818,6 +872,7 @@ def analyze_outcomes(
     progress.detail("Calculate the cost-effectiveness frontier")
     return {
         "summary": summary,
+        "economic_totals": computational_totals.sort("strategy"),
         "replication_outcomes": replication,
         "incremental_outcomes": pl.from_dicts(
             increments,
@@ -1000,6 +1055,38 @@ def run_valuation_psa(
                 f"cost_{resource}"
             )
         )
+    return valuation_psa_from_components(
+        rep_means,
+        reference,
+        wtp_values,
+        draws,
+        seed,
+        screening_multiplier_sd,
+        prediction_multiplier_sd,
+        ceac_points=ceac_points,
+    )
+
+
+def valuation_psa_from_components(
+    rep_means: pl.DataFrame,
+    reference: str,
+    wtp_values: Sequence[float],
+    draws: int,
+    seed: int,
+    screening_multiplier_sd: float,
+    prediction_multiplier_sd: float,
+    *,
+    ceac_points: int,
+) -> dict[str, pl.DataFrame]:
+    """Shared price calculation from retained replication-level components."""
+    strategies = sorted(rep_means["strategy"].unique())
+    if reference not in strategies or draws < 1 or seed < 0:
+        raise ValueError("Invalid price PSA reference or draw settings")
+    if any(
+        not np.isfinite(v) or v < 0
+        for v in (screening_multiplier_sd, prediction_multiplier_sd)
+    ):
+        raise ValueError("Invalid price uncertainty")
     means = {
         row["strategy"]: row
         for row in rep_means.group_by("strategy")
@@ -1099,6 +1186,7 @@ def run_valuation_psa(
             }
         )
     return {
+        "psa_components": rep_means,
         "psa_draws": pl.DataFrame(draw_rows),
         "psa_strategy_outcomes": draw_outcomes,
         "ceac": calculate_ceac(draw_outcomes, ceac_wtp_grid(wtp_values, ceac_points)),
