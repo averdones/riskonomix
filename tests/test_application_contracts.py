@@ -254,11 +254,30 @@ def test_web_catalog_drafts_inputs_and_path_boundaries(tmp_path):
         assert (tmp_path / "app.sqlite3").is_file()
 
 
-def test_http_contract_matches_generated_types_source(tmp_path):
+@pytest.mark.parametrize("frontend_built", [False, True], ids=["unbuilt", "built"])
+def test_http_contract_matches_generated_types_source(
+    tmp_path, monkeypatch, frontend_built
+):
     import json
 
+    package = tmp_path / "package"
+    if frontend_built:
+        static = package / "static"
+        static.mkdir(parents=True)
+        (static / "index.html").write_text("<h1>Riskonomix</h1>")
+    monkeypatch.setattr("riskonomix.web.app.__file__", str(package / "app.py"))
+    app = create_app(tmp_path / "data")
     expected = json.loads((Path(__file__).parents[1] / "web/openapi.json").read_text())
-    assert create_app(tmp_path).openapi() == expected
+    assert "/" not in app.openapi()["paths"]
+    assert app.openapi() == expected
+    with TestClient(app) as client:
+        response = client.get("/")
+        if frontend_built:
+            assert response.status_code == 200
+            assert response.text == "<h1>Riskonomix</h1>"
+        else:
+            assert response.status_code == 503
+            assert "Frontend assets have not been built" in response.json()["detail"]
 
 
 def test_compact_sensitivity_retains_usable_child_results(paired_study, tmp_path):

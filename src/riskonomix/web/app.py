@@ -598,7 +598,7 @@ def create_app(data_dir: Path | str) -> FastAPI:
         app.mount("/", StaticFiles(directory=static, html=True), name="frontend")
     else:
 
-        @app.get("/")
+        @app.get("/", include_in_schema=False)
         def missing_build():
             return JSONResponse(
                 {
