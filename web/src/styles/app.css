@@ -183,7 +183,9 @@ code {
   font-size: var(--text-sm);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  transition: color var(--duration), background var(--duration);
+  transition:
+    color var(--duration),
+    background var(--duration);
 }
 .main-nav a:hover {
   color: var(--text-1);
@@ -425,7 +427,9 @@ code {
   height: 34px;
   border-radius: var(--radius-sm);
   color: var(--text-2);
-  transition: background var(--duration), color var(--duration);
+  transition:
+    background var(--duration),
+    color var(--duration);
 }
 .icon-btn:hover,
 .icon-btn[data-state="open"],
@@ -531,7 +535,9 @@ code {
   border-radius: var(--radius-sm);
   color: var(--text-1);
   font-size: var(--text-sm);
-  transition: border-color var(--duration), box-shadow var(--duration);
+  transition:
+    border-color var(--duration),
+    box-shadow var(--duration);
 }
 input::placeholder {
   color: var(--text-3);
@@ -647,7 +653,9 @@ select {
   font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
-  transition: background var(--duration), color var(--duration);
+  transition:
+    background var(--duration),
+    color var(--duration);
 }
 .segmented-sm .segmented-item {
   height: 26px;
@@ -1158,7 +1166,9 @@ select {
   color: var(--text-2);
   font-size: var(--text-sm);
   cursor: pointer;
-  transition: border-color var(--duration), background var(--duration);
+  transition:
+    border-color var(--duration),
+    background var(--duration);
 }
 .dropzone:hover,
 .dropzone-active,
@@ -2321,7 +2331,11 @@ select {
   border-radius: var(--radius-lg);
   border: 1px solid var(--accent-border);
   background:
-    radial-gradient(120% 140% at 0% 0%, var(--accent-subtle) 0%, transparent 60%),
+    radial-gradient(
+      120% 140% at 0% 0%,
+      var(--accent-subtle) 0%,
+      transparent 60%
+    ),
     var(--surface-1);
   box-shadow: var(--shadow-md);
 }
@@ -2615,6 +2629,9 @@ select {
 /* ---------- Storage ---------- */
 .storage-page {
   max-width: 820px;
+}
+.storage-page code {
+  overflow-wrap: anywhere;
 }
 .storage-page .card + .card {
   margin-top: var(--space-5);
@@ -2969,4 +2986,35 @@ select {
 }
 .sheet-body > .callout:first-child {
   margin-bottom: var(--space-4);
+}
+
+.progress-steps {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.65rem;
+}
+.progress-steps li {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.progress-steps li[data-state="waiting"],
+.progress-steps li[data-state="not_needed"] {
+  opacity: 0.6;
+}
+.progress-step-state {
+  font-size: 0.8rem;
+}
+.progress-steps li[data-state="completed"] .progress-step-state,
+.progress-steps li[data-state="reused"] .progress-step-state {
+  color: var(--success, #3bbf91);
+}
+.progress-steps li[data-state="failed"] .progress-step-state {
+  color: var(--danger, #df6571);
+}
+.progress-steps p {
+  margin: 0.25rem 0 0;
 }

@@ -39,6 +39,7 @@ from riskonomix.persistence import (
     verify_bundle,
     write_json,
 )
+from riskonomix.preparation import prediction_preparation
 from riskonomix.publication import experiment_lock, publish_bundle
 from riskonomix.sensitivity import expand_scenarios
 
@@ -196,13 +197,29 @@ def _selected(path: Path, settings: Settings) -> pl.LazyFrame | None:
         if "model_id" in schema
         else None
     )
-    if column is None:
+    if column is None and "role" not in schema:
         return None
-    return pl.scan_parquet(path).filter(
-        pl.col(column).is_in(
-            tuple(settings.models) if column == "model_id" else settings.strategies
+    frame = pl.scan_parquet(path)
+    if column is not None:
+        frame = frame.filter(
+            pl.col(column).is_in(
+                tuple(settings.models) if column == "model_id" else settings.strategies
+            )
         )
-    )
+    if "role" in schema:
+        plan = prediction_preparation(settings)
+        keep = pl.col("role") == "evaluation"
+        for role, models in (
+            ("calibration", plan.calibration_models),
+            ("validation", plan.validation_models),
+        ):
+            if models:
+                condition = pl.col("role") == role
+                if "model_id" in schema:
+                    condition &= pl.col("model_id").is_in(models)
+                keep |= condition
+        frame = frame.filter(keep)
+    return frame
 
 
 def _storage_check(
@@ -323,6 +340,7 @@ def _derive(
         "config_source.toml",
         "overrides.json",
         "provenance.json",
+        "preparation.json",
         "manifest.json",
         "schemas.json",
         "stage_statuses.json",
@@ -360,6 +378,16 @@ def _derive(
             write_json(
                 path, [r for r in read_json(path) if r["model_id"] in settings.models]
             )
+    diagnostics_path = root / "metadata/diagnostics.json"
+    if diagnostics_path.exists():
+        diagnostics = read_json(diagnostics_path)
+        required = prediction_preparation(settings).counts()
+        diagnostics["eligibility"] = {
+            key: row
+            for key, row in diagnostics.get("eligibility", {}).items()
+            if required.get(key.split(":")[0], 0)
+        }
+        write_json(diagnostics_path, diagnostics)
     original = read_json(source / "metadata/provenance.json")
     provenance = read_json(root / "metadata/provenance.json")
     provenance["input_hashes"] = original["input_hashes"]
@@ -544,6 +572,8 @@ def reanalyze(study: Study, bundle: str | Path) -> StudyResults:
             # All numerical artifacts precede any rendering.
             stage_status(root, "reanalysis", "complete")
             refresh_manifest(root)
+            if settings.presentation.render:
+                progress.start_step("presentation")
             for target, selected in [*children, (root, settings)]:
                 if selected.presentation.render:
                     from riskonomix.report import render_report
@@ -557,6 +587,7 @@ def reanalyze(study: Study, bundle: str | Path) -> StudyResults:
                     stage_status(target, "presentation", "not_requested")
                     refresh_manifest(target)
             refresh_manifest(root)
+            progress.start_step("finalization")
             return StudyResults(publish_bundle(root, settings))
         except Exception as exc:
             stage_status(root, "reanalysis", "failed", str(exc))

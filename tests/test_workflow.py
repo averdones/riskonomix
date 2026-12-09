@@ -396,10 +396,12 @@ def roc_case(workflow_case: WorkflowCase, tmp_path_factory) -> WorkflowCase:
 def test_roc_workflow_preserves_histories_and_frozen_calibration(
     roc_case, workflow_case
 ):
-    assert_frame_equal(roc_case.results.histories(), workflow_case.results.histories())
-    assert_frame_equal(
-        roc_case.results.table("endpoints"), workflow_case.results.table("endpoints")
-    )
+    for name in ("histories", "endpoints"):
+        assert_frame_equal(
+            roc_case.results.table(name),
+            workflow_case.results.table(name).filter(pl.col("role") != "validation"),
+        )
+    assert roc_case.results.table("validation").is_empty()
     calibration = roc_case.results.table("calibration")
     assert calibration["success"].all()
     assert calibration["preparation_kind"].to_list() == ["construction", "construction"]
@@ -508,7 +510,7 @@ def test_roc_reports_and_inspection_use_only_relocated_saved_artifacts(
     assert saved.render_report() == moved / "report.html"
     document = (moved / "report.html").read_text()
     assert "Theoretical AUC" in document
-    assert "Harrell C-index (not targeted)" in document
+    assert "Evaluation C-index (not targeted)" in document
     assert "Published C-index (comparison only)" in document
     assert "Gaussian scores" not in document
     assert "Fitting target reached?" not in document
@@ -562,7 +564,8 @@ def test_roc_undefined_small_sample_still_runs_and_renders(roc_case):
         },
     ).run()
     assert results.table("calibration")["success"].all()
-    assert results.table("validation")["achieved"].null_count() == 2
+    assert results.table("validation").is_empty()
+    assert results.histories().filter(pl.col("role") == "validation").is_empty()
     assert results.table("roc_empirical").is_empty()
     assert results.render_report() is not None
     assert inspect_bundle(results.output_dir)["checks"] == "passed"
@@ -1267,8 +1270,8 @@ def test_conventional_only_no_onset_or_attendance_handles_empty_resource_ledgers
             "population.cohort_n": 2,
             "population.replications": 2,
             "clinical_calibration.reference_tumors": 400,
-            "detection_calibration.reference_histories": 400,
-            "detection_calibration.validation_histories": 400,
+            "detection_calibration.reference_histories": 1000,
+            "detection_calibration.validation_histories": 1000,
             "detection.attendance": 0.0,
             "detection.mechanism": mechanism,
             **(
@@ -1392,8 +1395,8 @@ assert harrell_c_index(endpoints, [0.8, 0.9, 0.1]) == 0.5
 assert binary_auc(endpoints, [0.8, 0.9, 0.1]) == 1.0
 study = Study.from_toml('config/verification/sanity_check.toml', overrides={
     'clinical_calibration.reference_tumors': 400,
-    'detection_calibration.reference_histories': 400,
-    'detection_calibration.validation_histories': 400,
+    'detection_calibration.reference_histories': 1000,
+    'detection_calibration.validation_histories': 1000,
     'population.calibration_n': 1, 'population.validation_n': 1,
     'population.cohort_n': 2, 'population.replications': 2,
     'execution.workers': 1, 'execution.progress': False,
@@ -1405,7 +1408,7 @@ saved = StudyResults.load(results.output_dir)
 provenance = json.loads((saved.output_dir / 'metadata/provenance.json').read_text())
 assert provenance['repository'] is None
 assert len(saved.summary()) == 1
-assert len(saved.histories()) == 6
+assert len(saved.histories()) == 4
 assert (saved.output_dir / 'report.html').is_file()
 print(json.dumps({'package': str(Path(riskonomix.__file__).resolve()), 'output': str(saved.output_dir)}))
 """
@@ -1428,7 +1431,7 @@ print(json.dumps({'package': str(Path(riskonomix.__file__).resolve()), 'output':
     assert inspected.returncode == 0, inspected.stdout + inspected.stderr
     inspection = json.loads(inspected.stdout)
     assert inspection["checks"] == "passed"
-    assert inspection["retained_women"] == 6
+    assert inspection["retained_women"] == 4
     assert inspection["evaluation_branches"] == 4
     assert inspection["calibration"] == []
     assert artifact_hashes(bundle) == before
@@ -2028,7 +2031,11 @@ def test_auc_experiment_reuses_cards_and_histories_with_conventional_comparator(
     assert set(result.summary()["strategy"]) == {A, B, "conventional"}
     assert set(result.table("calibration")["generator"]) == {"gaussian_auc"}
     assert result.table("sensitivity")["status"].eq("complete").all()
-    assert_frame_equal(result.histories(), workflow_case.results.histories())
+    assert_frame_equal(
+        result.histories().filter(pl.col("role") != "validation"),
+        workflow_case.results.histories().filter(pl.col("role") != "validation"),
+    )
+    assert result.table("validation").is_empty()
     assert inspect_bundle(result.output_dir)["checks"] == "passed"
     if allocation_enabled:
         assert not result.table("allocation_diagnostics").is_empty()
@@ -2633,13 +2640,25 @@ def test_hard_cutoffs_reuse_preparation_and_saved_scores(
     monkeypatch.setattr(
         orchestration.ROCCurveGenerator, "construct", unexpected_scientific_work
     )
-    monkeypatch.setattr(orchestration, "_prediction_rows", unexpected_scientific_work)
-    hard = prepared.run(
-        overrides={
-            "screening.cutoff_mode": "hard",
-            "execution.output_root": str(tmp_path / "hard"),
-        }
-    )
+    hard_overrides = {
+        "screening.cutoff_mode": "hard",
+        "execution.output_root": str(tmp_path / "hard"),
+    }
+    hard_prepared = prepared
+    if method == "cindex":
+        monkeypatch.setattr(
+            orchestration, "_prediction_rows", unexpected_scientific_work
+        )
+    else:
+        # Changing the required populations needs preparation again. Native
+        # constructions and per-population original scores remain reusable.
+        with pytest.raises(ValueError, match="Stale prepared inputs"):
+            prepared.run(overrides=hard_overrides)
+        hard_prepared = Study.from_toml(
+            source, overrides={**overrides, **hard_overrides}
+        ).prepare()
+        assert {h.role for h in hard_prepared.histories} == {"evaluation"}
+    hard = hard_prepared.run(overrides=hard_overrides)
     scores = hard.table("predictions")
     assert scores["native_threshold_lower"].is_null().all()
     assert scores["native_threshold_upper"].is_null().all()
@@ -2653,11 +2672,24 @@ def test_hard_cutoffs_reuse_preparation_and_saved_scores(
         "allocation_diagnostics",
         "psa_draws",
     ):
-        assert_frame_equal(baseline.table(name), hard.table(name), check_exact=True)
+        before = baseline.table(name)
+        if method != "cindex" and "role" in before.columns:
+            before = before.filter(pl.col("role") == "evaluation")
+        if method != "cindex" and name == "calibration":
+            # Construction remains identical; a supplied ROC no longer records
+            # a measurement on calibration women when none are needed.
+            assert hard.table(name)["n_comparable"].eq(0).all()
+            assert hard.table(name)["achieved"].is_null().all()
+            before = before.drop("achieved", "sample_counts", "n_comparable")
+            after = hard.table(name).drop("achieved", "sample_counts", "n_comparable")
+        else:
+            after = hard.table(name)
+        assert_frame_equal(before, after, check_exact=True)
+    baseline_scores = baseline.table("predictions")
+    if method != "cindex":
+        baseline_scores = baseline_scores.filter(pl.col("role") == "evaluation")
     for name in ("score", "original_score", "native_score", "native_original_score"):
-        assert_series_equal(
-            baseline.table("predictions")[name], scores[name], check_exact=True
-        )
+        assert_series_equal(baseline_scores[name], scores[name], check_exact=True)
     clinical = hard.table("clinical_outcomes")
     for row in clinical.iter_rows(named=True):
         assert row["interval_years"] == (
@@ -2683,7 +2715,7 @@ def test_hard_cutoffs_reuse_preparation_and_saved_scores(
         check_exact=True,
     )
     if method == "roc":
-        parallel = prepared.run(
+        parallel = hard_prepared.run(
             overrides={
                 "screening.cutoff_mode": "hard",
                 "execution.workers": 2,
@@ -2760,7 +2792,7 @@ def test_infinite_roc_atom_failure_keeps_completed_native_fits(
         study.prepare()
     saved = caught.value.output_dir
     assert pl.read_parquet(saved / "tables/calibration.parquet").height == 2
-    assert pl.read_parquet(saved / "tables/validation.parquet").height == 2
+    assert pl.read_parquet(saved / "tables/validation.parquet").is_empty()
     assert pl.read_parquet(saved / "tables/roc_vertices.parquet").height == 6
     assert any(
         row["status"] == "failed"

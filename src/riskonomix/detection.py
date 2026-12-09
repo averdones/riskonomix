@@ -9,11 +9,12 @@ No prediction or evaluation women enter either reference sample.
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 import numpy as np
-from scipy.optimize import Bounds, LinearConstraint, minimize
+from scipy.optimize import least_squares
+from scipy.special import expit
 
 from riskonomix import _progress as progress
 from riskonomix.clinical import (
@@ -27,8 +28,9 @@ from riskonomix.clinical import (
 )
 from riskonomix.config import Settings
 from riskonomix.density import DENSITIES, density_at, density_paths
-from riskonomix.inputs import InputData
+from riskonomix.inputs import InputData, screen_interval
 from riskonomix.randomness import rng_for, uniform
+from riskonomix.survival_model import prepare_survival
 
 KNOTS = (0.5, 0.75, 1.5, 2.0, 5.0, 8.0)
 AGE_LABELS = ("25-39", "40-49", "50-64", "65+")
@@ -70,7 +72,7 @@ class DetectionModel:
                 raise ValueError("Historical film uses the source curves")
         elif (
             self.mechanism != "cisnet_2018_digital"
-            or len(self.curves) != (8 if self.density_specific else 3)
+            or len(self.curves) != (32 if self.density_specific else 16)
             or any(
                 len(r) != 6
                 or not all(math.isfinite(v) and 0 <= v <= 1 for v in r)
@@ -89,6 +91,8 @@ class DetectionModel:
         inputs: InputData,
         *,
         density: str | None = None,
+        gap: float | None = None,
+        first_gap: float = 4.0,
     ) -> float:
         if self.mechanism == "registry_2013_film":
             return inputs.screen_probability(size, age, year)
@@ -98,22 +102,37 @@ class DetectionModel:
             )
         if size <= 0.2:
             return 0.0
-        band = int(np.searchsorted((50, 65), age, side="right"))
+        band = int(np.searchsorted((40, 50, 65), age, side="right"))
         if self.density_specific:
             assert density is not None
             band = int(age >= 65) * 4 + DENSITIES.index(density)
-        return float(np.interp(size, KNOTS, self.curves[band]))
+        return float(
+            np.interp(
+                size, KNOTS, self.curves[band * 4 + screen_interval(gap, first_gap)]
+            )
+        )
 
     def records(self) -> list[dict[str, Any]]:
+        if self.mechanism == "registry_2013_film":
+            return []
         groups = (
             [(age, density) for age in AGE_LABELS[2:] for density in DENSITIES]
             if self.density_specific
-            else [(age, "all") for age in ("under50", "50-64", "65+")]
+            else [(age, "all") for age in AGE_LABELS]
         )
         return [
-            dict(age_group=age, density=density, diameter_cm=size, probability=value)
-            for (age, density), curve in zip(groups, self.curves, strict=False)
-            for size, value in zip((0.2, *KNOTS), (0.0, *curve), strict=True)
+            dict(
+                age_group=age,
+                density=density,
+                interval=interval,
+                diameter_cm=size,
+                probability=value,
+            )
+            for group, (age, density) in enumerate(groups)
+            for index, interval in enumerate(INTERVALS)
+            for size, value in zip(
+                (0.2, *KNOTS), (0.0, *self.curves[group * 4 + index]), strict=True
+            )
         ]
 
     def to_dict(self) -> dict[str, Any]:
@@ -185,7 +204,7 @@ def reference_histories(
     episode_count = lmp_count = 0
     for n in progress.track(
         range(count),
-        f"Generate mammography {'fitting' if role == 'calibration' else 'independent-checking'} references",
+        f"Generate mammography {role} references",
         count,
         "histories",
     ):
@@ -259,7 +278,7 @@ def reference_histories(
                 cancer_death = cancer_death_age(
                     episode,
                     assign_subtype(episode, distant, False, inputs),
-                    inputs,
+                    prepare_survival(settings, inputs),
                     cycle,
                 )
             for tumor in episode.trajectory:
@@ -294,7 +313,7 @@ def reference_histories(
 
 
 def window_diagnoses(ref: Reference) -> np.ndarray:
-    """No intervening screen: diagnosis at index, +6 months or +12 months.
+    """No intervening screen: diagnosis at index or +6 months, before the +12-month boundary.
 
     First-screen scenarios need this window; repeated exams instead update the
     owning exam before same-boundary clinical detection, avoiding double counts.
@@ -303,7 +322,7 @@ def window_diagnoses(ref: Reference) -> np.ndarray:
     out = np.zeros((*ref.sizes.shape, 2))
     for t in range(len(ref.ages)):
         survivor = np.ones(len(ref.weights))
-        for future in range(t, min(t + 3, len(ref.ages))):
+        for future in range(t, min(t + 2, len(ref.ages))):
             probability = survivor * ref.diagnosis[future] * ref.alive[future]
             out[t, :, 0] += probability * ~ref.in_situ[future]
             out[t, :, 1] += probability * ref.in_situ[future]
@@ -338,7 +357,7 @@ class Performance:
                 np.searchsorted((40, 50, 65), ref.ages, side="right")[:, None], shape
             )
             self.curve_bands = np.broadcast_to(
-                np.searchsorted((50, 65), ref.ages, side="right")[:, None], shape
+                np.searchsorted((40, 50, 65), ref.ages, side="right")[:, None], shape
             )
             values = inputs.performance[16:]
         upper = np.searchsorted(KNOTS, ref.sizes, side="right")
@@ -359,14 +378,24 @@ class Performance:
         self.fp = 1 - np.array(values)[:, 2].reshape(-1, 4)
 
     def evaluate(
-        self, curves: np.ndarray, *, details: bool = False
+        self,
+        curves: np.ndarray,
+        *,
+        details: bool = False,
+        only_interval: int | None = None,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         ref, c = self.ref, self.settings.detection_calibration
         n = len(ref.weights)
-        p = (
-            (1 - self.fraction) * curves[self.curve_bands, self.left]
-            + self.fraction * curves[self.curve_bands, self.right]
-        ) * (ref.sizes > 0.2)
+
+        def probabilities(interval: int) -> np.ndarray:
+            selected = curves.reshape(-1, 4, 6)[:, interval]
+            return (
+                (1 - self.fraction) * selected[self.curve_bands, self.left]
+                + self.fraction * selected[self.curve_bands, self.right]
+            ) * (ref.sizes > 0.2)
+
+        p_first = probabilities(0)
+        p = p_first
         numerator, denominator = np.zeros(self.strata), np.zeros(self.strata)
         contributions = np.zeros((self.strata, n)) if details else np.empty((0, n))
         columns = np.arange(n)
@@ -381,7 +410,7 @@ class Performance:
 
         # Counterfactual first screens, equally exposed half-year index ages.
         remaining = ref.weights.copy()
-        for t, age in enumerate(ref.ages):
+        for t, age in enumerate(ref.ages if only_interval in (None, 0) else ()):
             remaining *= ref.alive[t]
             if c.screening_start_age <= age <= c.screening_stop_age:
                 hit, residual = remaining * p[t], remaining * (1 - p[t])
@@ -395,7 +424,12 @@ class Performance:
 
         # The owning exam freezes BOTH its age band and density for 12 months,
         # or until the next attended exam, before same-boundary clinical diagnosis.
-        for interval in (1, 2, 3):
+        for interval in (
+            (1, 2, 3)
+            if only_interval is None
+            else (() if only_interval == 0 else (only_interval,))
+        ):
+            p_repeat = probabilities(interval)
             remaining = ref.weights.copy()
             owner, owner_time, owner_group = np.zeros(n, dtype=int), -math.inf, 0
             owner_positive = np.zeros(n)
@@ -410,6 +444,7 @@ class Performance:
                     < 1e-9
                 )
                 if screen:
+                    p = p_first if age == c.screening_start_age else p_repeat
                     owner_group = 0 if age == c.screening_start_age else interval
                     owner = self.groups[t] * 8 + owner_group * 2
                     owner_time = age
@@ -425,7 +460,7 @@ class Performance:
                         ref.sizes[t] == 0
                     )
                 clinical = remaining * ref.diagnosis[t]
-                if owner_group and age - owner_time <= 1:
+                if owner_group and age - owner_time < 1:
                     for disease in range(2):
                         value = clinical * (
                             ref.in_situ[t] if disease else ~ref.in_situ[t]
@@ -441,36 +476,11 @@ class Performance:
         return sensitivity, denominator, contributions
 
 
-def curve_constraints(
-    inputs: InputData, bands: int = 3
-) -> tuple[Bounds, LinearConstraint]:
-    # Linear interpolation is linear in the four free ordinates. Enforce order
-    # and screening >= annual symptomatic probability at every union breakpoint.
-    matrix, lower = [], []
-    for band in range(bands):
-        for k in range(3):
-            row = np.zeros(bands * 4)
-            row[band * 4 + k + 1] = 1
-            row[band * 4 + k] = -1
-            matrix.append(row)
-            lower.append(0.0)
-        for size in (0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0):
-            coefficients = np.array(
-                [
-                    np.interp(size, KNOTS, [float(k == j) for k in range(6)])
-                    for j in range(4)
-                ]
-            )
-            fixed = np.interp(size, KNOTS, (0, 0, 0, 0, 0.99, 1))
-            row = np.zeros(bands * 4)
-            row[band * 4 : band * 4 + 4] = coefficients
-            matrix.append(row)
-            lower.append(
-                max(inputs.symptom_probability(size, y) for y in (1990, 2000)) - fixed
-            )
-    return Bounds(np.zeros(bands * 4), np.full(bands * 4, 0.99)), LinearConstraint(
-        np.array(matrix), np.array(lower), np.inf
-    )
+def size_curves(parameters: np.ndarray) -> np.ndarray:
+    """Increasing size probabilities, sharing one curve across invasive/DCIS targets."""
+    values = parameters.reshape(-1, 2)
+    free = np.minimum(expit(values[:, :1] + values[:, 1:] * np.log(KNOTS[:4])), 0.99)
+    return np.column_stack((free, np.full(len(values), 0.99), np.ones(len(values))))
 
 
 def performance_records(
@@ -528,42 +538,87 @@ def fit_detection(
         return DetectionModel(settings.detection.mechanism, ()), [], [], metadata
     ref = reference_histories(settings, inputs, "calibration", c.reference_histories)
     performance = Performance(ref, settings, inputs)
-    bands = 8 if settings.density.enabled else 3
-    initial = np.array(
-        (inputs.screening[3][:4],) * 8
-        if settings.density.enabled
-        else (inputs.screening[1][:4], inputs.screening[3][:4], inputs.screening[3][:4])
-    ).ravel()
-
-    def curves_for(x: np.ndarray) -> np.ndarray:
-        return np.column_stack(
-            (x.reshape(bands, 4), np.full(bands, 0.99), np.ones(bands))
-        )
-
+    bands = 8 if settings.density.enabled else 4
+    parameters = np.tile([0.0, 1.0], (bands, 4, 1))
+    trace: list[dict[str, Any]] = []
     target = performance.targets
-    trace = []
+    with progress.task(
+        "Calibrate mammography detection", bands * 4, "curves"
+    ) as active:
+        for group in range(bands):
+            selected = ref
+            if settings.density.enabled:
+                at = int(np.searchsorted(ref.ages, 50 if group < 4 else 65))
+                assert ref.densities is not None
+                mask = ref.densities[at] == group % 4
+                selected = replace(
+                    ref,
+                    weights=ref.weights[mask],
+                    **{
+                        name: getattr(ref, name)[:, mask]
+                        for name in (
+                            "sizes",
+                            "in_situ",
+                            "diagnosis",
+                            "alive",
+                            "densities",
+                        )
+                    },
+                )
+            local = Performance(selected, settings, inputs)
+            for interval in range(4):
+                indices = np.arange(
+                    group * 8 + interval * 2, group * 8 + interval * 2 + 2
+                )
 
-    def objective(x: np.ndarray) -> float:
-        achieved = performance.evaluate(curves_for(x))[0]
-        if not np.isfinite(achieved).all():
-            return 1e6
-        return float(np.square(achieved - target).sum())
+                def residual(
+                    x, group=group, interval=interval, indices=indices, local=local
+                ):
+                    parameters[group, interval] = x
+                    return (
+                        local.evaluate(size_curves(parameters), only_interval=interval)[
+                            0
+                        ][indices]
+                        - target[indices]
+                    )
 
-    def callback(x: np.ndarray) -> None:
-        trace.append(dict(iteration=len(trace) + 1, sum_squared_error=objective(x)))
-
-    bounds, constraint = curve_constraints(inputs, bands)
-    with progress.task("Fit mammography detection curves"):
-        fitted = minimize(
-            objective,
-            initial,
-            method="SLSQP",
-            bounds=bounds,
-            constraints=[constraint],
-            callback=callback,
-            options={"maxiter": c.max_iterations, "ftol": c.optimizer_tolerance},
-        )
-    curves = curves_for(fitted.x)
+                initial = parameters[group, interval].copy()
+                if np.isfinite(residual(initial)).all():
+                    fitted = least_squares(
+                        residual,
+                        initial,
+                        bounds=(
+                            [c.intercept_bounds[0], c.slope_bounds[0]],
+                            [c.intercept_bounds[1], c.slope_bounds[1]],
+                        ),
+                        ftol=c.optimizer_tolerance,
+                        gtol=c.optimizer_tolerance,
+                        xtol=c.optimizer_tolerance,
+                        max_nfev=c.max_iterations,
+                    )
+                    parameters[group, interval] = fitted.x
+                    trace.append(
+                        dict(
+                            group=group,
+                            interval=INTERVALS[interval],
+                            success=bool(fitted.success),
+                            evaluations=int(fitted.nfev),
+                            reason=None if fitted.success else str(fitted.message),
+                        )
+                    )
+                else:
+                    trace.append(
+                        dict(
+                            group=group,
+                            interval=INTERVALS[interval],
+                            success=False,
+                            evaluations=0,
+                            reason="no_reference_cancers",
+                        )
+                    )
+                active.update(1)
+    curves = size_curves(parameters)
+    optimizer_success = all(row["success"] for row in trace)
     model = DetectionModel(
         settings.detection.mechanism,
         tuple(tuple(float(v) for v in row) for row in curves),
@@ -572,6 +627,7 @@ def fit_detection(
     calibration = performance_records(
         ref, performance, curves, inputs, c.match_tolerance
     )
+    progress.start_step("mammography_validation")
     validation_ref = reference_histories(
         settings, inputs, "validation", c.validation_histories
     )
@@ -584,19 +640,23 @@ def fit_detection(
         c.match_tolerance,
     )
     success = bool(
-        fitted.success
+        optimizer_success
         and all(r["calculation_defined"] for r in calibration + validation)
     )
     metadata.update(
         reference_histories=c.reference_histories,
         validation_histories=c.validation_histories,
-        optimizer_success=bool(fitted.success),
+        optimizer_success=optimizer_success,
         calculation_defined=success,
         reason=None
         if success
-        else (str(fitted.message) if not fitted.success else "no_reference_cancers"),
-        iterations=int(fitted.nit),
-        objective=float(fitted.fun),
+        else (
+            "; ".join(str(r["reason"]) for r in trace if not r["success"])
+            or "no_reference_cancers"
+        ),
+        iterations=sum(r["evaluations"] for r in trace),
+        parameters=parameters.tolist(),
+        objective=float(np.nansum(np.square(performance.evaluate(curves)[0] - target))),
         trace=trace,
         matched_calibration_targets=sum(r["target_matched"] for r in calibration),
         matched_validation_targets=sum(r["target_matched"] for r in validation),
@@ -610,7 +670,7 @@ def fit_detection(
         validation_lmp_episodes=validation_ref.lmp_episodes,
         birth_cohort=birth_cohort(settings),
         settings=c.model_dump(mode="json"),
-        method="Importance-weighted first onset; conditional background mortality; integrated screen/symptom detection; 12-month exam attribution; independent validation",
+        method="Importance-weighted first onset; conditional background mortality; integrated screen/symptom detection; half-open 12-month exam attribution; interval-specific monotone size curves; independent validation",
         age_weighting="Equal half-year index ages for first screens; repeat schedules start at configured age; study-cohort APC/background weights",
         attendance="Full attendance in the test-performance reference; study attendance is applied separately",
     )

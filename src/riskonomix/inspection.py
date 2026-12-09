@@ -21,7 +21,7 @@ from riskonomix.config import (
     Settings,
 )
 from riskonomix.density import density_at, validate_trajectory
-from riskonomix.detection import DetectionModel, curve_constraints, target_spec
+from riskonomix.detection import DetectionModel, target_spec
 from riskonomix.empirical import (
     construction_from_dict as empirical_construction_from_dict,
 )
@@ -39,9 +39,9 @@ from riskonomix.prediction import (
     AUC_ELIGIBLE,
     CINDEX_ELIGIBLE,
     Endpoint,
-    binary_auc,
     family_diagnostics,
 )
+from riskonomix.preparation import prediction_preparation
 from riskonomix.roc import ROCCurve, curve_csv, load_roc
 from riskonomix.score_scale import ScoreTransform, distribution_rows, resolve_cutoffs
 from riskonomix.tables import records_frame
@@ -105,6 +105,46 @@ def _inspect_episodes(histories: pl.DataFrame, config: Settings) -> dict[str, se
 def _inspect_clinical_calibration(
     result: StudyResults, config: Settings
 ) -> dict[str, object]:
+    components = read_json(result.output_dir / "metadata/uncured_survival.json")
+    inputs = load_inputs(str(result.output_dir / "metadata/inputs"))
+    expected_components = [
+        (subtype, age) for subtype in SUBTYPES for age in ("under50", "50+")
+    ]
+    if [
+        (row["subtype"], row["age_group"]) for row in components
+    ] != expected_components:
+        raise ValueError(
+            "Uncured survival components do not cover each subtype/age group"
+        )
+    years = np.arange(1, 21)
+    for row in components:
+        source = np.asarray(
+            inputs.curve(
+                row["subtype"],
+                "distant",
+                40 if row["age_group"] == "under50" else 60,
+                0,
+            )
+        )
+        uncured = np.exp(-((years / row["scale"]) ** row["shape"]))
+        errors = row["cure_fraction"] + (1 - row["cure_fraction"]) * uncured - source
+        if not (
+            0 <= row["cure_fraction"] <= source[-1]
+            and config.survival_preparation.scale_bounds[0]
+            <= row["scale"]
+            <= config.survival_preparation.scale_bounds[1]
+            and config.survival_preparation.shape_bounds[0]
+            <= row["shape"]
+            <= config.survival_preparation.shape_bounds[1]
+            and np.allclose(uncured, row["annual_uncured"], atol=1e-14, rtol=1e-12)
+            and np.isclose(
+                np.max(np.abs(errors)) * 100,
+                row["maximum_error_pp"],
+                atol=1e-12,
+                rtol=1e-10,
+            )
+        ):
+            raise ValueError("Saved uncured survival parameters do not reconcile")
     table = result.clinical_calibration()
     keys = ["stage", "age_group", "size_group", "subtype"]
     expected = {
@@ -231,10 +271,6 @@ def _inspect_detection(result: StudyResults, config: Settings) -> dict[str, obje
         return metadata
     if not metadata["optimizer_success"] or not metadata["calculation_defined"]:
         raise ValueError("Undefined detection calibration")
-    _, constraints = curve_constraints(inputs, len(model.curves))
-    free = np.array(model.curves)[:, :4].ravel()
-    if np.any(constraints.A @ free < constraints.lb - 1e-8):
-        raise ValueError("Detection curves violate the symptom-probability constraints")
     target_keys, target_values = target_spec(config, inputs)
     expected = set(target_keys)
     target_map = dict(zip(target_keys, target_values, strict=True))
@@ -523,7 +559,7 @@ def _inspect_roc(result: StudyResults, config: Settings) -> None:
         predictions = result.table("predictions").filter(pl.col("model_id") == model_id)
         if not predictions["native_score"].is_between(0, 1).all(ignore_nulls=False):
             raise ValueError("Native ROC scores must be within [0,1]")
-        independent = predictions.filter(pl.col("role") == "validation")
+        independent = predictions.filter(pl.col("role") == "evaluation")
         cases = independent.filter(pl.col("endpoint_status") == "incident")[
             "native_score"
         ].to_numpy()
@@ -560,27 +596,12 @@ def _inspect_roc(result: StudyResults, config: Settings) -> None:
                     raise ValueError(
                         "ROC achieved rates must use the same synthetic thresholds"
                     )
-        validation = (
-            result.table("validation")
+        if (
+            not result.table("validation")
             .filter(pl.col("model_id") == model_id)
-            .row(0, named=True)
-        )
-        if len(cases) and len(controls):
-            endpoints = tuple(
-                Endpoint(
-                    r["woman_id"], r["endpoint_status"], r["endpoint_time"], r["signal"]
-                )
-                for r in independent.to_dicts()
-            )
-            if validation["achieved"] is None or not np.isclose(
-                validation["achieved"],
-                binary_auc(endpoints, independent["native_original_score"].to_numpy()),
-            ):
-                raise ValueError("ROC independent AUC does not reconcile")
-        elif validation["achieved"] is not None or validation["valid"]:
-            raise ValueError(
-                "ROC independent AUC without both classes must be undefined"
-            )
+            .is_empty()
+        ):
+            raise ValueError("Supplied ROC must not have prediction validation")
 
 
 def _inspect_allocations(result: StudyResults, config: Settings) -> dict[str, object]:
@@ -603,7 +624,13 @@ def _inspect_allocations(result: StudyResults, config: Settings) -> dict[str, ob
         ):
             raise ValueError("Disabled allocation contains allocation diagnostics")
     else:
-        expected = len(allocated) * (2 + config.population.replications)
+        plan = prediction_preparation(config)
+        expected = sum(
+            config.population.replications
+            + int(key in plan.calibration_models)
+            + int(key in plan.validation_models)
+            for key in allocated
+        )
         if (
             len(diagnostics) != expected
             or diagnostics.select("model_id", "role", "replication")
@@ -869,14 +896,8 @@ def _inspect_new_constructions(
             state = models[model_id]
             expected_coefficient = None
             if definition.roc_family.kind == "binormal_equal":
-                expected_coefficient = (
-                    float(
-                        np.sqrt(2)
-                        * config.prediction.noise_sd
-                        * ndtri(definition.target)
-                    )
-                    if definition.construction == "analytic"
-                    else state["coefficient"]
+                expected_coefficient = float(
+                    np.sqrt(2) * config.prediction.noise_sd * ndtri(definition.target)
                 )
             if state["coefficient"] != expected_coefficient:
                 raise ValueError("AUC construction coefficient does not reconcile")
@@ -884,7 +905,6 @@ def _inspect_new_constructions(
                 definition,
                 config.prediction.auc_defaults,
                 config.prediction.noise_sd,
-                expected_coefficient,
             )
             if AUCLaw.from_dict(state["law"]) != law:
                 raise ValueError("Saved AUC family parameters do not reconcile")
@@ -906,11 +926,12 @@ def _inspect_new_constructions(
             or not row["success"]
         ):
             raise ValueError("Prediction construction record does not reconcile")
-        row = validation.filter(pl.col("model_id") == model_id).row(0, named=True)
-        if row["theoretical_auc"] != theoretical:
-            raise ValueError("Independent validation has the wrong theoretical AUC")
+        if not validation.filter(pl.col("model_id") == model_id).is_empty():
+            raise ValueError(
+                "Constructed AUC and empirical scores must not have prediction validation"
+            )
         predictions = result.table("predictions").filter(
-            (pl.col("model_id") == model_id) & (pl.col("role") == "validation")
+            (pl.col("model_id") == model_id) & (pl.col("role") == "evaluation")
         )
         statuses = predictions["endpoint_status"].to_list()
         if model_id in laws:
@@ -934,33 +955,6 @@ def _inspect_new_constructions(
                 assert_frame_equal(
                     saved, records_frame(table, checks[field]).select(saved.columns)
                 )
-        endpoints = tuple(
-            Endpoint(str(i), status, float(time), float(signal))
-            for i, (status, time, signal) in enumerate(
-                zip(
-                    statuses,
-                    predictions["endpoint_time"],
-                    predictions["signal"],
-                    strict=True,
-                )
-            )
-        )
-        eligible = [e.status for e in endpoints if e.status in AUC_ELIGIBLE]
-        supported = "incident" in eligible and any(
-            status != "incident" for status in eligible
-        )
-        achieved = (
-            binary_auc(endpoints, predictions["native_original_score"].to_numpy())
-            if supported
-            else None
-        )
-        if achieved is None:
-            if row["achieved"] is not None or row["valid"]:
-                raise ValueError("Undefined prediction AUC must remain unavailable")
-        elif not row["valid"] or not np.isclose(
-            achieved, row["achieved"], rtol=0, atol=1e-13
-        ):
-            raise ValueError("Independent prediction AUC does not reconcile")
     return {
         model_id: {**asdict(law), "parameters": dict(law.parameters)}
         for model_id, law in laws.items()
@@ -1079,7 +1073,7 @@ def _inspect_score_scales(result: StudyResults, config: Settings) -> None:
                 raise ValueError(
                     "Screening intervals do not reconcile with final-score cutoffs"
                 )
-        validation = rows.filter(pl.col("role") == "validation")
+        validation = rows.filter(pl.col("role") == "evaluation")
         expected_rows.extend(
             distribution_rows(
                 key,
@@ -1175,9 +1169,7 @@ def inspect_bundle(path: str | Path) -> dict[str, object]:
     if histories["woman_id"].is_duplicated().any():
         raise ValueError("Retained woman IDs are not unique")
     if dict(histories.group_by("role").len().iter_rows()) != {
-        "calibration": p.calibration_n,
-        "validation": p.validation_n,
-        "evaluation": p.cohort_n * p.replications,
+        role: n for role, n in prediction_preparation(config).counts().items() if n
     }:
         raise ValueError("Retained population counts do not match configuration")
     episode_ids = _inspect_episodes(histories, config)

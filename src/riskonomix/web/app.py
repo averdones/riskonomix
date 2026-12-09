@@ -64,6 +64,41 @@ class CatalogResponse(BaseModel):
     input_tables: list[str]
 
 
+class ProgressStep(RequestModel):
+    id: str
+    label: str
+    state: Literal[
+        "waiting",
+        "running",
+        "completed",
+        "reused",
+        "not_needed",
+        "failed",
+        "cancelled",
+        "interrupted",
+    ]
+    completed: int | None = None
+    total: int | None = None
+    unit: str = ""
+    detail: str = ""
+
+
+class RunProgress(RequestModel):
+    label: str = "Preparing simulation"
+    completed: int | None = None
+    total: int | None = None
+    unit: str = ""
+    steps: list[ProgressStep] = []
+
+
+class PreparationResponse(RequestModel):
+    calibration_models: tuple[str, ...]
+    validation_models: tuple[str, ...]
+    calibration_n: int
+    validation_n: int
+    evaluation_n: int
+
+
 class RunResponse(BaseModel):
     id: str
     kind: str
@@ -71,7 +106,7 @@ class RunResponse(BaseModel):
     created_at: str
     updated_at: str
     config: Settings
-    progress: dict[str, Any]
+    progress: RunProgress
     error: str | None
     parent_id: str | None
     bytes: int
@@ -132,6 +167,7 @@ class StageResponse(BaseModel):
 
 
 class ResultResponse(BaseModel):
+    preparation: PreparationResponse
     title: str
     reference: str
     labels: dict[str, str]
@@ -177,6 +213,12 @@ def create_app(data_dir: Path | str) -> FastAPI:
             *filter(None, os.getenv("RISKONOMIX_ALLOWED_HOSTS", "").split(",")),
         ],
     )
+
+    @app.post("/api/preparation", response_model=PreparationResponse)
+    def preparation(request: RunRequest):
+        from riskonomix.preparation import prediction_preparation
+
+        return prediction_preparation(request.configuration).to_dict()
 
     @app.middleware("http")
     async def local_requests(request: Request, call_next):

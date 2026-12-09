@@ -21,6 +21,8 @@ export const GLOSSARY = {
     "The time window, in years from the start, over which risk models predict cancer and their accuracy is measured.",
   population:
     "How many simulated women are followed under every strategy. More women give more precise results but take longer.",
+  lifeYears:
+    "Years lived from simulation entry until death or the end of follow-up, averaged over all evaluation women. Future years are discounted at the rate shown.",
   qaly:
     "Quality-adjusted life-year: one year in full health. Years lived with illness or treatment count as less than one.",
   healthyDays:

@@ -28,11 +28,20 @@ class JobManager:
         self.mutex = threading.RLock()
         for run in store.list_runs():
             if run["status"] in ACTIVE:
+                self.stop_progress(run["id"], "interrupted")
                 store.update(
                     run["id"],
                     status="interrupted",
                     error="The application stopped before this run finished. Its settings and completed artifacts are retained.",
                 )
+
+    def stop_progress(self, identifier: str, state: str) -> None:
+        saved = self.store.get(identifier)["progress"]
+        for step in saved.get("steps", []):
+            if step["state"] == "running":
+                step["state"] = state
+        saved["label"] = state.capitalize()
+        self.store.update(identifier, progress=saved)
 
     def start(
         self,
@@ -53,6 +62,13 @@ class JobManager:
                     ) from exc
             identifier = uuid.uuid4().hex
             self.store.create(identifier, config, kind, parent_id)
+            from riskonomix.config import Settings
+            from riskonomix.preparation import run_steps
+
+            self.store.update(
+                identifier,
+                progress={"steps": run_steps(Settings.model_validate(config), kind)},
+            )
             root = self.store.root / "runs" / identifier
             root.mkdir()
             import json
@@ -102,6 +118,10 @@ class JobManager:
                 self.processes.pop(identifier, None)
                 return
             if current["status"] in ACTIVE:
+                self.stop_progress(
+                    identifier,
+                    "cancelled" if current["status"] == "cancelling" else "failed",
+                )
                 self.store.finish(
                     identifier,
                     "cancelled" if current["status"] == "cancelling" else "failed",
@@ -145,6 +165,7 @@ class JobManager:
         with self.mutex:
             processes = list(self.processes.items())
             for identifier, _ in processes:
+                self.stop_progress(identifier, "interrupted")
                 self.store.finish(
                     identifier,
                     "interrupted",

@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const dataDirectory = mkdtempSync(join(tmpdir(), "riskonomix-browser-tests-"));
 export default defineConfig({
   testDir: "./e2e",
   workers: 1,
@@ -13,8 +16,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command:
-      "uv run --directory .. --locked riskonomix serve --data .riskonomix/browser-tests --port 8010",
+    command: `uv run --directory .. --locked riskonomix serve --data "${dataDirectory}" --port 8010`,
     url: "http://127.0.0.1:8010/api/health",
     reuseExistingServer: false,
   },

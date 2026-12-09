@@ -85,6 +85,7 @@ from riskonomix.prediction import (
     family_diagnostics,
     validate_scores,
 )
+from riskonomix.preparation import prediction_preparation
 from riskonomix.publication import experiment_lock, publish_bundle
 from riskonomix.randomness import rng_for, seed_for
 from riskonomix.roc import (
@@ -329,14 +330,18 @@ def prepare_histories(settings: Settings) -> tuple[tuple[History, ...], dict[str
     diagnostics: dict[str, Any] = {}
     p, e = settings.population, settings.execution
     key = fingerprints(settings)["histories"]
-    roles = [("calibration", 0, p.calibration_n), ("validation", 0, p.validation_n)]
+    plan = prediction_preparation(settings)
+    roles = [
+        (role, 0, n) for role, n in plan.counts().items() if role != "evaluation" and n
+    ]
     roles += [("evaluation", rep, p.cohort_n) for rep in range(p.replications)]
     progress.stage("Prepare study populations")
     for role, rep, n in roles:
+        progress.start_step(f"population_{role}")
         label = {
-            "calibration": "Prepare prediction-fitting population",
-            "validation": "Prepare independent prediction-checking population",
-            "evaluation": f"Prepare experiment population · replication {rep + 1}/{p.replications}",
+            "calibration": "Prepare prediction calibration women",
+            "validation": "Prepare prediction validation women",
+            "evaluation": f"Prepare evaluation women · replication {rep + 1}/{p.replications}",
         }[role]
         accepted: list[History] = []
         cursor, rejected, round_number, reused, batches = 0, 0, 0, 0, 0
@@ -421,6 +426,8 @@ def prepare_strategies(
     settings: Settings, models: tuple[PreparedModel, ...], predictions: pl.DataFrame
 ) -> tuple[PreparedStrategy, ...]:
     """Resolve policy cutoffs from the same retained model calibration scores."""
+    if models:
+        progress.start_step("cutoffs")
     by_id = {m.model_id: m for m in models}
     prepared = []
     for strategy in settings.strategies:
@@ -454,14 +461,25 @@ def _prepared_model(
     state: PreparedFit | ROCConstruction | EmpiricalConstruction,
     calibration_scores: np.ndarray,
 ) -> PreparedModel:
+    policy = next(
+        settings.strategy_policy(strategy)
+        for strategy in settings.strategies
+        if settings.strategy_model(strategy) == model_id
+    )
     cutoffs = resolve_cutoffs(
-        settings.screening, transform_for(settings, model_id, state), calibration_scores
+        policy, transform_for(settings, model_id, state), calibration_scores
     )
     return PreparedModel(model_id, state, cutoffs.selected, cutoffs.native)
 
 
 @progress.activity("Prepare treatment-cure probabilities")
 def _prepare_cures(settings: Settings, inputs: InputData, root: Path) -> CureModel:
+    from riskonomix.survival_model import prepare_survival
+
+    write_json(
+        root / "metadata/uncured_survival.json",
+        prepare_survival(settings, inputs).records(),
+    )
     e = settings.execution
     key = fingerprints(settings)["clinical_calibration"]
     records = cache_read(e.cache_root, "clinical_calibration", key, e.use_cache)
@@ -543,7 +561,10 @@ def _prepare_detection(
         if metadata.get("calculation_defined", True):
             cache_write(e.cache_root, "detection_calibration", key, saved, e.use_cache)
     else:
-        progress.notice("  Reused cached mammography fit and independent check")
+        progress.notice("  Reused cached mammography calibration and validation")
+        progress.finish_step("reused")
+        progress.start_step("mammography_validation")
+        progress.finish_step("reused")
     model = DetectionModel(**cast(dict[str, Any], saved["model"]))
     for name in ("calibration", "validation"):
         save_table(
@@ -608,6 +629,9 @@ def _fit_models(
     progress.stage("Prepare and check prediction models")
     calibration = tuple(h for h in histories if h.role == "calibration")
     validation = tuple(h for h in histories if h.role == "validation")
+    evaluation = tuple(h for h in histories if h.role == "evaluation")
+    endpoint_evaluation = tuple(endpoint_for(h, settings) for h in evaluation)
+    plan = prediction_preparation(settings)
     endpoint_cal = tuple(endpoint_for(h, settings) for h in calibration)
     endpoint_val = tuple(endpoint_for(h, settings) for h in validation)
     pending: list[
@@ -629,10 +653,24 @@ def _fit_models(
     history_key = fingerprints(settings)["histories"]
     failed = []
     for model_id in settings.models:
+        calibration = (
+            tuple(h for h in histories if h.role == "calibration")
+            if model_id in plan.calibration_models
+            else ()
+        )
+        endpoint_cal = tuple(endpoint_for(h, settings) for h in calibration)
+        progress.start_step(f"model:{model_id}")
         generator = generator_for(settings, model_id)
         key = model_fingerprint(settings, model_id, history_key)
         if (
             _reuse is not None
+            and prediction_preparation(settings)
+            == prediction_preparation(_reuse.settings)
+            and settings.population.replications
+            == _reuse.settings.population.replications
+            and settings.population.cohort_n == _reuse.settings.population.cohort_n
+            and fingerprints(settings)["histories"]
+            == fingerprints(_reuse.settings)["histories"]
             and model_id in _reuse.settings.models
             and key
             == model_fingerprint(
@@ -645,7 +683,7 @@ def _fit_models(
                     model_id,
                     original.state,
                     predict_model(settings, original, calibration)
-                    if settings.screening.cutoff_mode == "percentile"
+                    if calibration
                     else np.empty(0),
                 )
             )
@@ -660,6 +698,10 @@ def _fit_models(
                     .filter(pl.col("model_id") == model_id)
                     .to_dicts()
                 )
+            progress.finish_step("reused")
+            if model_id in plan.validation_models:
+                progress.start_step(f"validation:{model_id}")
+                progress.finish_step("reused")
             continue
         cached = cache_read(e.cache_root, "models", key, e.use_cache)
         if isinstance(generator, EmpiricalGenerator):
@@ -691,16 +733,7 @@ def _fit_models(
                 )
             if cached is None:
                 empirical_state = generator.construct(empirical_source)
-                empirical_validation = generator.validate(
-                    endpoint_val,
-                    noise_for(validation, settings, model_id),
-                    empirical_state,
-                    **empirical_covariates(validation),
-                )
-                result = {
-                    "construction": asdict(empirical_state),
-                    "validation": asdict(empirical_validation),
-                }
+                result = {"construction": asdict(empirical_state)}
                 cache_write(e.cache_root, "models", key, result, e.use_cache)
             else:
                 result = cached
@@ -719,13 +752,6 @@ def _fit_models(
             )
             fit_rows.append(
                 empirical_calibration_record(empirical_state, endpoint_cal, scores)
-            )
-            validation_rows.append(
-                {
-                    **result["validation"],
-                    "sample_counts": dict(result["validation"]["sample_counts"]),
-                    "theoretical_auc": empirical_state.theoretical_auc,
-                }
             )
             pending.append((model_id, empirical_state, scores))
             continue
@@ -749,26 +775,11 @@ def _fit_models(
                     f"Construct {progress.strategy_label(model_id)} from ROC"
                 ):
                     state = generator.construct(source)
-                    val = generator.validate(
-                        endpoint_val, noise_for(validation, settings, model_id), state
-                    )
-                    scores_val = generator.predict(
-                        endpoint_val, noise_for(validation, settings, model_id), state
-                    )
-                    result = {
-                        "construction": asdict(state),
-                        "validation": asdict(val),
-                        "diagnostics": roc_diagnostics(
-                            state,
-                            endpoint_val,
-                            scores_val,
-                            settings.prediction.cindex_score_tie_tolerance,
-                        ),
-                    }
+                    result = {"construction": asdict(state)}
                 cache_write(e.cache_root, "models", key, result, e.use_cache)
             else:
                 progress.notice(
-                    f"  Reused cached ROC construction and independent check: {progress.strategy_label(model_id)}"
+                    f"  Reused cached ROC construction: {progress.strategy_label(model_id)}"
                 )
                 result = cached
                 state = construction_from_dict(result["construction"])
@@ -780,14 +791,16 @@ def _fit_models(
                 endpoint_cal, noise_for(calibration, settings, model_id), state
             )
             fit_rows.append(calibration_record(state, endpoint_cal, scores))
-            validation_rows.append(
-                {
-                    **result["validation"],
-                    "sample_counts": dict(result["validation"]["sample_counts"]),
-                    "theoretical_auc": state.theoretical_auc,
-                }
+            details = roc_diagnostics(
+                state,
+                endpoint_evaluation,
+                generator.predict(
+                    endpoint_evaluation,
+                    noise_for(evaluation, settings, model_id),
+                    state,
+                ),
+                settings.prediction.cindex_score_tie_tolerance,
             )
-            details = result["diagnostics"]
             for j, ((fpr, tpr), threshold) in enumerate(
                 zip(state.curve.vertices, state.curve.boundaries, strict=True)
             ):
@@ -827,24 +840,29 @@ def _fit_models(
             )
             pending.append((model_id, state, scores))
             continue
+        analytic = isinstance(generator, (GaussianAUCGenerator, FamilyAUCGenerator))
         if cached is None:
-            with progress.task(f"Fit {progress.strategy_label(model_id)}"):
-                fit = generator.fit(
-                    endpoint_cal, noise_for(calibration, settings, model_id)
+            with progress.task(
+                f"{'Construct' if analytic else 'Calibrate'} {progress.strategy_label(model_id)}"
+            ):
+                fit = (
+                    generator.construct()
+                    if analytic
+                    else generator.fit(
+                        endpoint_cal, noise_for(calibration, settings, model_id)
+                    )
                 )
             result = {"fit": asdict(fit), "validation": None}
-            if fit.success:
-                with progress.task(
-                    f"Independently check {progress.strategy_label(model_id)}"
-                ):
-                    val_scores = generator.predict(
-                        endpoint_val, noise_for(validation, settings, model_id), fit
-                    )
+            if fit.success and not analytic:
+                progress.start_step(f"validation:{model_id}")
+                with progress.task(f"Validate {progress.strategy_label(model_id)}"):
                     val = validate_scores(
                         model_id,
                         fit.generator,
                         endpoint_val,
-                        val_scores,
+                        generator.predict(
+                            endpoint_val, noise_for(validation, settings, model_id), fit
+                        ),
                         coefficient=fit.coefficient,
                         target=fit.target,
                         tie_tolerance=generator.tie_tolerance,
@@ -852,31 +870,22 @@ def _fit_models(
                         confidence=generator.confidence,
                     )
                 result["validation"] = asdict(val)
-                if fit.law is not None:
-                    result["diagnostics"] = family_diagnostics(
-                        model_id,
-                        fit.law,
-                        [ep.status for ep in endpoint_val],
-                        val_scores,
-                        settings.prediction.noise_mean,
-                        settings.prediction.noise_sd,
-                    )
             cache_write(e.cache_root, "models", key, result, e.use_cache)
         else:
             progress.notice(
-                f"  Reused cached fit and independent check: {progress.strategy_label(model_id)}"
+                f"  Reused prepared prediction model: {progress.strategy_label(model_id)}"
             )
-            raw_fit = cached["fit"]
+            raw_fit = dict(cached["fit"])
             raw_fit["trace"] = tuple(tuple(v) for v in raw_fit["trace"])
             raw_fit["sample_counts"] = tuple(tuple(v) for v in raw_fit["sample_counts"])
             if raw_fit.get("law") is not None:
                 raw_fit["law"] = AUCLaw.from_dict(raw_fit["law"])
             fit = FitResult(**raw_fit)
             result = cached
-        analytic = (
-            isinstance(generator, (GaussianAUCGenerator, FamilyAUCGenerator))
-            and generator.construction == "analytic"
-        )
+            progress.finish_step("reused")
+            if not analytic:
+                progress.start_step(f"validation:{model_id}")
+                progress.finish_step("reused")
         fit_rows.append(
             {
                 **{k: v for k, v in asdict(fit).items() if k != "law"},
@@ -886,8 +895,16 @@ def _fit_models(
             }
         )
         if fit.law is not None:
-            details = result["diagnostics"]
-            assert isinstance(details, dict)
+            details = family_diagnostics(
+                model_id,
+                fit.law,
+                [ep.status for ep in endpoint_evaluation],
+                generator.predict(
+                    endpoint_evaluation, noise_for(evaluation, settings, model_id), fit
+                ),
+                settings.prediction.noise_mean,
+                settings.prediction.noise_sd,
+            )
             roc_rows["auc_operating_points"].extend(details["operating_points"])
             roc_rows["roc_empirical"].extend(details["empirical"])
         for index, (coefficient, achieved) in enumerate(fit.trace):
@@ -905,6 +922,8 @@ def _fit_models(
                 endpoint_cal, noise_for(calibration, settings, model_id), fit
             )
             pending.append((model_id, fit, scores))
+            if analytic:
+                continue
             validation_result = result["validation"]
             if not isinstance(validation_result, dict):
                 raise ValueError("Successful fitted-model cache lacks validation")
@@ -967,7 +986,10 @@ def _prediction_rows(
     frames: list[pl.DataFrame] = []
     diagnostics, traces, subgroups, distributions = [], [], [], []
     support_rows = []
+    if models:
+        progress.start_step("scores")
     allocation = settings.prediction.age_density_allocation
+    plan = prediction_preparation(settings)
     groups: dict[tuple[str, int], list[History]] = {}
     for history in histories:
         groups.setdefault((history.role, history.replication), []).append(history)
@@ -980,6 +1002,8 @@ def _prediction_rows(
         definition = settings.model_definition(model.model_id)
         generator = definition.generator
         for role, replication in sorted(groups, key=lambda x: (order[x[0]], x[1])):
+            if not plan.uses(model.model_id, role):
+                continue
             population = tuple(groups[(role, replication)])
             endpoints = tuple(endpoint_for(h, settings) for h in population)
             ages = np.asarray([h.entry_age for h in population])
@@ -989,6 +1013,7 @@ def _prediction_rows(
             original_key = digest(
                 [
                     model_fingerprint(settings, model.model_id, history_key),
+                    history_key,
                     role,
                     replication,
                     [h.woman_id for h in population],
@@ -1095,17 +1120,6 @@ def _prediction_rows(
                 combined[: len(original)],
                 combined[len(original) : 2 * len(original)],
             )
-            if role == "validation":
-                distributions.extend(
-                    distribution_rows(
-                        model.model_id,
-                        mapping,
-                        [e.status for e in endpoints],
-                        shown_original,
-                        shown_scores,
-                        settings.presentation.score_distribution_bins,
-                    )
-                )
             frames.append(
                 pl.DataFrame(
                     {
@@ -1136,10 +1150,25 @@ def _prediction_rows(
                 break
         if failed:
             break
+    predictions = pl.concat(frames) if frames else records_frame("predictions", [])
+    for model in models:
+        population = predictions.filter(
+            (pl.col("model_id") == model.model_id) & (pl.col("role") == "evaluation")
+        )
+        if population.is_empty():
+            continue
+        distributions.extend(
+            distribution_rows(
+                model.model_id,
+                transform_for(settings, model.model_id, model.state),
+                population["endpoint_status"].to_list(),
+                population["original_score"].to_numpy(),
+                population["score"].to_numpy(),
+                settings.presentation.score_distribution_bins,
+            )
+        )
     return {
-        "predictions": pl.concat(frames)
-        if frames
-        else records_frame("predictions", []),
+        "predictions": predictions,
         "sampling_support": records_frame("sampling_support", support_rows),
         "allocation_diagnostics": records_frame("allocation_diagnostics", diagnostics),
         "allocation_traces": records_frame("allocation_traces", traces),
@@ -1364,7 +1393,7 @@ class PreparedStudy:
                     model.model_id,
                     model.state,
                     predict_model(settings, model, calibration)
-                    if settings.screening.cutoff_mode == "percentile"
+                    if calibration
                     else np.empty(0),
                 )
                 for model in models
@@ -1434,6 +1463,10 @@ class PreparedStudy:
                 read_json(self.output_dir / "metadata" / "clinical_calibration.json"),
             )
             write_json(
+                root / "metadata/uncured_survival.json",
+                read_json(self.output_dir / "metadata/uncured_survival.json"),
+            )
+            write_json(
                 root / "metadata/detection_calibration.json",
                 read_json(self.output_dir / "metadata/detection_calibration.json"),
             )
@@ -1455,6 +1488,8 @@ class PreparedStudy:
         if scenarios and root != self.output_dir:
             announce_scenarios(scenarios)
         stage = "predictions"
+        if settings.models:
+            progress.start_step("scores")
         progress.stage("Run screening experiment")
         try:
             e = settings.execution
@@ -1512,6 +1547,7 @@ class PreparedStudy:
                 )
             else:
                 progress.notice("  Reused cached baseline prediction scores")
+                progress.finish_step("reused")
             if models:
                 prediction_tables["predictions"] = (
                     prediction_tables["predictions"]
@@ -1610,6 +1646,7 @@ class PreparedStudy:
                     },
                 ),
             )
+            progress.start_step("clinical")
             evaluation = tuple(h for h in self.histories if h.role == "evaluation")
             evaluation_ids = pl.DataFrame(
                 {"woman_id": [h.woman_id for h in evaluation]}
@@ -1795,6 +1832,7 @@ class PreparedStudy:
             save_table(
                 root, "clinical_summary", clinical_summary(tables["clinical_outcomes"])
             )
+            progress.start_step("valuation")
             progress.stage("Calculate costs and health outcomes")
             valuation_tables = cached_tables(
                 e.cache_root, "valuation", stage_keys["valuation"], e.use_cache
@@ -1859,6 +1897,7 @@ class PreparedStudy:
             raise StageError(f"{stage} failed: {exc}", root) from exc
         # Optional analyses and presentation fail independently, retaining completed numerics.
         for analysis_name in settings.analyses:
+            progress.start_step(analysis_name)
             progress.stage("Run optional analyses")
             try:
                 if analysis_name == "valuation_psa":
@@ -1895,6 +1934,7 @@ class PreparedStudy:
                     f"{analysis_name.replace('_', ' ').capitalize()} failed: {exc}. Core numerical results remain saved.",
                     warning=True,
                 )
+                progress.finish_step("failed")
                 stage_status(root, analysis_name, "failed", str(exc))
                 if reporter := progress.current():
                     reporter.failure_label = None
@@ -1912,6 +1952,7 @@ class PreparedStudy:
                 "not_requested",
                 "Disabled by experiment analysis selection",
             )
+        progress.start_step("diagnostics")
         try:
             from riskonomix.diagnostics import cutoff_audit
 
@@ -1945,6 +1986,7 @@ class PreparedStudy:
             result._render_report(renderer=renderer)
         else:
             stage_status(root, "presentation", "not_requested")
+            progress.start_step("finalization")
             progress.stage("Finalize saved artifacts")
             with progress.task("Finalize bundle schemas and hashes"):
                 refresh_manifest(root)
@@ -2322,6 +2364,7 @@ class Study:
     @progress.operation("Prepare study")
     def prepare(self, *, reuse: PreparedStudy | None = None) -> PreparedStudy:
         _reuse = reuse
+        progress.start_step("inputs")
         progress.stage("Prepare clinical simulator")
         root = new_bundle(self.settings, self.source, json.loads(self.overrides_json))
         stage = "inputs"
@@ -2360,13 +2403,21 @@ class Study:
                 return True
 
             stage = "clinical_calibration"
-            if reuse(stage, ("clinical_calibration",), ("clinical_calibration",)):
+            progress.start_step("clinical_calibration")
+            if reuse(
+                stage,
+                ("clinical_calibration",),
+                ("clinical_calibration", "uncured_survival"),
+            ):
                 assert _reuse is not None
                 cures = _reuse.cures
+                progress.finish_step("reused")
             else:
                 cures = _prepare_cures(self.settings, inputs, root)
             stage_status(root, stage, "complete")
             stage = "detection_calibration"
+            if self.settings.detection.mechanism == "cisnet_2018_digital":
+                progress.start_step("mammography_calibration")
             if reuse(
                 stage,
                 ("detection_calibration", "detection_validation", "detection_curves"),
@@ -2374,17 +2425,33 @@ class Study:
             ):
                 assert _reuse is not None
                 detector = _reuse.detector
+                if self.settings.detection.mechanism == "cisnet_2018_digital":
+                    progress.finish_step("reused")
+                    progress.start_step("mammography_validation")
+                    progress.finish_step("reused")
             else:
                 detector = _prepare_detection(self.settings, inputs, root)
             stage_status(root, stage, "complete")
             stage = "histories"
-            if reuse(
+            if (
+                _reuse is not None
+                and prediction_preparation(self.settings)
+                == prediction_preparation(_reuse.settings)
+                and self.settings.population.replications
+                == _reuse.settings.population.replications
+                and self.settings.population.cohort_n
+                == _reuse.settings.population.cohort_n
+            ) and reuse(
                 stage,
                 ("histories", "endpoints", "density_diagnostics"),
                 ("diagnostics",),
             ):
                 assert _reuse is not None
                 histories = _reuse.histories
+                for role, n in prediction_preparation(self.settings).counts().items():
+                    if n:
+                        progress.start_step(f"population_{role}")
+                        progress.finish_step("reused")
             else:
                 histories, diagnostics = prepare_histories(self.settings)
                 with progress.task("Assemble and save prepared populations"):
@@ -2598,6 +2665,7 @@ class StudyResults:
     def _render_report(self, *, renderer: Renderer | None = None) -> Path | None:
         self._check_identity()
         progress.output(self.output_dir)
+        progress.start_step("presentation")
         progress.stage("Create report")
         parents = enclosing_bundles(self.output_dir)
         try:
@@ -2616,6 +2684,7 @@ class StudyResults:
                 reporter.failure_label = None
             return None
         finally:
+            progress.start_step("finalization")
             progress.stage("Finalize saved artifacts")
             with progress.task("Finalize bundle schemas and hashes"):
                 refresh_manifest(self.output_dir)

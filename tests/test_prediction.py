@@ -86,9 +86,7 @@ def test_auc_is_exact_and_incomplete_histories_are_not_controls():
     assert binary_auc(records, [2, 1, 1, 0, -100]) == 0.875
 
 
-@pytest.mark.parametrize(
-    "generator_cls", [GaussianCIndexGenerator, GaussianAUCGenerator]
-)
+@pytest.mark.parametrize("generator_cls", [GaussianCIndexGenerator])
 def test_bracketed_calibration_reaches_target_and_is_deterministic(generator_cls):
     records, noise = sample()
     generator = generator_cls(model_id="model_a", target=0.7)
@@ -384,3 +382,15 @@ def test_auc_has_no_custom_tie_option():
         binary_auc(records, [1, 0], tie_tolerance=0.1)  # ty: ignore[unknown-argument]
     with pytest.raises(TypeError, match="tie_tolerance"):
         GaussianAUCGenerator(model_id="a", target=0.7, tie_tolerance=0.1)  # ty: ignore[unknown-argument]
+
+
+def test_supplied_auc_has_no_sample_fitting_option():
+    from scipy.special import ndtri
+
+    with pytest.raises(ValueError, match="sample-based fitting"):
+        GaussianAUCGenerator(model_id="a", target=0.75, construction="fit")
+    generator = GaussianAUCGenerator(model_id="a", target=0.75)
+    state = generator.construct()
+    assert state.success and state.iterations == 0 and state.trace == ()
+    assert state.achieved is None and dict(state.sample_counts)["total"] == 0
+    assert state.coefficient == pytest.approx(np.sqrt(2) * ndtri(0.75))

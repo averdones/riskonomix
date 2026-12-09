@@ -93,6 +93,11 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         record = wait_for(client, identifier, {"completed", "failed"}, timeout=60)
         assert record["status"] == "completed", record
         assert record["has_results"] and record["has_report"]
+        steps = {step["id"]: step["state"] for step in record["progress"]["steps"]}
+        assert steps["population_validation"] == "not_needed"
+        assert steps["population_calibration"] == "completed"
+        assert steps["finalization"] == "completed"
+        assert set(steps.values()) <= {"completed", "reused", "not_needed"}
         result = client.get(f"/api/runs/{identifier}/results")
         assert result.status_code == 200, result.text
         assert len(result.json()["tables"]["ceac"]) >= 2001 * 2
@@ -118,6 +123,7 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         assert derived.status_code == 201, derived.text
         outcome = wait_for(client, derived.json()["id"], {"completed", "failed"})
         assert outcome["status"] == "completed", outcome
+        assert {step["state"] for step in outcome["progress"]["steps"]} == {"completed"}
         assert client.get(f"/api/runs/{outcome['id']}/results").json()["settings"][
             "economics"
         ]["willingness_to_pay"] == [0, 75000]
@@ -133,8 +139,10 @@ def test_database_version_and_server_lock_fail_without_resetting_data(tmp_path):
         with pytest.raises(RuntimeError, match="Another Riskonomix server"):
             with TestClient(create_app(tmp_path)):
                 pass
-    with store.connect() as db:
-        db.execute("PRAGMA user_version=999")
-    with pytest.raises(ValueError, match="Preserve this folder"):
-        Store(tmp_path)
-    assert store.path.exists()
+    for obsolete in (1, 999):
+        with store.connect() as db:
+            db.execute(f"PRAGMA user_version={obsolete}")
+        before = store.path.read_bytes()
+        with pytest.raises(ValueError, match="Preserve this folder"):
+            Store(tmp_path)
+        assert store.path.read_bytes() == before

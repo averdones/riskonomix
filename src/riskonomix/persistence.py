@@ -30,9 +30,10 @@ from riskonomix.empirical import input_metadata as empirical_input_metadata
 from riskonomix.empirical import load_empirical
 from riskonomix.inputs import input_hashes, input_snapshot, load_inputs
 from riskonomix.prediction import metric_specification
+from riskonomix.preparation import prediction_preparation
 from riskonomix.roc import curve_csv, input_metadata, load_roc
 
-BUNDLE_SCHEMA_VERSION = 20
+BUNDLE_SCHEMA_VERSION = 21
 DETAILED_TABLES = frozenset(
     {
         "histories",
@@ -117,7 +118,15 @@ def model_fingerprint(settings: Settings, model_id: str, histories: str) -> str:
         }
     return digest(
         {
-            "histories": histories,
+            "histories": histories
+            if definition.generator == "gaussian_cindex"
+            else None,
+            "calibration_n": settings.population.calibration_n
+            if definition.generator == "gaussian_cindex"
+            else None,
+            "validation_n": settings.population.validation_n
+            if definition.generator == "gaussian_cindex"
+            else None,
             "model_id": model_id,
             "noise_identity": settings.models[model_id].noise_identity,
             "draw_group": settings.models[model_id].draw_group,
@@ -233,12 +242,14 @@ def fingerprints(settings: Settings) -> dict[str, str]:
                 )
             },
             "disease": s["disease"],
+            "survival_preparation": s["survival_preparation"],
             "treatment": s["treatment"],
             "fitting": s["clinical_calibration"],
             "seed": settings.execution.seed,
             "code": code_digest(
                 "inputs.py",
                 "clinical.py",
+                "survival_model.py",
                 "treatment.py",
                 "randomness.py",
                 "density.py",
@@ -264,6 +275,7 @@ def fingerprints(settings: Settings) -> dict[str, str]:
             },
             "rules": {k: v for k, v in s["inputs"].items() if k != "directory"},
             "disease": s["disease"],
+            "survival_preparation": s["survival_preparation"],
             "fitting": s["detection_calibration"],
             "mechanism": s["detection"]["mechanism"],
             "density": s["density"],
@@ -274,6 +286,7 @@ def fingerprints(settings: Settings) -> dict[str, str]:
             "code": code_digest(
                 "inputs.py",
                 "clinical.py",
+                "survival_model.py",
                 "detection.py",
                 "randomness.py",
                 "density.py",
@@ -284,14 +297,24 @@ def fingerprints(settings: Settings) -> dict[str, str]:
     )
     histories = digest(
         {
-            "population": s["population"],
+            "population": {
+                k: v
+                for k, v in s["population"].items()
+                if k
+                not in {"calibration_n", "validation_n", "cohort_n", "replications"}
+            },
             "disease": s["disease"],
+            "survival_preparation": s["survival_preparation"],
             "tables": {**clinical_inputs, **density_inputs},
             "density": s["density"],
             "input_rules": {k: v for k, v in s["inputs"].items() if k != "directory"},
             "seed": settings.execution.seed,
             "code": code_digest(
-                "clinical.py", "inputs.py", "randomness.py", "density.py"
+                "clinical.py",
+                "survival_model.py",
+                "inputs.py",
+                "randomness.py",
+                "density.py",
             ),
             "orchestration_code": code_digest("study.py"),
             "table_runtime": table_runtime,
@@ -307,6 +330,11 @@ def fingerprints(settings: Settings) -> dict[str, str]:
         {
             "models": models,
             "histories": histories,
+            "preparation": prediction_preparation(settings).to_dict(),
+            "evaluation_layout": [
+                settings.population.replications,
+                settings.population.cohort_n,
+            ],
             "covariate_effects": {
                 key: _ordering_effects(settings, key) for key in settings.models
             },
@@ -570,6 +598,7 @@ def new_bundle(settings: Settings, source: str, overrides: dict[str, Any]) -> Pa
             name: code_digest(name)
             for name in (
                 "clinical.py",
+                "survival_model.py",
                 "inputs.py",
                 "treatment.py",
                 "detection.py",
@@ -603,17 +632,20 @@ def new_bundle(settings: Settings, source: str, overrides: dict[str, Any]) -> Pa
             )
         },
         "randomness": "PCG64 + BLAKE2b simulation-rng-v1, process/event keys",
-        "calibration_women": p.calibration_n,
-        "validation_women": p.validation_n,
+        "calibration_women": prediction_preparation(settings).calibration_n,
+        "validation_women": prediction_preparation(settings).validation_n,
         "evaluation_women": p.cohort_n * p.replications,
-        "distinct_women": p.calibration_n
-        + p.validation_n
+        "distinct_women": prediction_preparation(settings).calibration_n
+        + prediction_preparation(settings).validation_n
         + p.cohort_n * p.replications,
         "evaluation_branches": p.cohort_n * p.replications * len(settings.strategies),
         "average_cohort_size": p.cohort_n,
         "scientific_validation": "not performed; selected CISNET inputs and documented Model W adaptations; software verification is separate",
     }
     write_json(root / "metadata" / "provenance.json", provenance)
+    write_json(
+        root / "metadata/preparation.json", prediction_preparation(settings).to_dict()
+    )
     return root
 
 

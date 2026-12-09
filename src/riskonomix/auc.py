@@ -225,12 +225,9 @@ def construct_law(
     spec: AUCSpecification,
     defaults: AUCDefaults,
     noise_sd: float,
-    coefficient: float | None = None,
 ) -> AUCLaw:
     family, target = spec.roc_family, spec.target
     reference = float(np.sqrt(2) * noise_sd * ndtri(target))
-    if coefficient is not None:
-        reference = coefficient
     params: dict[str, float | str]
     iterations, area, calculation, tolerance = 0, target, "closed_form", None
     if isinstance(family, UnequalBinormal):
@@ -277,15 +274,6 @@ def construct_law(
         calculation = "population_inversion"
     else:
         params = {"sd_ratio": 1.0, "separation": reference / noise_sd}
-        if spec.construction == "fit":
-            if coefficient is None:
-                raise ValueError(
-                    "Fitted binormal ROC requires the calibration coefficient"
-                )
-            area, calculation = (
-                float(ndtr(reference / (np.sqrt(2) * noise_sd))),
-                "calibration_fit",
-            )
     if not np.isfinite(reference) or any(
         not isinstance(value, str) and not np.isfinite(value)
         for value in params.values()

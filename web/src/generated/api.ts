@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+  "/api/preparation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Preparation */
+    post: operations["preparation_api_preparation_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -359,10 +376,10 @@ export interface components {
     AUCDefinition: {
       /**
        * Construction
-       * @default fit
-       * @enum {string}
+       * @default analytic
+       * @constant
        */
-      construction: "fit" | "analytic";
+      construction: "analytic";
       /** Score Scale */
       score_scale:
         | components["schemas"]["NativeScoreScale"]
@@ -590,6 +607,10 @@ export interface components {
       optimizer_tolerance: number;
       /** Match Tolerance */
       match_tolerance: number;
+      /** Intercept Bounds */
+      intercept_bounds: [number, number];
+      /** Slope Bounds */
+      slope_bounds: [number, number];
     };
     /** Disease */
     Disease: {
@@ -651,7 +672,7 @@ export interface components {
        * Distant Survival Law
        * @constant
        */
-      distant_survival_law: "cisnet_subtype_survival";
+      distant_survival_law: "uncured_weibull_mixture";
     };
     /** DraftRequest */
     DraftRequest: {
@@ -1066,6 +1087,19 @@ export interface components {
       confidence_level: number;
       age_density_allocation: components["schemas"]["AgeDensityAllocation"];
     };
+    /** PreparationResponse */
+    PreparationResponse: {
+      /** Calibration Models */
+      calibration_models: string[];
+      /** Validation Models */
+      validation_models: string[];
+      /** Calibration N */
+      calibration_n: number;
+      /** Validation N */
+      validation_n: number;
+      /** Evaluation N */
+      evaluation_n: number;
+    };
     /** Presentation */
     Presentation: {
       /** Score Distribution Bins */
@@ -1076,6 +1110,40 @@ export interface components {
       render: boolean;
       /** Figure Dpi */
       figure_dpi: number;
+    };
+    /** ProgressStep */
+    ProgressStep: {
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state:
+        | "waiting"
+        | "running"
+        | "completed"
+        | "reused"
+        | "not_needed"
+        | "failed"
+        | "cancelled"
+        | "interrupted";
+      /** Completed */
+      completed?: number | null;
+      /** Total */
+      total?: number | null;
+      /**
+       * Unit
+       * @default
+       */
+      unit: string;
+      /**
+       * Detail
+       * @default
+       */
+      detail: string;
     };
     /** ProperBinormal */
     ProperBinormal: {
@@ -1218,6 +1286,7 @@ export interface components {
     };
     /** ResultResponse */
     ResultResponse: {
+      preparation: components["schemas"]["PreparationResponse"];
       /** Title */
       title: string;
       /** Reference */
@@ -1252,6 +1321,28 @@ export interface components {
         [key: string]: string | number;
       }[];
     };
+    /** RunProgress */
+    RunProgress: {
+      /**
+       * Label
+       * @default Preparing simulation
+       */
+      label: string;
+      /** Completed */
+      completed?: number | null;
+      /** Total */
+      total?: number | null;
+      /**
+       * Unit
+       * @default
+       */
+      unit: string;
+      /**
+       * Steps
+       * @default []
+       */
+      steps: components["schemas"]["ProgressStep"][];
+    };
     /** RunRequest */
     RunRequest: {
       configuration: components["schemas"]["Settings-Input"];
@@ -1269,10 +1360,7 @@ export interface components {
       /** Updated At */
       updated_at: string;
       config: components["schemas"]["Settings-Output"];
-      /** Progress */
-      progress: {
-        [key: string]: unknown;
-      };
+      progress: components["schemas"]["RunProgress"];
       /** Error */
       error: string | null;
       /** Parent Id */
@@ -1456,6 +1544,7 @@ export interface components {
       /** Analyses */
       analyses: ("valuation_psa" | "sensitivity")[];
       inputs: components["schemas"]["Inputs"];
+      survival_preparation: components["schemas"]["SurvivalPreparation"];
       clinical_calibration: components["schemas"]["ClinicalCalibration"];
       detection_calibration: components["schemas"]["DetectionCalibration"];
       population: components["schemas"]["Population"];
@@ -1498,6 +1587,7 @@ export interface components {
       /** Analyses */
       analyses: ("valuation_psa" | "sensitivity")[];
       inputs: components["schemas"]["Inputs"];
+      survival_preparation: components["schemas"]["SurvivalPreparation"];
       clinical_calibration: components["schemas"]["ClinicalCalibration"];
       detection_calibration: components["schemas"]["DetectionCalibration"];
       population: components["schemas"]["Population"];
@@ -1561,6 +1651,17 @@ export interface components {
       model_id?: string | null;
       /** Policy Id */
       policy_id: string;
+    };
+    /** SurvivalPreparation */
+    SurvivalPreparation: {
+      /** Scale Bounds */
+      scale_bounds: [number, number];
+      /** Shape Bounds */
+      shape_bounds: [number, number];
+      /** Optimizer Tolerance */
+      optimizer_tolerance: number;
+      /** Max Evaluations */
+      max_evaluations: number;
     };
     /** Treatment */
     Treatment: {
@@ -1634,6 +1735,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  preparation_api_preparation_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RunRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PreparationResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   health_api_health_get: {
     parameters: {
       query?: never;

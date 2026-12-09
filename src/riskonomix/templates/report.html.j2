@@ -218,7 +218,7 @@
       {% if screening_policy_table.rows %}<div class="table-wrap">{{ screening_policy_table.html }}</div>{% endif %}
       <p class="caption">Band counts include all retained women, including occult and other prediction-excluded statuses. Evaluation counts combine replications.</p>
       {% if score_atoms_table.rows %}<h3>ROC score point masses</h3><div class="table-wrap">{{ score_atoms_table.html }}</div>{% endif %}
-      <p class="caption">{{ sample.calibration|compact }} women for prediction preparation, {{ sample.validation|compact }} for independent checks, and {{ sample.evaluation|compact }} for screening evaluation: {{ sample.distinct|compact }} distinct retained women. Evaluation creates {{ sample.branches|compact }} clinical branches, one per woman and strategy.</p>
+      <p class="caption">{{ sample.calibration|compact }} women for prediction calibration, {{ sample.validation|compact }} for prediction validation, and {{ sample.evaluation|compact }} for screening evaluation: {{ sample.distinct|compact }} distinct retained women. Evaluation creates {{ sample.branches|compact }} clinical branches, one per woman and strategy.</p>
     </details>
     <details><summary>Additional economic results</summary>
       <h3>Average cohort totals</h3><p class="caption">Discounted totals for one cohort of {{ sample.cohort_size|compact }} women, averaged across {{ sample.replications|compact }} replications. Total years lived sums survival time from entry until death or the follow-up limit, discounted at {{ health_discount }} per year using each interval’s midpoint. It is total survival time for the average cohort, not years gained compared with another strategy.</p>{{ table('cohort') }}
@@ -265,7 +265,7 @@
     <details><summary>Density prevalence and potential-onset diagnostics</summary><div class="table-wrap">{{ density_table.html }}</div>{% if density_table.rows > density_table.shown %}<p class="caption">Showing {{ density_table.shown }} of {{ density_table.rows }} rows. The complete density diagnostics are saved in the bundle.</p>{% endif %}</details>
     {% endif %}
     <h3>Digital mammography fitting and independent check</h3>
-    {% if detection_calibration.density_specific %}<p>Detection and false-positive probabilities depend on current BI-RADS density. The eight fitted curves cover four density categories at ages 50–64 and 65+. Published sensitivity targets come from the 2016 CISNET collaboration including Model W.</p>{% endif %}
+    {% if detection_calibration.density_specific %}<p>Detection and false-positive probabilities depend on current BI-RADS density. The 32 fitted curves cover four density categories at ages 50–64 and 65+, separately for first, annual, biennial and triennial examinations. Published sensitivity targets come from the 2016 CISNET collaboration including Model W.</p>{% endif %}
     <p>Size-dependent detection curves were fitted using {{ detection_calibration.reference_histories|compact }} separate reference histories. The curves were then checked on {{ detection_calibration.validation_histories|compact }} new histories without further fitting. These histories are excluded from the study-woman counts.</p>
     {% if detection_calibration.calculation_defined %}
     <p class="notice">{{ detection_calibration.matched_calibration_targets }} of {{ detection_calibration.target_count }} fitting targets and {{ detection_calibration.matched_validation_targets }} of {{ detection_calibration.target_count }} independent checks are within {{ (detection_calibration.settings.match_tolerance * 100)|round(2) }} percentage points of the published sensitivity.</p>
@@ -346,13 +346,13 @@
       <ul class="notes">
         <li>The Gaussian score combines a cancer signal with random noise. The <strong>signal multiplier</strong> controls the signal's contribution.</li>
         <li>For the C-index generator, earlier future onset gives a stronger signal. Gaussian describes the native conditional score and noise law; a selected output scale can transform these values.</li>
-        <li>When fitting is requested, model-specific noise stays fixed while the search seeks the target within the configured tolerance. Analytic AUC construction sets the signal multiplier directly. Independent measurements use separate women and noise.</li>
+        <li>C-index calibration holds noise fixed while fitting the requested target, then uses separate validation women without refitting. Supplied AUC and ROC constructions require no prediction validation. Calibration women are also retained when needed for percentile screening cutoffs.</li>
       </ul>
       {% endif %}
       <details><summary>{% if has_gaussian %}Technical fitting diagnostics{% else %}ROC construction and measurement diagnostics{% endif %}</summary>
         {% for group in prediction_groups %}
           {% if group.fitting.rows %}<h4>{{ group.metric }} fitting details</h4><div class="table-wrap text-table">{{ group.fitting.html }}</div>{% endif %}
-          <h4>{{ group.metric }} independent measurement details</h4><div class="table-wrap text-table">{{ group.independent.html }}</div>
+          {% if group.independent.rows %}<h4>{{ group.metric }} validation details</h4><div class="table-wrap text-table">{{ group.independent.html }}</div>{% endif %}
           {% if group.metric == 'C-index' %}<p class="caption">Harrell's C-index uses a NumPy grouped cumulative-sum evaluator with Harrell's comparable-pair conventions for biological cancer onset. An onset can be compared with a censored observation at the same time; two onsets at the same time are not compared. Incomplete histories contribute comparisons up to their observation limit. Completed non-events and competing deaths are censored at their recorded times. Score differences of at most {{ cindex_tie_tolerance }} receive half credit. Active occult disease and explicitly excluded resolved records do not contribute. A resolved tumor before entry does not exclude a later incident onset.</p>{% else %}<p class="caption">Ordinary binary ROC AUC is calculated by scikit-learn for onset before competing death within the declared horizon. Exact score ties receive half credit. Incomplete follow-up is not automatically a noncase. Case and control definitions are shared by generation and validation.</p>{% endif %}
         {% endfor %}
         <p class="caption">Independent confidence intervals describe patient-sampling uncertainty in discrimination, separately from the paired simulation precision of economic outcomes.</p>

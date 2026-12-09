@@ -123,7 +123,9 @@ def test_density_screen_curves_specificity_and_unavailable_ages():
     data = load_inputs()
     model = DetectionModel(
         "cisnet_2018_digital",
-        tuple((0.1 + i * 0.05, 0.5, 0.7, 0.9, 0.99, 1) for i in range(8)),
+        tuple(
+            (0.1 + i * 0.05, 0.5, 0.7, 0.9, 0.99, 1) for i in range(8) for _ in range(4)
+        ),
         True,
     )
     assert model.probability(0.5, 64.5, 2020, data, density="D") == 0.25
@@ -134,7 +136,7 @@ def test_density_screen_curves_specificity_and_unavailable_ages():
     assert data.screen_specificity(50, 4.5, digital=True, density="A") == 0.903
     with pytest.raises(ValueError, match="requires age 50"):
         model.probability(1, 49, 2020, data, density="C")
-    assert len(model.records()) == 8 * 7
+    assert len(model.records()) == 32 * 7
 
 
 def test_diagnosis_after_density_transition_belongs_to_original_exam():
@@ -161,7 +163,7 @@ def test_diagnosis_after_density_transition_belongs_to_original_exam():
     )
     engine = Performance(ref, s, load_inputs())
     sensitivity, denominator, _ = engine.evaluate(
-        np.array(((0.4, 0.4, 0.4, 0.4, 0.99, 1),) * 8)
+        np.array(((0.4, 0.4, 0.4, 0.4, 0.99, 1),) * 32)
     )
     original = engine.keys.index(("50-64", "D", "biennial", "invasive"))
     later = engine.keys.index(("65+", "C", "biennial", "invasive"))
@@ -174,12 +176,12 @@ def test_diagnosis_after_density_transition_belongs_to_original_exam():
 def test_density_fit_and_independent_reference_are_fully_stratified():
     s = settings(
         **{
-            "detection_calibration.reference_histories": 400,
-            "detection_calibration.validation_histories": 400,
+            "detection_calibration.reference_histories": 1000,
+            "detection_calibration.validation_histories": 1000,
         }
     )
     model, fitted, validated, meta = fit_detection(s, load_inputs())
-    assert model.density_specific and len(model.curves) == 8
+    assert model.density_specific and len(model.curves) == 32
     assert meta["calculation_defined"] and meta["optimizer_success"]
     assert len(fitted) == len(validated) == meta["target_count"] == 64
     assert {r["density"] for r in fitted} == set(DENSITIES)
@@ -234,7 +236,7 @@ def test_onset_and_screen_at50_record_different_density_exposure():
         episodes=(make_episode(s, ("boundary_fixture",), 0, 50, 50.5),),
     )
     detector = DetectionModel(
-        "cisnet_2018_digital", ((0.4, 0.5, 0.7, 0.9, 0.99, 1),) * 8, True
+        "cisnet_2018_digital", ((0.4, 0.5, 0.7, 0.9, 0.99, 1),) * 32, True
     )
     result = simulate_branch(
         history, "conventional", None, None, s, data, CureModel(()), detector

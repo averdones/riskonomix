@@ -25,7 +25,7 @@ class Store:
         self.path = self.root / "app.sqlite3"
         with self.connect() as db:
             schema = db.execute("PRAGMA user_version").fetchone()[0]
-            if schema not in (0, 1):
+            if schema not in (0, 2):
                 raise ValueError(
                     "Unsupported application database format. Preserve this folder and choose a new data folder for this release."
                 )
@@ -41,7 +41,7 @@ class Store:
                 CREATE UNIQUE INDEX IF NOT EXISTS one_active_run ON runs((1))
                     WHERE status IN ('running', 'cancelling');
                 CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, config TEXT NOT NULL, updated_at TEXT NOT NULL);
-                PRAGMA user_version=1;
+                PRAGMA user_version=2;
             """)
 
     @contextmanager

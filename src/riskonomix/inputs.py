@@ -130,6 +130,21 @@ def survival_quantile(curve: tuple[float, ...], draw: float) -> float:
     return 20 + math.log(curve[-1] / target) / math.log(curve[-2] / curve[-1])
 
 
+def screen_interval(gap: float | None, first_gap: float = 4.0) -> int:
+    """Shared sensitivity/specificity category from the last attended examination."""
+    if gap is not None and (not math.isfinite(gap) or gap < 0):
+        raise ValueError("Screening gap must be finite and nonnegative")
+    return (
+        0
+        if gap is None or gap > first_gap
+        else 1
+        if gap <= 1.5
+        else 2
+        if gap <= 2.5
+        else 3
+    )
+
+
 @dataclass(frozen=True)
 class InputData:
     apc_ages: tuple[int, ...]
@@ -205,15 +220,7 @@ class InputData:
         density: str | None = None,
     ) -> float:
         band = bisect_right((40, 50, 65), age)
-        interval = (
-            0
-            if gap is None or gap > first_gap
-            else 1
-            if gap <= 1.5
-            else 2
-            if gap <= 2.5
-            else 3
-        )
+        interval = screen_interval(gap, first_gap)
         if density is not None:
             if not digital or age < 50 or density not in DENSITIES:
                 raise ValueError("Unsupported density-specific mammography lookup")

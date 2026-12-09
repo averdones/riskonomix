@@ -89,7 +89,7 @@ def test_replacement_rounds_retain_one_counter_and_partial_batches(monkeypatch):
     assert log.count("replacement round 2") == 4
     assert log.count("4/4 batches reused") == 4
     assert "replication 1/2" in log and "replication 2/2" in log
-    assert "evaluation" not in log
+    assert "Prepare evaluation women" in log
     assert "\x1b" not in log and "\r" not in log
 
 
@@ -106,7 +106,7 @@ def test_candidate_limit_failure_keeps_partial_count_and_stage(monkeypatch, tmp_
     assert tasks[0].completed == 4
     assert not reporter.tasks
     assert progress.current() is None
-    assert "Failed during Prepare prediction-fitting population" in stream.getvalue()
+    assert "Failed during Prepare prediction calibration women" in stream.getvalue()
     assert f"Partial bundle: {tmp_path}" in stream.getvalue()
     assert "Done:" not in stream.getvalue()
 

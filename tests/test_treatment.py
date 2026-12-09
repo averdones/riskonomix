@@ -40,12 +40,15 @@ def test_most_effective_component_effects(subtype, effect):
     )
 
 
-def test_independent_cure_mixture_and_annual_odds_example():
+def test_independent_cure_mixture_and_cancer_only_treatment():
     # C=.9, U=.3, target=.6 implies equal mixture of cured and uncured.
     assert solve_mixture(0.9, 0.3, 0.6, 1e-12) == pytest.approx((0.5, "interior", 0))
-    # A 10% annual death probability has odds 1/9; halve odds -> q=1/19.
-    target = treatment_survival(0.9**10, 0.5, 10)
-    assert target == pytest.approx((18 / 19) ** 10)
+    # Background survival .9 and cancer survival .64 give .576 all-cause survival.
+    # Halving cancer hazard raises cancer survival to .8, retaining .9 background.
+    target = treatment_survival(0.576, 0.5, 0.9)
+    assert target == pytest.approx(0.72)
+    assert treatment_survival(0.576, 0, 0.9) == 0.9
+    assert treatment_survival(0.576, 1, 0.9) == pytest.approx(0.576)
     fit, status, residual = solve_mixture(0.95, 0.2, target, 1e-12)
     assert status == "interior"
     assert fit == pytest.approx((target - 0.2) / 0.75)
@@ -131,12 +134,25 @@ def test_conditional_survival_matches_direct_fixed_clock_simulation():
     data = load_inputs()
     episode = Episode(0, 49, 0.12, False, 5, 49, None, 0.5, 0.5, 0.5, ())
     subtype = "ER+HER2-"
-    curve = data.curve(subtype, "distant", 49, 0)
+    from riskonomix.survival_model import prepare_survival
+
+    model = prepare_survival(load_settings(CONFIG)[0], data)
+    # Use a known non-memoryless law, independently of fitted source parameters.
+    curve = tuple(float(np.exp(-((year / 12) ** 2))) for year in range(1, 21))
+    model = replace(
+        model,
+        components=tuple(
+            replace(component, annual_uncured=curve)
+            if component.subtype == subtype and component.age_group == "under50"
+            else component
+            for component in model.components
+        ),
+    )
     draws = np.random.default_rng(981).random(100000)
     deadlines = np.array(
         [
             cancer_death_age(
-                replace(episode, survival_draw=float(u)), subtype, data, 0.5
+                replace(episode, survival_draw=float(u)), subtype, model, 0.5
             )
             for u in draws
         ]

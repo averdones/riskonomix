@@ -24,6 +24,14 @@ apc_extrapolation = "hold_boundary" # 2010 after 2010; age 84 above 84; earliest
 survival_age_extrapolation = "youngest_and_70plus"
 survival_tail = "last_annual_hazard"
 
+[survival_preparation]
+# Separate long-term survivors from uncured survival in the published distant curves.
+# Weibull mixture fitted to 20 annual source points; retain annual interpolation/tail rules.
+scale_bounds = [0.01, 100.0] # Years.
+shape_bounds = [0.1, 5.0]
+optimizer_tolerance = 0.000000000001
+max_evaluations = 1000
+
 [clinical_calibration]
 # Independent unscreened reference tumors, probability-weighted across onset ages.
 # These references are never prediction/evaluation women; see docs/methods.html#treatment.
@@ -38,14 +46,16 @@ match_tolerance = 0.00000001 # Numerical identity/target matching, not a populat
 [detection_calibration]
 # Independent case-enriched histories; probability-weighted detection, including LMP/renewal.
 # Source targets pool calendar years/ages; use the study birth cohort and declared reference schedules.
-reference_histories = 16000
-validation_histories = 16000
+reference_histories = 10000
+validation_histories = 10000
 preparation_age = 20.0
 maximum_age = 100.0
 screening_start_age = 50.0 # Density targets: 50-64 and 65+; source strategies stop at 74.
 screening_stop_age = 74.0
-max_iterations = 300
-optimizer_tolerance = 0.0000000001
+max_iterations = 50 # Maximum objective evaluations per curve.
+optimizer_tolerance = 0.000000001
+intercept_bounds = [-12.0, 12.0]
+slope_bounds = [0.0, 20.0] # Nonnegative slope gives increasing detection with tumor size.
 match_tolerance = 0.02 # Two percentage points; report unmatched cells without declaring validation.
 
 [density]
@@ -79,7 +89,7 @@ nodal_coefficients = [0.0058,0.0053,0.0002]
 nodal_diameter_multiplier = 0.75
 nodal_time_unit = "month"
 # Subtype-specific CISNET curves; one death clock anchored at distant progression.
-distant_survival_law = "cisnet_subtype_survival"
+distant_survival_law = "uncured_weibull_mixture"
 
 [detection]
 mechanism = "cisnet_2018_digital" # Explicit alternative: registry_2013_film. DBT is reference-only.
@@ -204,7 +214,7 @@ cache_root = ".riskonomix/cache"
 # One current successful bundle per experiment within the explicitly approved
 # package version. Update with an authorized version bump; verification and
 # explicit output-root overrides retain their own destinations.
-output_root = "results/v0.3.1"
+output_root = "results/v0.4.0"
 use_cache = false # Explicitly enable reusable scientific caches; these can be large.
 # Standard retains compact summaries; detailed also retains individual audit ledgers.
 artifacts = "standard"

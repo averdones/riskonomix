@@ -136,7 +136,7 @@ class Disease(Frozen):
     nodal_coefficients: tuple[Nonnegative, Nonnegative, Nonnegative]
     nodal_diameter_multiplier: Positive
     nodal_time_unit: Literal["month"]
-    distant_survival_law: Literal["cisnet_subtype_survival"]
+    distant_survival_law: Literal["uncured_weibull_mixture"]
 
 
 class Inputs(Frozen):
@@ -175,6 +175,19 @@ class Treatment(Frozen):
     in_situ_baseline_cure: Probability
 
 
+class SurvivalPreparation(Frozen):
+    scale_bounds: tuple[Positive, Positive]
+    shape_bounds: tuple[Positive, Positive]
+    optimizer_tolerance: Positive
+    max_evaluations: Count
+
+    @model_validator(mode="after")
+    def ordered_bounds(self) -> SurvivalPreparation:
+        if any(a >= b for a, b in (self.scale_bounds, self.shape_bounds)):
+            raise ValueError("Survival preparation bounds must increase")
+        return self
+
+
 class ClinicalCalibration(Frozen):
     reference_tumors: Count
     reference_years: Positive
@@ -195,6 +208,22 @@ class DetectionCalibration(Frozen):
     max_iterations: Count
     optimizer_tolerance: Positive
     match_tolerance: Probability
+
+    intercept_bounds: tuple[float, float]
+    slope_bounds: tuple[Nonnegative, Positive]
+
+    @model_validator(mode="after")
+    def curve_bounds(self) -> DetectionCalibration:
+        if not (
+            self.intercept_bounds[0] <= 0 <= self.intercept_bounds[1]
+            and self.slope_bounds[0] <= 1 <= self.slope_bounds[1]
+            and self.intercept_bounds[0] < self.intercept_bounds[1]
+            and self.slope_bounds[0] < self.slope_bounds[1]
+        ):
+            raise ValueError(
+                "Detection bounds must increase and contain the initial curve (0,1)"
+            )
+        return self
 
 
 class ScalarSource(Frozen):
@@ -376,6 +405,7 @@ class AUCDefaults(Frozen):
 
 
 class AUCSpecification(ScalarSpecification):
+    construction: Literal["analytic"] = "analytic"
     roc_family: ROCFamily = SimpleROCFamily(kind="binormal_equal")
     occult_scores: OccultScores = GaussianOccultScores(kind="gaussian_noise")
 
@@ -1001,6 +1031,7 @@ class Settings(Frozen):
     reference: str
     analyses: tuple[Literal["valuation_psa", "sensitivity"], ...]
     inputs: Inputs
+    survival_preparation: SurvivalPreparation
     clinical_calibration: ClinicalCalibration
     detection_calibration: DetectionCalibration
     population: Population
@@ -1368,9 +1399,7 @@ def merge_checked(
                     raise ValueError("AUC generator must match the selected ROC family")
                 result["generator"] = generator
                 if "construction" not in patch:
-                    result["construction"] = (
-                        "fit" if kind == "binormal_equal" else "analytic"
-                    )
+                    result["construction"] = "analytic"
             continue
         if (
             key == "score_scale"

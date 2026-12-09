@@ -461,17 +461,11 @@ def _roc_prediction_view(
         row["model_id"]: row
         for row in tables.get("roc_summary", pl.DataFrame()).to_dicts()
     }
-    rows, measurements, notes = [], [], []
+    rows, notes = [], []
     for key in keys:
         calibration = records["calibration"].get(key, {})
-        check = records["validation"].get(key, {})
         summary = summaries.get(key, {})
-        independent = _number(check.get("achieved"))
-        lower, upper = _bounds(check, "achieved")
-        if _finite(lower) and _finite(upper):
-            independent += f" ({_number(float(check['confidence']) * 100, 0)}% CI {_number(lower)}–{_number(upper)})"
-        else:
-            independent += " (CI unavailable)"
+        independent = "Not needed for this prediction method"
         rows.append(
             {
                 "Model": labels.get(key, key),
@@ -481,10 +475,9 @@ def _roc_prediction_view(
                     else "Theoretical AUC"
                 ): _number(calibration.get("theoretical_auc")),
                 "AUC in calibration sample": _number(calibration.get("achieved")),
-                "AUC in independent sample": independent,
-                "Independent support": _prediction_support(check, binary=True),
+                "Prediction validation": independent,
                 "Published AUC": _number(summary.get("published_auc")),
-                "Harrell C-index (not targeted)": _number(
+                "Evaluation C-index (not targeted)": _number(
                     summary.get("secondary_cindex")
                 ),
                 "Published C-index (comparison only)": _number(
@@ -495,33 +488,18 @@ def _roc_prediction_view(
                 ),
             }
         )
-        measurements.append(
-            {
-                "model_id": key,
-                "sample_counts": check.get("sample_counts"),
-                "n_comparable": check.get("n_comparable"),
-                "bootstrap_samples": check.get("bootstrap_samples"),
-                "bootstrap_successes": check.get("bootstrap_successes"),
-                "AUC reason": check.get("reason"),
-                "C-index reason": summary.get("secondary_cindex_reason"),
-            }
-        )
-        if check.get("reason"):
-            notes.append(f"{labels.get(key, key)}: {_explanation(check['reason'])}")
     frame = pl.DataFrame(rows, infer_schema_length=None)
     if metric != "ROC AUC":
         frame = frame.drop(
             "Published AUC",
-            "Harrell C-index (not targeted)",
+            "Evaluation C-index (not targeted)",
             "Published C-index (comparison only)",
         )
     return {
         "metric": metric,
         "table": _table(frame, labels),
         "fitting": _table(pl.DataFrame(), labels),
-        "independent": _table(
-            pl.DataFrame(measurements, infer_schema_length=None), labels
-        ),
+        "independent": _table(pl.DataFrame(), labels),
         "notes": notes,
         "failures": [],
     }
@@ -1539,9 +1517,7 @@ def _roc_figures(
                 color=color,
                 linestyle="--",
                 alpha=0.7,
-                label=None
-                if families
-                else f"{labels.get(key, key)} independent sample",
+                label=None if families else f"{labels.get(key, key)} evaluation women",
             )
     axis.set(
         xlim=(0, 1),
@@ -1550,7 +1526,7 @@ def _roc_figures(
         ylabel="Sensitivity (true-positive rate)",
     )
     if families:
-        axis.plot([], [], color="#465467", linestyle="--", label="Independent sample")
+        axis.plot([], [], color="#465467", linestyle="--", label="Evaluation women")
         axis.legend(
             loc="upper center",
             bbox_to_anchor=(0.5, -0.16),
@@ -1565,8 +1541,8 @@ def _roc_figures(
             bundle,
             figure,
             "roc_comparison.png",
-            "Population and independent ROC curves",
-            "Solid lines show supplied ROC paths or population curves implied by the selected AUC family. Dashed lines show the empirical ROC in independent women. Dotted lines identify original source paths when supplied curves were varied.",
+            "Population and evaluation ROC curves",
+            "Solid lines show supplied ROC paths or population curves implied by the selected AUC family. Dashed lines show the empirical ROC in evaluation women. Dotted lines identify original source paths when supplied curves were varied.",
             dpi,
         )
     ]
@@ -1603,7 +1579,7 @@ def _roc_figures(
             if not predictions.is_empty():
                 sample = predictions.filter(
                     (pl.col("model_id") == key)
-                    & (pl.col("role") == "validation")
+                    & (pl.col("role") == "evaluation")
                     & pl.col("endpoint_status").is_in(statuses)
                 )
                 if len(sample):
@@ -1614,7 +1590,7 @@ def _roc_figures(
                         histtype="step",
                         linestyle="--",
                         color=color,
-                        label=f"{group}: independent sample",
+                        label=f"{group}: evaluation women",
                     )
         axis.set(
             title=labels.get(key, key),
@@ -1899,7 +1875,7 @@ def _score_scale_figures(bundle, tables, dpi, labels) -> list[dict[str, str]]:
                 figure,
                 f"score_distribution_{key}.png",
                 f"{labels.get(key, key)}: score distributions",
-                f"Independent validation women. Each group is scaled to area one: height is density, not the number or percentage of women, and can exceed one in narrow score bins. Women with a tumor already present at entry are excluded from this future biological-onset measure, but remain in screening and outcome calculations. The dotted line is the specified non-case distribution. Non-case scale: {json.dumps(scale, sort_keys=True)}. {weight_note}Hard cutoffs use final-score units directly; equal scores remain together at a cutoff.",
+                f"Evaluation women. Each group is scaled to area one: height is density, not the number or percentage of women, and can exceed one in narrow score bins. Women with a tumor already present at entry are excluded from this future biological-onset measure, but remain in screening and outcome calculations. The dotted line is the specified non-case distribution. Non-case scale: {json.dumps(scale, sort_keys=True)}. {weight_note}Hard cutoffs use final-score units directly; equal scores remain together at a cutoff.",
                 dpi,
             )
         )

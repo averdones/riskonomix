@@ -9,7 +9,7 @@ comparators = ["conventional"]
 [overrides]
 analyses = ["valuation_psa"]
 [overrides.population]
-# An initial browser run uses 10,000 evaluation women. Preparation sizes are unchanged.
+# An initial browser run uses 10,000 evaluation women. Prediction preparation populations are generated only when needed.
 cohort_n = 1000
 replications = 10
 [overrides.execution]

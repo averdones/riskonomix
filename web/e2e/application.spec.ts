@@ -101,12 +101,12 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await expect(table.getByText(/Ages 50–74 · every 3/)).toHaveCount(1);
 
   // The same scores under a second schedule.
-  await table
-    .getByRole("button", { name: "Actions for Uploaded ROC" })
-    .click();
+  await table.getByRole("button", { name: "Actions for Uploaded ROC" }).click();
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await table
-    .getByRole("button", { name: /^Screening schedule for Uploaded ROC.*\(2\)/ })
+    .getByRole("button", {
+      name: /^Screening schedule for Uploaded ROC.*\(2\)/,
+    })
     .click();
   await page.getByRole("menuitem", { name: /^Risk-based schedule/ }).click();
   await expect(
@@ -129,6 +129,15 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await expect(
     page.getByRole("button", { name: "Cancel simulation" }),
   ).toBeVisible();
+  const stages = page.getByRole("list", { name: "Simulation stages" });
+  await expect(
+    stages.getByText("Generate evaluation women", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    stages
+      .getByText("Generate prediction validation women", { exact: true })
+      .locator("../.."),
+  ).toHaveAttribute("data-state", "not_needed");
   await page.reload(); // The worker survives the browser's lifecycle.
   await page
     .getByRole("navigation", { name: "Main navigation" })
@@ -141,6 +150,20 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await expect(
     page.getByRole("heading", { name: "How sure is the ranking?" }),
   ).toBeVisible({ timeout: 90_000 });
+  await expect(
+    stages
+      .getByText("Finalize saved results", { exact: true })
+      .locator("../.."),
+  ).toHaveAttribute("data-state", "completed");
+  await expect(
+    stages.locator('[data-state="waiting"], [data-state="running"]'),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Research simulation. Not clinical advice or a validated reproduction of CISNET Model W.",
+      { exact: false },
+    ),
+  ).toHaveCount(0);
   await expect(page.locator(".chart svg.marks")).toBeVisible();
   await page.getByRole("radio", { name: "Table" }).click();
   await expect(
@@ -213,7 +236,9 @@ test("the guide opens on the first visit only and offers starting points", async
   await page.goto("/");
   const guide = page.getByRole("dialog", { name: "How Riskonomix works" });
   await expect(guide).toBeVisible();
-  await guide.getByRole("button", { name: /^One model, two schedules/ }).click();
+  await guide
+    .getByRole("button", { name: /^One model, two schedules/ })
+    .click();
   await page.getByRole("button", { name: "Use example" }).click();
   await expect(guide).toBeHidden();
   const table = page.getByRole("table", { name: "Strategies" });
@@ -247,9 +272,9 @@ test("mobile builder, advanced settings and storage remain usable", async ({
   await request.put("/api/draft", { data: { configuration: c } });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: /^Population/ }),
-  ).toContainText("10,000 women");
+  await expect(page.getByRole("button", { name: /^Population/ })).toContainText(
+    "10,000 women",
+  );
   expect(await horizontalOverflow(page)).toEqual([]);
 
   await page.getByRole("link", { name: /^Advanced settings/ }).click();
@@ -269,6 +294,6 @@ test("mobile builder, advanced settings and storage remain usable", async ({
     page.getByRole("heading", { name: "Storage", exact: true }),
   ).toBeVisible();
   const path = page.locator(".path-field code");
-  await expect(path).toHaveText(/^\/.*\.riskonomix\/browser-tests$/);
+  await expect(path).toHaveText(/^\/.*\/riskonomix-browser-tests-[^/]+$/);
   expect(await horizontalOverflow(page)).toEqual([]);
 });

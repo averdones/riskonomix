@@ -313,6 +313,7 @@ TABLE_SCHEMAS: dict[str, pl.Schema] = {
     ),
     "detection_curves": pl.Schema(
         {
+            "interval": pl.String,
             "age_group": pl.String,
             "density": pl.String,
             **dict.fromkeys("diameter_cm probability".split(), pl.Float64),

@@ -13,6 +13,7 @@ from riskonomix.density import density_at, draw_density, validate_trajectory
 from riskonomix.inputs import SUBTYPES, InputData, load_inputs, survival_quantile
 from riskonomix.prediction import Endpoint
 from riskonomix.randomness import rng_for, uniform
+from riskonomix.survival_model import UncuredSurvivalModel, prepare_survival
 
 if TYPE_CHECKING:
     from riskonomix.detection import DetectionModel
@@ -281,11 +282,11 @@ def assign_subtype(
 
 
 def cancer_death_age(
-    episode: Episode, subtype: str, inputs: InputData, cycle: float
+    episode: Episode, subtype: str, survival_model: UncuredSurvivalModel, cycle: float
 ) -> float | None:
     if episode.distant_age is None or episode.lmp:
         return None
-    curve = inputs.curve(subtype, "distant", episode.distant_age, 0.0)
+    curve = survival_model.curve(subtype, episode.distant_age)
     duration = survival_quantile(curve, episode.survival_draw)
     if math.isinf(duration):
         return None
@@ -352,7 +353,9 @@ def prepare_candidate(
             distant = episode.tumor_at(episode.distant_age)
             assert distant is not None
             subtype = assign_subtype(episode, distant, False, inputs)
-            death = cancer_death_age(episode, subtype, inputs, d.cycle_years)
+            death = cancer_death_age(
+                episode, subtype, prepare_survival(settings, inputs), d.cycle_years
+            )
             if death is not None and death < p.entry_age:
                 reference_cancer_death = death
         for tumor in episode.trajectory:
@@ -528,7 +531,9 @@ def simulate_branch(
             assert distant is not None
             if subtype is None:
                 subtype = assign_subtype(episode, distant, False, inputs)
-            potential_death = cancer_death_age(episode, subtype, inputs, d.cycle_years)
+            potential_death = cancer_death_age(
+                episode, subtype, prepare_survival(settings, inputs), d.cycle_years
+            )
             clock_started = True
             log(
                 time,
@@ -651,6 +656,8 @@ def simulate_branch(
                             calendar_year(age, settings),
                             inputs,
                             density=density_at(history.density, age),
+                            gap=gap,
+                            first_gap=det.specificity_first_gap_years,
                         )
                         if detector is not None
                         else inputs.screen_probability(

@@ -24,6 +24,10 @@ _current: ContextVar[Reporter | None] = ContextVar("riskonomix_progress", defaul
 _observer: ContextVar[Callable[[ProgressEvent], None] | None] = ContextVar(
     "riskonomix_observer", default=None
 )
+_active_step: ContextVar[tuple[str, str] | None] = ContextVar(
+    "riskonomix_step", default=None
+)
+
 _cancelled: ContextVar[Callable[[], bool] | None] = ContextVar(
     "riskonomix_cancelled", default=None
 )
@@ -40,6 +44,8 @@ class ProgressEvent:
     completed: int | None = None
     total: int | None = None
     unit: str = ""
+    step_id: str | None = None
+    state: str | None = None
 
 
 def checkpoint() -> None:
@@ -57,11 +63,25 @@ def emit(
     completed: int | None = None,
     total: int | None = None,
     unit: str = "",
+    *,
+    step_id: str | None = None,
+    state: str | None = None,
 ) -> None:
     checkpoint()
     observer = _observer.get()
+    active_step = _active_step.get()
     if observer is not None:
-        observer(ProgressEvent(kind, label, completed, total, unit))
+        observer(
+            ProgressEvent(
+                kind,
+                label,
+                completed,
+                total,
+                unit,
+                step_id or (active_step[0] if active_step else None),
+                state,
+            )
+        )
 
 
 @contextmanager
@@ -77,6 +97,27 @@ def observe(
     finally:
         _observer.reset(token)
         _cancelled.reset(cancel_token)
+
+
+def finish_step(state: str = "completed") -> None:
+    reporter = current()
+    if reporter is not None and reporter.context:
+        return
+    active = _active_step.get()
+    if active is not None and active[1] == "running":
+        _active_step.set((active[0], state))
+        emit("step", "", step_id=active[0], state=state)
+
+
+def start_step(identifier: str) -> None:
+    reporter = current()
+    if reporter is not None and reporter.context:
+        return
+    if _active_step.get() == (identifier, "running"):
+        return
+    finish_step()
+    _active_step.set((identifier, "running"))
+    emit("step", "", step_id=identifier, state="running")
 
 
 def duration(seconds: float) -> str:
@@ -138,6 +179,10 @@ class Task:
             r.bars.update(self.bar_id, completed=self.completed, percentage=percentage)
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        if exc is not None:
+            finish_step(
+                "cancelled" if isinstance(exc, SimulationCancelled) else "failed"
+            )
         r = self.reporter
         if r is None:
             return
@@ -232,6 +277,7 @@ def session(enabled: bool, console: Console | None = None) -> Generator[Reporter
         return
     reporter = Reporter(enabled, console)
     token = _current.set(reporter)
+    step_token = _active_step.set(None)
     live = Live(
         console=reporter.console,
         get_renderable=reporter.render,
@@ -255,6 +301,7 @@ def session(enabled: bool, console: Console | None = None) -> Generator[Reporter
     finally:
         live.stop()
         _current.reset(token)
+        _active_step.reset(step_token)
 
 
 def operation(mode: str) -> Callable:
@@ -339,9 +386,13 @@ def introduction(config: Mapping[str, Any], mode: str = "Run study") -> None:
             f"{p['replications']:,} replications × {p['cohort_n']:,}"
         )
     )
+    from riskonomix.config import Settings
+    from riskonomix.preparation import prediction_preparation
+
+    populations = prediction_preparation(Settings.model_validate(config))
     r.console.print(
         Text(
-            f"Prediction samples: {p['calibration_n']:,} fitting · {p['validation_n']:,} independent checking"
+            f"Prediction samples: {populations.calibration_n:,} calibration · {populations.validation_n:,} validation"
         )
     )
     r.console.print(

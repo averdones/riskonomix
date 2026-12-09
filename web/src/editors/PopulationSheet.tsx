@@ -1,4 +1,6 @@
-import type { Configuration } from "../api";
+import { useEffect, useState } from "react";
+import { send, type Configuration } from "../api";
+import type { components } from "../generated/api";
 import {
   POPULATION_PRESETS,
   evaluationWomen,
@@ -19,6 +21,25 @@ export function PopulationSheet({
   change: (fn: (c: Configuration) => void) => void;
   close: () => void;
 }) {
+  const [preparation, setPreparation] = useState<
+    components["schemas"]["PreparationResponse"] | null
+  >(null);
+  useEffect(() => {
+    let current = true;
+    setPreparation(null);
+    send<components["schemas"]["PreparationResponse"]>("/preparation", {
+      configuration: config,
+    })
+      .then((value) => {
+        if (current) setPreparation(value);
+      })
+      .catch(() => {
+        if (current) setPreparation(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, [config]);
   const preset = populationPreset(config);
   const p = config.population;
   return (
@@ -61,7 +82,11 @@ export function PopulationSheet({
             label: (
               <span className="preset-option">
                 Custom
-                <small>{preset === "custom" ? formatNumber(evaluationWomen(config), 0) : "Any size"}</small>
+                <small>
+                  {preset === "custom"
+                    ? formatNumber(evaluationWomen(config), 0)
+                    : "Any size"}
+                </small>
               </span>
             ),
           },
@@ -69,8 +94,8 @@ export function PopulationSheet({
       />
       <section className="sheet-section">
         <p className="muted small">
-          Women are simulated in independent groups (replications). Intervals
-          in the results describe how much results vary between groups.
+          Women are simulated in independent groups (replications). Intervals in
+          the results describe how much results vary between groups.
         </p>
         <div className="form-grid">
           <Field label="Groups (replications)">
@@ -104,11 +129,26 @@ export function PopulationSheet({
           <h3>Preparing the risk models</h3>
         </div>
         <p className="muted small">
-          Separate simulated women are used to set up the risk models:{" "}
-          {formatNumber(p.calibration_n, 0)} for calibration (fitting scores
-          and percentile cutoffs) and {formatNumber(p.validation_n, 0)} for an
-          independent accuracy check. They are not part of the results.{" "}
-          <a href={href({ name: "settings", group: "population" })} onClick={close}>
+          {preparation ? (
+            <>
+              Calibration:{" "}
+              {preparation.calibration_n
+                ? `${formatNumber(preparation.calibration_n, 0)} women for C-index fitting or percentile cutoffs.`
+                : "Not needed for these models and cutoffs."}{" "}
+              Validation:{" "}
+              {preparation.validation_n
+                ? `${formatNumber(preparation.validation_n, 0)} women for C-index models.`
+                : "Not needed for these prediction methods."}{" "}
+              Evaluation women supply the reported costs and health
+              outcomes.{" "}
+            </>
+          ) : (
+            "Calibration women are used only for C-index fitting or percentile cutoffs. Validation women are used only for C-index models. "
+          )}
+          <a
+            href={href({ name: "settings", group: "population" })}
+            onClick={close}
+          >
             Change in advanced settings
           </a>
         </p>

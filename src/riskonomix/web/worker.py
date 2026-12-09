@@ -7,7 +7,6 @@ import json
 import os
 import sys
 import time
-from dataclasses import asdict
 from pathlib import Path
 
 from riskonomix import StageError, Study, StudyResults, progress
@@ -21,6 +20,7 @@ def execute(root: Path, identifier: str) -> None:
     parent_pid = os.getppid()
     last = 0.0
     bundle = None
+    saved_progress = store.get(identifier)["progress"]
 
     def cancelled():
         return (run_dir / "cancel").exists() or os.getppid() != parent_pid
@@ -31,8 +31,33 @@ def execute(root: Path, identifier: str) -> None:
             bundle = event.label
             store.update(identifier, bundle=bundle)
         timestamp = time.monotonic()
-        if event.kind in {"stage", "warning"} or timestamp - last >= 0.3:
-            store.update(identifier, progress=asdict(event))
+        step = next(
+            (
+                row
+                for row in saved_progress.get("steps", [])
+                if row["id"] == event.step_id
+            ),
+            None,
+        )
+        if step is not None:
+            if event.kind == "step":
+                step["state"] = event.state
+            elif event.kind in {"task", "progress"}:
+                step.update(
+                    completed=event.completed,
+                    total=event.total,
+                    unit=event.unit,
+                    detail=event.label,
+                )
+        if event.label and event.kind != "bundle":
+            saved_progress.update(
+                label=event.label,
+                completed=event.completed,
+                total=event.total,
+                unit=event.unit,
+            )
+        if event.kind in {"step", "stage", "warning"} or timestamp - last >= 0.3:
+            store.update(identifier, progress=saved_progress)
             last = timestamp
 
     with (root / ".worker.lock").open("a+") as lock:
@@ -49,6 +74,11 @@ def execute(root: Path, identifier: str) -> None:
                     config["execution"]["progress"] = False
                     result = Study.from_config(config).run()
                 else:
+                    progress.start_step(
+                        "reanalysis"
+                        if request["kind"] == "reanalysis"
+                        else "presentation"
+                    )
                     parent = store.get(request["parent_id"])
                     source = StudyResults.load(parent["bundle"])
                     if request["kind"] == "reanalysis":
@@ -67,19 +97,19 @@ def execute(root: Path, identifier: str) -> None:
                     for s, v in statuses.items()
                     if v["status"] == "failed" and s != "presentation"
                 ]
+                progress.finish_step()
                 store.finish(
                     identifier,
                     "failed" if numerical_failures else "completed",
                     bundle=str(result.output_dir),
                     error="; ".join(numerical_failures) or None,
-                    progress={
-                        "kind": "stage",
-                        "label": "Simulation complete; report unavailable"
-                        if statuses.get("presentation", {}).get("status") == "failed"
-                        else "Complete",
-                    },
+                    progress={**saved_progress, "label": "Complete"},
                 )
         except Exception as exc:
+            for row in saved_progress.get("steps", []):
+                if row["state"] == "running":
+                    row["state"] = "cancelled" if cancelled() else "failed"
+            store.update(identifier, progress=saved_progress)
             if isinstance(exc, StageError):
                 bundle = str(exc.output_dir)
             store.finish(

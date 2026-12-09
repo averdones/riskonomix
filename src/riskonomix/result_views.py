@@ -6,6 +6,8 @@ from collections import Counter
 
 import polars as pl
 
+from riskonomix.preparation import prediction_preparation
+
 
 def clinical_summary(frame: pl.DataFrame) -> pl.DataFrame:
     if frame.is_empty() or not {"strategy", "replication"}.issubset(frame.columns):
@@ -105,7 +107,7 @@ def result_payload(result) -> dict:
     for name, label in (
         ("clinical_calibration", "Clinical cure targets"),
         ("detection_calibration", "Mammography calibration targets"),
-        ("detection_validation", "Independent mammography targets"),
+        ("detection_validation", "Mammography validation targets"),
     ):
         rows = tables.get(name, [])
         if rows:
@@ -123,6 +125,7 @@ def result_payload(result) -> dict:
         "reference": settings.reference,
         "labels": labels,
         "settings": settings.model_dump(mode="json"),
+        "preparation": prediction_preparation(settings).to_dict(),
         "statuses": result.statuses(),
         "provenance": read_json(result.output_dir / "metadata/provenance.json"),
         "storage": read_json(result.output_dir / "metadata/storage.json"),

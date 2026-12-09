@@ -13,7 +13,14 @@ import { api, send, type Run, type Results } from "../api";
 import { isActive } from "../App";
 import { formatDateTime, formatDuration, formatNumber } from "../lib/format";
 import { href, navigate } from "../lib/router";
-import { Button, Callout, EmptyState, ErrorNote, Menu, StatusPill } from "../ui/controls";
+import {
+  Button,
+  Callout,
+  EmptyState,
+  ErrorNote,
+  Menu,
+  StatusPill,
+} from "../ui/controls";
 import { ResultView } from "../results/ResultView";
 import { ReanalyzeSheet } from "../results/ReanalyzeSheet";
 import { runTitle } from "./Runs";
@@ -65,8 +72,14 @@ export function RunDetail({
   }, [id, done, refreshRuns]);
 
   if (!run)
-    return error ? <ErrorNote message={error} /> : <p className="muted">Loading run…</p>;
-  const parent = run.parent_id ? runs.find((r) => r.id === run.parent_id) : null;
+    return error ? (
+      <ErrorNote message={error} />
+    ) : (
+      <p className="muted">Loading run…</p>
+    );
+  const parent = run.parent_id
+    ? runs.find((r) => r.id === run.parent_id)
+    : null;
   const start = async (path: string) => {
     try {
       const next = await send<Run>(path, {});
@@ -105,7 +118,10 @@ export function RunDetail({
         </div>
         <div className="inline-actions header-buttons">
           {result && (
-            <Button icon={SlidersHorizontal} onClick={() => setReanalyzing(true)}>
+            <Button
+              icon={SlidersHorizontal}
+              onClick={() => setReanalyzing(true)}
+            >
               Reanalyze
             </Button>
           )}
@@ -156,12 +172,25 @@ export function RunDetail({
         </div>
       </header>
       <ErrorNote message={error} onDismiss={() => setError(null)} />
+      {!active && run.progress.steps?.length > 0 && (
+        <Progress run={run} cancel={() => {}} />
+      )}
       {active ? (
-        <Progress run={run} cancel={() => void send<Run>(`/runs/${run.id}/cancel`, {}).then(setRun).catch((e) => setError(e.message))} />
+        <Progress
+          run={run}
+          cancel={() =>
+            void send<Run>(`/runs/${run.id}/cancel`, {})
+              .then(setRun)
+              .catch((e) => setError(e.message))
+          }
+        />
       ) : (
         <>
           {run.error && (
-            <Callout tone={run.status === "failed" ? "danger" : "warning"} title={`Run ${run.status}`}>
+            <Callout
+              tone={run.status === "failed" ? "danger" : "warning"}
+              title={`Run ${run.status}`}
+            >
               <span className="pre-line">{run.error}</span>
             </Callout>
           )}
@@ -179,19 +208,14 @@ export function RunDetail({
           )}
         </>
       )}
-      <p className="footnote">
-        Research simulation. Not clinical advice or a validated reproduction of
-        CISNET Model W.{" "}
-        <a href="/api/guides/methods" target="_blank" rel="noreferrer">
-          Methods and limitations
-        </a>
-      </p>
       {reanalyzing && result && (
         <ReanalyzeSheet
           result={result}
           close={() => setReanalyzing(false)}
           submit={async (overrides) => {
-            const next = await send<Run>(`/runs/${run.id}/reanalyze`, { overrides });
+            const next = await send<Run>(`/runs/${run.id}/reanalyze`, {
+              overrides,
+            });
             setReanalyzing(false);
             refreshRuns();
             navigate({ name: "run", id: next.id });
@@ -208,11 +232,17 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const p = run.progress as {
-    label?: string;
-    completed?: number | null;
-    total?: number | null;
-    unit?: string;
+  const p = run.progress;
+  const active = run.status === "running" || run.status === "cancelling";
+  const states: Record<string, string> = {
+    waiting: "Waiting",
+    running: "Running",
+    completed: "Completed",
+    reused: "Reused",
+    not_needed: "Not needed",
+    failed: "Failed",
+    cancelled: "Cancelled",
+    interrupted: "Interrupted",
   };
   const determinate = typeof p.total === "number" && p.total > 0;
   const fraction = determinate ? Math.min(1, (p.completed ?? 0) / p.total!) : 0;
@@ -221,38 +251,80 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
       <div className="progress-heading">
         <div>
           <span className="muted small">
-            {run.status === "cancelling" ? "Stopping" : "Running"} ·{" "}
-            {formatDuration(now - new Date(run.created_at).getTime())} elapsed
+            {active
+              ? run.status === "cancelling"
+                ? "Stopping"
+                : "Running"
+              : "Simulation stages"}
+            {active && (
+              <>
+                {" "}
+                · {formatDuration(
+                  now - new Date(run.created_at).getTime(),
+                )}{" "}
+                elapsed
+              </>
+            )}
           </span>
           <h2>{String(p.label || "Preparing your simulation")}</h2>
         </div>
-        {determinate && <span className="progress-percent">{Math.round(fraction * 100)}%</span>}
+        {active && determinate && (
+          <span className="progress-percent">
+            {Math.round(fraction * 100)}%
+          </span>
+        )}
       </div>
-      <div
-        className={`progress-track ${determinate ? "" : "indeterminate"}`}
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={determinate ? p.total! : undefined}
-        aria-valuenow={determinate ? (p.completed ?? 0) : undefined}
-        aria-label="Simulation progress"
-      >
-        <span style={determinate ? { width: `${fraction * 100}%` } : undefined} />
-      </div>
-      <div className="progress-footer">
-        <span className="muted small">
-          {determinate
-            ? `${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
-            : "Running locally. You can leave this page and come back later."}
-        </span>
-        <Button
-          icon={Square}
-          size="sm"
-          disabled={run.status === "cancelling"}
-          onClick={cancel}
+      {active && (
+        <div
+          className={`progress-track ${determinate ? "" : "indeterminate"}`}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={determinate ? p.total! : undefined}
+          aria-valuenow={determinate ? (p.completed ?? 0) : undefined}
+          aria-label="Simulation progress"
         >
-          {run.status === "cancelling" ? "Stopping…" : "Cancel simulation"}
-        </Button>
-      </div>
+          <span
+            style={determinate ? { width: `${fraction * 100}%` } : undefined}
+          />
+        </div>
+      )}
+      <ol className="progress-steps" aria-label="Simulation stages">
+        {p.steps.map((step) => (
+          <li key={step.id} data-state={step.state}>
+            <span className="progress-step-state">
+              {states[step.state] ?? step.state}
+            </span>
+            <div>
+              <strong>{step.label}</strong>
+              {step.state === "running" && step.detail && (
+                <p className="muted small">
+                  {step.detail}
+                  {step.total != null
+                    ? `: ${formatNumber(step.completed ?? 0, 0)} of ${formatNumber(step.total, 0)} ${step.unit}`
+                    : ""}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {active && (
+        <div className="progress-footer">
+          <span className="muted small">
+            {determinate
+              ? `${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
+              : "Running locally. You can leave this page and come back later."}
+          </span>
+          <Button
+            icon={Square}
+            size="sm"
+            disabled={run.status === "cancelling"}
+            onClick={cancel}
+          >
+            {run.status === "cancelling" ? "Stopping…" : "Cancel simulation"}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

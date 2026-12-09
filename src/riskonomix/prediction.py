@@ -554,12 +554,14 @@ class GaussianAUCGenerator(GaussianCIndexGenerator):
         width_tolerance: float = 1e-10,
         bootstrap_samples: int = 100,
         confidence: float = 0.95,
-        construction: str = "fit",
+        construction: str = "analytic",
         specification: AUCDefinition | None = None,
         defaults: AUCDefaults | None = None,
     ) -> None:
-        if construction not in {"fit", "analytic"}:
-            raise ValueError("Unknown Gaussian AUC construction")
+        if construction != "analytic":
+            raise ValueError(
+                "Supplied AUC uses analytic construction; sample-based fitting is not supported"
+            )
         self.construction = construction
         self.specification = specification
         self.defaults = defaults
@@ -580,14 +582,15 @@ class GaussianAUCGenerator(GaussianCIndexGenerator):
             confidence=confidence,
         )
 
+    def construct(self) -> FitResult:
+        return self.fit((), np.empty(0))
+
     def fit(
         self, endpoints: tuple[Endpoint, ...] | list[Endpoint], noise: ArrayLike
     ) -> FitResult:
         fit = self._fit_equal(endpoints, noise)
         if self.specification is not None and self.defaults is not None and fit.success:
-            law = construct_law(
-                self.specification, self.defaults, self.noise_sd, fit.coefficient
-            )
+            law = construct_law(self.specification, self.defaults, self.noise_sd)
             return replace(fit, law=law)
         return fit
 
@@ -611,8 +614,6 @@ class GaussianAUCGenerator(GaussianCIndexGenerator):
     def _fit_equal(
         self, endpoints: tuple[Endpoint, ...] | list[Endpoint], noise: ArrayLike
     ) -> FitResult:
-        if self.construction == "fit":
-            return super().fit(endpoints, noise)
         if not 0 < self.target < 1:
             raise ValueError(
                 "Analytic Gaussian AUC must be strictly between zero and one"
@@ -682,6 +683,9 @@ class FamilyAUCGenerator:
         self.model_id, self.spec, self.defaults = model_id, spec, defaults
         self.noise_mean, self.noise_sd = noise_mean, noise_sd
         self.bootstrap_samples, self.confidence = bootstrap_samples, confidence
+
+    def construct(self) -> FitResult[None]:
+        return self.fit((), np.empty(0))
 
     def fit(self, endpoints: tuple[Endpoint, ...], noise: ArrayLike) -> FitResult[None]:
         metric = _BinaryAUCMetric(endpoints)

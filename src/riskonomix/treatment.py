@@ -32,6 +32,7 @@ from riskonomix.inputs import (
     size_group,
     survival,
 )
+from riskonomix.survival_model import prepare_survival
 
 
 def regimen_for(
@@ -66,16 +67,14 @@ def regimen_for(
 
 
 def treatment_survival(
-    survival_probability: float, effect: float, years: float
+    baseline_survival: float, effect: float, background_survival: float
 ) -> float:
-    """Historical annual mortality-odds conversion, not a hazard-ratio transform."""
-    if not 0 <= survival_probability <= 1 or not 0 <= effect <= 1 or years <= 0:
-        raise ValueError("Invalid survival, effect or horizon")
-    annual_survival = survival_probability ** (1 / years)
-    denominator = annual_survival + effect * (1 - annual_survival)
-    if denominator == 0:
-        raise ValueError("Undefined mortality-odds conversion")
-    return (annual_survival / denominator) ** years
+    """Apply the treatment multiplier to cancer hazard, never background mortality."""
+    if not (0 <= baseline_survival <= background_survival <= 1 and 0 <= effect <= 1):
+        raise ValueError("Invalid baseline survival, effect or background survival")
+    if background_survival == 0:
+        return 0.0
+    return background_survival * (baseline_survival / background_survival) ** effect
 
 
 def solve_mixture(
@@ -234,7 +233,8 @@ def fit_cures(settings: Settings, inputs: InputData) -> CureModel:
     cured_sum, uncured_sum, target_sum = (np.zeros(shape) for _ in range(3))
     square_sum, contributing = np.zeros(shape), np.zeros(shape, dtype=int)
     distant_curves = [
-        [inputs.curve(s, "distant", a, 0) for a in (40, 60)] for s in SUBTYPES
+        [prepare_survival(settings, inputs).curve(s, a) for a in (40, 60)]
+        for s in SUBTYPES
     ]
     # All source distant curves have two distinct age profiles. This is verified
     # by the input loader, rather than inferred from the sheet's row ordering.
@@ -390,7 +390,7 @@ def fit_cures(settings: Settings, inputs: InputData) -> CureModel:
                             for array in (cured_sum, uncured_sum, target_sum)
                         )
                         treated_target = treatment_survival(
-                            baseline_target, effect, horizon
+                            baseline_target, effect, cured
                         )
                         baseline_fit, baseline_status, baseline_residual = (
                             solve_mixture(
@@ -418,7 +418,7 @@ def fit_cures(settings: Settings, inputs: InputData) -> CureModel:
                         _, previous_status, previous_residual = solve_mixture(
                             old_cured,
                             old_uncured,
-                            treatment_survival(old_target, effect, horizon),
+                            treatment_survival(old_target, effect, old_cured),
                             c.minimum_denominator,
                         )
                     cells.append(

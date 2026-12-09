@@ -422,7 +422,11 @@ def test_background_death_preempts_onset(settings):
 def test_minimum_cycle_survival_and_age_at_distant(settings):
     data = load_inputs()
     e = replace(woman(distant_age=51).episodes[0], survival_draw=0.0)
-    assert cancer_death_age(e, "ER+HER2+", data, 0.5) == 51.5
+    from riskonomix.survival_model import prepare_survival
+
+    assert (
+        cancer_death_age(e, "ER+HER2+", prepare_survival(settings, data), 0.5) == 51.5
+    )
 
 
 @pytest.mark.parametrize(

@@ -2,9 +2,47 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Riskonomix",
-    "version": "0.3.1"
+    "version": "0.4.0"
   },
   "paths": {
+    "/api/preparation": {
+      "post": {
+        "summary": "Preparation",
+        "operationId": "preparation_api_preparation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Health",
@@ -890,12 +928,9 @@
         "properties": {
           "construction": {
             "type": "string",
-            "enum": [
-              "fit",
-              "analytic"
-            ],
+            "const": "analytic",
             "title": "Construction",
-            "default": "fit"
+            "default": "analytic"
           },
           "score_scale": {
             "oneOf": [
@@ -1577,6 +1612,36 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Match Tolerance"
+          },
+          "intercept_bounds": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Intercept Bounds"
+          },
+          "slope_bounds": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Slope Bounds"
           }
         },
         "additionalProperties": false,
@@ -1590,7 +1655,9 @@
           "screening_stop_age",
           "max_iterations",
           "optimizer_tolerance",
-          "match_tolerance"
+          "match_tolerance",
+          "intercept_bounds",
+          "slope_bounds"
         ],
         "title": "DetectionCalibration"
       },
@@ -1723,7 +1790,7 @@
           },
           "distant_survival_law": {
             "type": "string",
-            "const": "cisnet_subtype_survival",
+            "const": "uncured_weibull_mixture",
             "title": "Distant Survival Law"
           }
         },
@@ -2825,6 +2892,46 @@
         ],
         "title": "Prediction"
       },
+      "PreparationResponse": {
+        "properties": {
+          "calibration_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calibration Models"
+          },
+          "validation_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Validation Models"
+          },
+          "calibration_n": {
+            "type": "integer",
+            "title": "Calibration N"
+          },
+          "validation_n": {
+            "type": "integer",
+            "title": "Validation N"
+          },
+          "evaluation_n": {
+            "type": "integer",
+            "title": "Evaluation N"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "calibration_models",
+          "validation_models",
+          "calibration_n",
+          "validation_n",
+          "evaluation_n"
+        ],
+        "title": "PreparationResponse"
+      },
       "Presentation": {
         "properties": {
           "score_distribution_bins": {
@@ -2855,6 +2962,72 @@
           "figure_dpi"
         ],
         "title": "Presentation"
+      },
+      "ProgressStep": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "completed",
+              "reused",
+              "not_needed",
+              "failed",
+              "cancelled",
+              "interrupted"
+            ],
+            "title": "State"
+          },
+          "completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "state"
+        ],
+        "title": "ProgressStep"
       },
       "ProperBinormal": {
         "properties": {
@@ -3216,6 +3389,9 @@
       },
       "ResultResponse": {
         "properties": {
+          "preparation": {
+            "$ref": "#/components/schemas/PreparationResponse"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -3295,6 +3471,7 @@
         },
         "type": "object",
         "required": [
+          "preparation",
           "title",
           "reference",
           "labels",
@@ -3307,6 +3484,53 @@
           "scientific_checks"
         ],
         "title": "ResultResponse"
+      },
+      "RunProgress": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": "Preparing simulation"
+          },
+          "completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": ""
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ProgressStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RunProgress"
       },
       "RunRequest": {
         "properties": {
@@ -3347,9 +3571,7 @@
             "$ref": "#/components/schemas/Settings-Output"
           },
           "progress": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Progress"
+            "$ref": "#/components/schemas/RunProgress"
           },
           "error": {
             "anyOf": [
@@ -3910,6 +4132,9 @@
           "inputs": {
             "$ref": "#/components/schemas/Inputs"
           },
+          "survival_preparation": {
+            "$ref": "#/components/schemas/SurvivalPreparation"
+          },
           "clinical_calibration": {
             "$ref": "#/components/schemas/ClinicalCalibration"
           },
@@ -3965,6 +4190,7 @@
           "reference",
           "analyses",
           "inputs",
+          "survival_preparation",
           "clinical_calibration",
           "detection_calibration",
           "population",
@@ -4043,6 +4269,9 @@
           "inputs": {
             "$ref": "#/components/schemas/Inputs"
           },
+          "survival_preparation": {
+            "$ref": "#/components/schemas/SurvivalPreparation"
+          },
           "clinical_calibration": {
             "$ref": "#/components/schemas/ClinicalCalibration"
           },
@@ -4098,6 +4327,7 @@
           "reference",
           "analyses",
           "inputs",
+          "survival_preparation",
           "clinical_calibration",
           "detection_calibration",
           "population",
@@ -4247,6 +4477,61 @@
         ],
         "title": "StrategySpec",
         "description": "An explicit model\u2013policy pairing. No model means conventional screening."
+      },
+      "SurvivalPreparation": {
+        "properties": {
+          "scale_bounds": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Scale Bounds"
+          },
+          "shape_bounds": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Shape Bounds"
+          },
+          "optimizer_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Optimizer Tolerance"
+          },
+          "max_evaluations": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Evaluations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scale_bounds",
+          "shape_bounds",
+          "optimizer_tolerance",
+          "max_evaluations"
+        ],
+        "title": "SurvivalPreparation"
       },
       "Treatment": {
         "properties": {

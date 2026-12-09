@@ -11,7 +11,6 @@ from riskonomix.detection import (
     DetectionModel,
     Performance,
     Reference,
-    curve_constraints,
     fit_detection,
     reference_histories,
     window_diagnoses,
@@ -37,11 +36,9 @@ def settings(**overrides):
 def test_digital_size_knots_age_boundaries_and_calendar_independence():
     model = DetectionModel(
         "cisnet_2018_digital",
-        (
-            (0.2, 0.4, 0.6, 0.8, 0.99, 1),
-            (0.3, 0.5, 0.7, 0.9, 0.99, 1),
-            (0.4, 0.6, 0.8, 0.95, 0.99, 1),
-        ),
+        ((0.2, 0.4, 0.6, 0.8, 0.99, 1),) * 8
+        + ((0.3, 0.5, 0.7, 0.9, 0.99, 1),) * 4
+        + ((0.4, 0.6, 0.8, 0.95, 0.99, 1),) * 4,
     )
     data = load_inputs()
     assert model.probability(0.2, 49, 2020, data) == 0
@@ -93,8 +90,9 @@ def test_twelve_month_window_uses_diagnosis_stage_and_stops_at_death():
         [True, False, False, False],
     )
     window = window_diagnoses(ref)
-    # First half-year diagnosis .25 plus .75*.5 at 12 months; later death excluded.
-    assert window[0, 0, 0] == pytest.approx(0.625)
+    # The one-year window includes +6 months, but excludes the +12-month boundary.
+    assert window[0, 0, 0] == pytest.approx(0.25)
+    assert window[1, 0, 0] == pytest.approx(0.625)
     assert window[0, 0, 1] == 0
     stopped = replace(ref, alive=np.array([[True], [True], [False], [False]]))
     assert window_diagnoses(stopped)[0, 0, 0] == 0.25
@@ -103,7 +101,7 @@ def test_twelve_month_window_uses_diagnosis_stage_and_stops_at_death():
 def test_next_attended_screen_owns_same_boundary_cancer():
     ref = reference([25, 25.5, 26, 26.5], [0.2, 0.5, 1, 2], [0, 0.2, 1, 0])
     engine = Performance(ref, settings(), load_inputs())
-    curves = np.array(((0.4, 0.4, 0.4, 0.4, 0.99, 1),) * 3)
+    curves = np.array(((0.4, 0.4, 0.4, 0.4, 0.99, 1),) * 16)
     achieved, counts, _ = engine.evaluate(curves)
     # .2 are diagnosed before the next exam. Among .8 reaching the annual exam,
     # .32 screen-detected and .48 clinically diagnosed at that boundary belong
@@ -139,9 +137,8 @@ def test_fit_has_independent_validation_and_preserves_mismatches(digital_fit):
     )
     assert any(not r["target_matched"] for r in calibration)
     assert all(r["calculation_defined"] for r in calibration + validation)
-    _, constraints = curve_constraints(load_inputs())
-    free = np.array(model.curves)[:, :4].ravel()
-    assert np.all(constraints.A @ free >= constraints.lb - 1e-8)
+    assert np.all(np.diff(np.array(model.curves), axis=1) >= 0)
+    assert np.all((0 <= np.array(model.curves)) & (np.array(model.curves) <= 1))
     for r in calibration + validation:
         assert r["difference_pp"] == pytest.approx((r["achieved"] - r["target"]) * 100)
         assert r["target_matched"] == (
