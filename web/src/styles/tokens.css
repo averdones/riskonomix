@@ -1,0 +1,156 @@
+/*
+ * Semantic design tokens. Components use these roles only; raw colors live here.
+ * Dark is the default theme; index.html stamps data-theme before first paint.
+ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --surface-1: #12151c;
+  --surface-2: #181c25;
+  --surface-3: #1f2430;
+  --surface-inset: #0e1117;
+  --overlay: rgb(4 6 10 / 0.66);
+
+  --border-subtle: #1e2330;
+  --border: #2a3040;
+  --border-strong: #3a4154;
+
+  --text-1: #e8eaf0;
+  --text-2: #a3a9b8;
+  --text-3: #848ba0;
+  --text-disabled: #555c6e;
+
+  --accent: #8b93ff;
+  --accent-hover: #a1a8ff;
+  --accent-pressed: #767ff2;
+  --accent-subtle: rgb(139 147 255 / 0.12);
+  --accent-subtle-hover: rgb(139 147 255 / 0.2);
+  --accent-border: rgb(139 147 255 / 0.4);
+  --on-accent: #0b0d12;
+  --focus-ring: rgb(139 147 255 / 0.55);
+
+  --success: #4ccf7c;
+  --success-subtle: rgb(76 207 124 / 0.12);
+  --success-border: rgb(76 207 124 / 0.32);
+  --warning: #f2b84b;
+  --warning-subtle: rgb(242 184 75 / 0.12);
+  --warning-border: rgb(242 184 75 / 0.32);
+  --danger: #f2777a;
+  --danger-subtle: rgb(242 119 122 / 0.12);
+  --danger-border: rgb(242 119 122 / 0.34);
+  --danger-solid: #c93a3e;
+  --info: #6fb3ff;
+  --info-subtle: rgb(111 179 255 / 0.12);
+  --info-border: rgb(111 179 255 / 0.32);
+
+  --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.25);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 24px 64px rgb(0 0 0 / 0.55);
+  --header-bg: rgb(11 13 18 / 0.78);
+
+  /* Strategy identity colors (dataviz reference palette, dark steps). */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --chart-grid: #232836;
+  --chart-axis: #3a4154;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f7fa;
+  --surface-1: #ffffff;
+  --surface-2: #f3f4f8;
+  --surface-3: #eceef4;
+  --surface-inset: #f5f6f9;
+  --overlay: rgb(20 22 31 / 0.32);
+
+  --border-subtle: #eceef3;
+  --border: #e2e5ec;
+  --border-strong: #cdd1db;
+
+  --text-1: #14161f;
+  --text-2: #5b6172;
+  --text-3: #6a7082;
+  --text-disabled: #a9aebb;
+
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-pressed: #3730a3;
+  --accent-subtle: #eef0ff;
+  --accent-subtle-hover: #e2e5ff;
+  --accent-border: #c7cbfb;
+  --on-accent: #ffffff;
+  --focus-ring: rgb(79 70 229 / 0.4);
+
+  --success: #15803d;
+  --success-subtle: #ecfaf1;
+  --success-border: #bfe8cf;
+  --warning: #a15c07;
+  --warning-subtle: #fff7e8;
+  --warning-border: #f6dca8;
+  --danger: #c0262d;
+  --danger-subtle: #fff1f1;
+  --danger-border: #f5c9ca;
+  --danger-solid: #c0262d;
+  --info: #1d63c9;
+  --info-subtle: #edf4ff;
+  --info-border: #c6dbfb;
+
+  --shadow-sm: 0 1px 2px rgb(20 22 31 / 0.05);
+  --shadow-md: 0 6px 20px rgb(20 22 31 / 0.08);
+  --shadow-lg: 0 24px 64px rgb(20 22 31 / 0.18);
+  --header-bg: rgb(247 247 250 / 0.82);
+
+  /* Strategy identity colors (dataviz reference palette, light steps). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --chart-grid: #eceef3;
+  --chart-axis: #cdd1db;
+}
+
+:root {
+  --font-sans:
+    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration: 140ms;
+}

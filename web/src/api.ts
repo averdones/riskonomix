@@ -9,6 +9,8 @@ export type Policy = NonNullable<Configuration["policies"]>[number];
 export type Strategy = NonNullable<Configuration["strategy_specs"]>[number];
 export type Results = components["schemas"]["ResultResponse"];
 export type Row = Results["tables"][string][number];
+export type Storage = components["schemas"]["StorageResponse"];
+export type Screening = Policy["screening"];
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -41,17 +43,6 @@ export function send<T>(path: string, body: unknown, method = "POST") {
 }
 export const uid = (prefix: string) =>
   `${prefix}_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
-export const formatNumber = (value: unknown, digits = 2) =>
-  typeof value === "number" && Number.isFinite(value)
-    ? value.toLocaleString(undefined, { maximumFractionDigits: digits })
-    : "Unavailable";
-export const formatBytes = (bytes: number) =>
-  bytes < 1024 ** 2
-    ? `${formatNumber(bytes / 1024, 1)} KB`
-    : bytes < 1024 ** 3
-      ? `${formatNumber(bytes / 1024 ** 2, 1)} MB`
-      : `${formatNumber(bytes / 1024 ** 3, 1)} GB`;
-
 export function explicitConfiguration(config: Configuration): Configuration {
   const next = structuredClone(config);
   if (!next.strategy_specs?.length) {

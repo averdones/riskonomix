@@ -1,17 +1,20 @@
-import { Field, Toggle } from "./components";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ARRAY_TABLES, metaFor, type ArrayTable } from "./lib/fieldMeta";
+import { humanize } from "./lib/format";
+import { Callout, Field, NumberField, Switch, Tooltip } from "./ui/controls";
+
+export { humanize };
 
 type Schema = Record<string, unknown>;
-export const humanize = (value: string) =>
-  value
-    .replaceAll("_", " ")
-    .replace(/\b(auc|roc|psa|qaly|wtp)\b/gi, (s) => s.toUpperCase())
-    .replace(/^./, (s) => s.toUpperCase());
-function resolve(schema: Schema, definitions: Record<string, Schema>): Schema {
+type Defs = Record<string, Schema>;
+
+export function resolve(schema: Schema, definitions: Defs): Schema {
   return typeof schema.$ref === "string"
     ? (definitions[schema.$ref.split("/").pop()!] ?? {})
     : schema;
 }
-function initial(schema: Schema, defs: Record<string, Schema>): unknown {
+
+function initial(schema: Schema, defs: Defs): unknown {
   const s = resolve(schema, defs);
   if ("const" in s) return s.const;
   if ("default" in s) return s.default;
@@ -23,6 +26,83 @@ function initial(schema: Schema, defs: Record<string, Schema>): unknown {
     );
   return s.type === "array" ? [] : null;
 }
+
+export function sameValue(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Number of leaf values that differ between two settings objects. */
+export function changedCount(value: unknown, reference: unknown): number {
+  if (
+    value &&
+    reference &&
+    typeof value === "object" &&
+    typeof reference === "object" &&
+    !Array.isArray(value) &&
+    !Array.isArray(reference)
+  ) {
+    const keys = new Set([...Object.keys(value), ...Object.keys(reference)]);
+    let n = 0;
+    for (const k of keys)
+      n += changedCount(
+        (value as Record<string, unknown>)[k],
+        (reference as Record<string, unknown>)[k],
+      );
+    return n;
+  }
+  return sameValue(value, reference) ? 0 : 1;
+}
+
+function ResetButton({
+  modified,
+  reset,
+  label,
+}: {
+  modified: boolean;
+  reset?: () => void;
+  label: string;
+}) {
+  if (!modified || !reset) return null;
+  return (
+    <Tooltip content="Reset to default">
+      <button
+        type="button"
+        className="field-reset"
+        aria-label={`Reset ${label} to default`}
+        onClick={(e) => {
+          e.preventDefault();
+          reset();
+        }}
+      >
+        <span className="modified-dot" aria-hidden />
+        <RotateCcw size={12} />
+      </button>
+    </Tooltip>
+  );
+}
+
+type FieldsProps = {
+  value: unknown;
+  schema: Schema;
+  definitions: Defs;
+  change: (v: unknown) => void;
+  path?: string;
+  notes?: Record<string, string>;
+  search?: string;
+  /** Default value for modified markers and per-field reset. */
+  defaultValue?: unknown;
+  hasDefault?: boolean;
+};
+
+function matches(path: string, notes: Record<string, string>, search: string) {
+  const term = search.trim().toLowerCase();
+  if (!term) return true;
+  const meta = metaFor(path);
+  return `${path} ${humanize(path.split(".").pop() ?? "")} ${meta.label ?? ""} ${notes[path] ?? ""}`
+    .toLowerCase()
+    .includes(term);
+}
+
 export function Fields({
   value,
   schema,
@@ -31,16 +111,15 @@ export function Fields({
   path = "",
   notes = {},
   search = "",
-}: {
-  value: unknown;
-  schema: Schema;
-  definitions: Record<string, Schema>;
-  change: (v: unknown) => void;
-  path?: string;
-  notes?: Record<string, string>;
-  search?: string;
-}) {
+  defaultValue,
+  hasDefault = defaultValue !== undefined,
+}: FieldsProps) {
   let s = resolve(schema, definitions);
+  const key = path.split(".").pop() ?? "";
+  const meta = metaFor(path);
+  const label = meta.label ?? humanize(key || "Settings");
+  const modified = hasDefault && !sameValue(value, defaultValue);
+  const reset = hasDefault ? () => change(structuredClone(defaultValue)) : undefined;
   const variants = (s.oneOf ?? s.anyOf) as Schema[] | undefined;
   if (variants) {
     const options = variants
@@ -62,7 +141,10 @@ export function Fields({
     if (options.length > 1 && options.some((o) => o.type === "object"))
       return (
         <div className="fields-union">
-          <Field label={humanize(path.split(".").pop() ?? "")}>
+          <Field
+            label={label}
+            aside={<ResetButton modified={modified} reset={reset} label={label} />}
+          >
             <select
               value={options.indexOf(selected)}
               onChange={(e) =>
@@ -79,50 +161,83 @@ export function Fields({
           <Fields
             {...{ value, definitions, change, path, notes, search }}
             schema={selected}
+            defaultValue={
+              (defaultValue as Record<string, unknown> | undefined)?.kind ===
+                v?.kind ||
+              (defaultValue as Record<string, unknown> | undefined)
+                ?.generator === v?.generator
+                ? defaultValue
+                : undefined
+            }
           />
         </div>
       );
     s = selected;
   }
-  const label = humanize(path.split(".").pop() ?? "Settings");
   const note =
-    notes[path] ??
+    notes[path] ||
     (typeof s.description === "string" ? s.description : undefined);
   const fixed =
     "const" in s || (s.minimum !== undefined && s.minimum === s.maximum);
   if (s.type === "object" || s.properties) {
     const record = (value ?? {}) as Record<string, unknown>;
+    const defaults = (defaultValue ?? undefined) as
+      | Record<string, unknown>
+      | undefined;
+    const tables = ARRAY_TABLES[path] ?? [];
+    const tabled = new Set(
+      tables.flatMap((t) => [
+        ...(t.boundaries ? [t.boundaries] : []),
+        ...t.columns.map((c) => c.key),
+      ]),
+    );
+    const showTables = tables.filter((t) =>
+      [t.title, ...t.columns.map((c) => `${path}.${c.key}`)].some((p) =>
+        matches(p, notes, search),
+      ),
+    );
     return (
       <div className="schema-fields">
         {Object.entries((s.properties ?? {}) as Record<string, Schema>).map(
-          ([key, child]) => {
-            const p = `${path}.${key}`.replace(/^\./, "");
+          ([name, child]) => {
+            if (tabled.has(name)) return null;
+            const p = `${path}.${name}`.replace(/^\./, "");
+            const nested = resolve(child, definitions);
             if (
               search &&
-              !`${p} ${notes[p] ?? ""} ${JSON.stringify(child)}`
-                .toLowerCase()
-                .includes(search.toLowerCase()) &&
-              !child.$ref &&
-              !child.properties
+              !matches(p, notes, search) &&
+              !(nested.properties || nested.oneOf || nested.anyOf)
             )
               return null;
             return (
               <Fields
-                key={key}
-                value={record[key]}
+                key={name}
+                value={record[name]}
                 schema={child}
                 definitions={definitions}
                 path={p}
                 notes={notes}
                 search={search}
-                change={(next) => change({ ...record, [key]: next })}
+                defaultValue={defaults?.[name]}
+                hasDefault={defaults !== undefined && name in defaults}
+                change={(next) => change({ ...record, [name]: next })}
               />
             );
           },
         )}
+        {showTables.map((table) => (
+          <ArrayTableEditor
+            key={table.title}
+            table={table}
+            record={record}
+            defaults={defaults}
+            change={change}
+          />
+        ))}
       </div>
     );
   }
+  const aside = <ResetButton modified={modified} reset={reset} label={label} />;
   if (s.type === "array") {
     const prefix = s.prefixItems as Schema[] | undefined;
     const values = Array.isArray(value)
@@ -133,101 +248,277 @@ export function Fields({
     const items = (
       s.items && typeof s.items === "object" ? s.items : {}
     ) as Schema;
+    const numeric = ["number", "integer"].includes(
+      String(resolve(items, definitions).type),
+    );
     return (
-      <div className="array-field">
-        <span className="field-label">{label}</span>
-        {note && <small>{note}</small>}
+      <div className="field array-field">
+        <span className="field-label">
+          <span>{label}</span>
+          {aside}
+        </span>
+        {note && <small className="field-hint">{note}</small>}
         <div className="array-values">
           {values.map((entry, index) => (
             <div className="array-entry" key={index}>
-              <Fields
-                value={entry}
-                schema={prefix?.[index] ?? items}
-                definitions={definitions}
-                path={`${path}.${index + 1}`}
-                change={(next) =>
-                  change(values.map((old, i) => (i === index ? next : old)))
-                }
-              />
+              {numeric && !prefix ? (
+                <NumberField
+                  value={entry as number}
+                  label={`${label} ${index + 1}`}
+                  unit={meta.unit}
+                  onChange={(next) =>
+                    change(values.map((old, i) => (i === index ? next : old)))
+                  }
+                />
+              ) : (
+                <Fields
+                  value={entry}
+                  schema={prefix?.[index] ?? items}
+                  definitions={definitions}
+                  path={`${path}.${index + 1}`}
+                  change={(next) =>
+                    change(values.map((old, i) => (i === index ? next : old)))
+                  }
+                />
+              )}
               {!prefix && (
                 <button
-                  className="text-button"
+                  className="icon-btn icon-btn-sm"
                   type="button"
                   aria-label={`Remove ${label} ${index + 1}`}
                   onClick={() => change(values.filter((_, i) => i !== index))}
                 >
-                  Remove
+                  <Trash2 size={14} />
                 </button>
               )}
             </div>
           ))}
+          {!prefix && (
+            <button
+              type="button"
+              className="array-add"
+              onClick={() => change([...values, initial(items, definitions)])}
+            >
+              <Plus size={14} />
+              Add value
+            </button>
+          )}
         </div>
-        {!prefix && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => change([...values, initial(items, definitions)])}
-          >
-            Add value
-          </button>
-        )}
       </div>
     );
   }
   if (fixed)
     return (
       <div className="fixed-field">
-        <span>{label}</span>
+        <span className="field-label">{label}</span>
         <span className="fixed-value">
           {String(s.const ?? value)} · Fixed assumption
         </span>
-        {note && <small>{note}</small>}
+        {note && <small className="field-hint">{note}</small>}
       </div>
     );
   if (s.type === "boolean")
     return (
-      <div className="switch-field">
-        <div>
-          <span>{label}</span>
-          {note && <small>{note}</small>}
+      <div className="switch-row switch-row-field">
+        <div className="switch-row-text">
+          <span className="field-label">
+            <span>{label}</span>
+            {aside}
+          </span>
+          {note && <small className="field-hint">{note}</small>}
+          {Boolean(value) && meta.warning && (
+            <Callout tone="warning" compact>
+              {meta.warning}
+            </Callout>
+          )}
         </div>
-        <Toggle label={label} checked={Boolean(value)} onChange={change} />
+        <Switch label={label} checked={Boolean(value)} onChange={change} />
       </div>
     );
   if (Array.isArray(s.enum))
     return (
-      <Field label={label} hint={note}>
+      <Field label={label} hint={note} aside={aside}>
         <select
           value={String(value ?? "")}
-          onChange={(e) => change(e.target.value)}
+          onChange={(e) => {
+            const raw = e.target.value;
+            const option = (s.enum as unknown[]).find((v) => String(v) === raw);
+            change(option ?? raw);
+          }}
         >
-          {s.enum.map((v) => (
+          {(s.enum as unknown[]).map((v) => (
             <option key={String(v)} value={String(v)}>
               {humanize(String(v))}
             </option>
           ))}
         </select>
+        {meta.warning && value === "detailed" && (
+          <Callout tone="warning" compact>
+            {meta.warning}
+          </Callout>
+        )}
       </Field>
     );
   const numeric = s.type === "number" || s.type === "integer";
   return (
-    <Field label={label} hint={note}>
-      <input
-        type={numeric ? "number" : "text"}
-        value={value == null ? "" : String(value)}
-        step={s.type === "integer" ? 1 : "any"}
-        min={typeof s.minimum === "number" ? s.minimum : undefined}
-        max={typeof s.maximum === "number" ? s.maximum : undefined}
-        onChange={(e) =>
-          change(
-            numeric
-              ? e.target.value === ""
-                ? null
-                : Number(e.target.value)
-              : e.target.value,
-          )
-        }
-      />
+    <Field label={label} hint={note} aside={aside}>
+      {numeric ? (
+        <NumberField
+          value={value as number | null}
+          label={label}
+          unit={meta.unit}
+          percent={meta.percent}
+          integer={s.type === "integer"}
+          nullable
+          onChange={change}
+        />
+      ) : (
+        <input
+          type="text"
+          value={value == null ? "" : String(value)}
+          onChange={(e) => change(e.target.value)}
+        />
+      )}
     </Field>
+  );
+}
+
+/** Parallel arrays edited as one table, keeping their lengths aligned. */
+function ArrayTableEditor({
+  table,
+  record,
+  defaults,
+  change,
+}: {
+  table: ArrayTable;
+  record: Record<string, unknown>;
+  defaults?: Record<string, unknown>;
+  change: (v: unknown) => void;
+}) {
+  const keys = [
+    ...(table.boundaries ? [table.boundaries] : []),
+    ...table.columns.map((c) => c.key),
+  ];
+  const columns = table.columns.map((c) => ({
+    ...c,
+    values: (record[c.key] as number[] | undefined) ?? [],
+  }));
+  const rows = Math.max(...columns.map((c) => c.values.length));
+  const labels = table.rowLabels?.(record) ?? [];
+  const bounds = table.boundaries
+    ? ((record[table.boundaries] as number[] | undefined) ?? [])
+    : [];
+  const modified =
+    defaults !== undefined && keys.some((k) => !sameValue(record[k], defaults[k]));
+  const set = (key: string, index: number, v: number | null) =>
+    change({
+      ...record,
+      [key]: ((record[key] as number[]) ?? []).map((old, i) =>
+        i === index ? v : old,
+      ),
+    });
+  const addRow = () => {
+    const next = { ...record };
+    if (table.boundaries)
+      next[table.boundaries] = [...bounds, (bounds.at(-1) ?? 0) + 10];
+    for (const c of columns) next[c.key] = [...c.values, c.values.at(-1) ?? 0];
+    change(next);
+  };
+  const removeRow = () => {
+    const next = { ...record };
+    if (table.boundaries) next[table.boundaries] = bounds.slice(0, -1);
+    for (const c of columns) next[c.key] = c.values.slice(0, -1);
+    change(next);
+  };
+  return (
+    <div className="array-table">
+      <div className="array-table-heading">
+        <div>
+          <span className="field-label">
+            <span>{table.title}</span>
+            <ResetButton
+              modified={modified}
+              label={table.title}
+              reset={
+                defaults
+                  ? () =>
+                      change({
+                        ...record,
+                        ...Object.fromEntries(
+                          keys.map((k) => [k, structuredClone(defaults[k])]),
+                        ),
+                      })
+                  : undefined
+              }
+            />
+          </span>
+          {table.description && (
+            <small className="field-hint">{table.description}</small>
+          )}
+        </div>
+        {table.resizable && (
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="array-add"
+              disabled={rows <= 1}
+              onClick={removeRow}
+            >
+              <Trash2 size={14} />
+              Remove last row
+            </button>
+            <button type="button" className="array-add" onClick={addRow}>
+              <Plus size={14} />
+              Add row
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="table-wrap">
+        <table className="table table-dense table-edit">
+          <thead>
+            <tr>
+              {labels.length > 0 && <th>{table.boundaries ? "Age" : "Stage"}</th>}
+              {table.boundaries && <th className="num">Lower boundary</th>}
+              {columns.map((c) => (
+                <th key={c.key} className="num">
+                  {c.label}
+                  {c.unit ? ` (${c.unit})` : ""}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: rows }, (_, i) => (
+              <tr key={i}>
+                {labels.length > 0 && <td>{labels[i]}</td>}
+                {table.boundaries && (
+                  <td className="num">
+                    {i === 0 ? (
+                      <span className="muted">—</span>
+                    ) : (
+                      <NumberField
+                        value={bounds[i - 1]}
+                        label={`${table.title} boundary ${i}`}
+                        onChange={(v) => set(table.boundaries!, i - 1, v)}
+                      />
+                    )}
+                  </td>
+                )}
+                {columns.map((c) => (
+                  <td key={c.key} className="num">
+                    <NumberField
+                      value={c.values[i]}
+                      label={`${c.label} ${labels[i] ?? i + 1}`}
+                      onChange={(v) => set(c.key, i, v)}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
