@@ -108,6 +108,8 @@ const ICER_PHRASES: Record<string, string> = {
   same_effect_more_costly: "Same health, costs more",
   same_effect_less_costly: "Same health, costs less",
   extendedly_dominated: "Beaten by a mix of other strategies",
+  strongly_dominated: "Costs more for less health",
+  frontier_origin: "Cheapest strategy on the frontier",
   reference: "Baseline",
 };
 

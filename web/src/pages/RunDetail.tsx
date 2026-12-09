@@ -246,6 +246,28 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
   };
   const determinate = typeof p.total === "number" && p.total > 0;
   const fraction = determinate ? Math.min(1, (p.completed ?? 0) / p.total!) : 0;
+  const steps = (
+    <ol className="progress-steps" aria-label="Simulation stages">
+      {p.steps.map((step) => (
+        <li key={step.id} data-state={step.state}>
+          <span className="progress-step-state">
+            {states[step.state] ?? step.state}
+          </span>
+          <div>
+            <strong>{step.label}</strong>
+            {step.state === "running" && step.detail && (
+              <p className="muted small">
+                {step.detail}
+                {step.total != null
+                  ? `: ${formatNumber(step.completed ?? 0, 0)} of ${formatNumber(step.total, 0)} ${step.unit}`
+                  : ""}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
   return (
     <section className="card progress-card" aria-live="polite">
       <div className="progress-heading">
@@ -288,26 +310,20 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
           />
         </div>
       )}
-      <ol className="progress-steps" aria-label="Simulation stages">
-        {p.steps.map((step) => (
-          <li key={step.id} data-state={step.state}>
-            <span className="progress-step-state">
-              {states[step.state] ?? step.state}
+      {run.status === "completed" ? (
+        <details className="disclosure progress-details">
+          <summary>
+            All {p.steps.length} stages
+            <span>
+              {p.steps.filter((step) => step.state === "not_needed").length}{" "}
+              were not needed for this experiment
             </span>
-            <div>
-              <strong>{step.label}</strong>
-              {step.state === "running" && step.detail && (
-                <p className="muted small">
-                  {step.detail}
-                  {step.total != null
-                    ? `: ${formatNumber(step.completed ?? 0, 0)} of ${formatNumber(step.total, 0)} ${step.unit}`
-                    : ""}
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+          </summary>
+          {steps}
+        </details>
+      ) : (
+        steps
+      )}
       {active && (
         <div className="progress-footer">
           <span className="muted small">

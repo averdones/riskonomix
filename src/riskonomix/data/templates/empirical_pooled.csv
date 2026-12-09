@@ -1,0 +1,9 @@
+outcome,score,count
+control,0.005,4200
+control,0.010,3100
+control,0.020,1800
+control,0.040,600
+case,0.005,20
+case,0.010,35
+case,0.020,45
+case,0.040,30

@@ -22,9 +22,9 @@ export const GLOSSARY = {
   population:
     "How many simulated women are followed under every strategy. More women give more precise results but take longer.",
   lifeYears:
-    "Years lived from simulation entry until death or the end of follow-up, averaged over all evaluation women. Future years are discounted at the rate shown.",
+    "Life-years (LYs): years lived from simulation entry until death or the end of follow-up, averaged over all simulated women. Future years are discounted at the rate shown.",
   qaly:
-    "Quality-adjusted life-year: one year in full health. Years lived with illness or treatment count as less than one.",
+    "Quality-adjusted life-year (QALY): one year in full health. Years lived with illness or treatment count as less than one. Future years are discounted at the rate shown.",
   healthyDays:
     "The QALY difference expressed in days of full health (QALYs × 365.25), averaged over all women.",
   nmb:
@@ -36,11 +36,11 @@ export const GLOSSARY = {
   dominant: "Costs less and gives more health than the baseline (a dominant strategy).",
   dominated: "Costs more and gives less health than the baseline (a dominated strategy).",
   psa:
-    "Probabilistic sensitivity analysis: the same clinical results revalued under many plausible prices to show how certain the ranking is.",
+    "Price uncertainty analysis, a probabilistic sensitivity analysis of prices: the same simulated women revalued under many random sets of prices to show how certain the ranking is.",
   ceac:
-    "Cost-effectiveness acceptability curve: for each value of a QALY, the share of price scenarios in which each strategy gives the most value.",
+    "Cost-effectiveness acceptability curve: for each value of a QALY, the share of price samples in which each strategy gives the most value.",
   sensitivity:
-    "Extra simulations that change disease, treatment, quality-of-life and model-accuracy assumptions one at a time.",
+    "Scenario analyses: extra simulations that change disease, treatment, quality-of-life and model-accuracy assumptions one group at a time.",
   frontier:
     "The strategies that give the most health for their cost. Strategies off the frontier are beaten by another strategy or a mix of two.",
 } as const;

@@ -414,12 +414,9 @@ def test_roc_workflow_preserves_histories_and_frozen_calibration(
         rows = predictions.filter(pl.col("model_id") == model_id)
         scores = rows.filter(pl.col("role") == "calibration")["score"].to_numpy()
         expected = np.quantile(scores, roc_case.study.settings.screening.percentiles)
-        assert rows["threshold_lower"].unique().to_list() == pytest.approx(
-            [expected[0]]
-        )
-        assert rows["threshold_upper"].unique().to_list() == pytest.approx(
-            [expected[1]]
-        )
+        assert rows["thresholds"].list.len().unique().to_list() == [2]
+        for value in rows["thresholds"].unique().to_list():
+            assert value == pytest.approx(list(expected))
     assert len(roc_case.results.table("roc_operating_points")) == 10
     assert inspect_bundle(roc_case.results.output_dir)["checks"] == "passed"
     assert set(roc_case.results.summary()["strategy"]) == {C, D}
@@ -440,8 +437,8 @@ def test_roc_reuses_construction_and_refreshes_only_policy_percentiles(
         roc_case.results.table("predictions")["score"],
         refreshed.table("predictions")["score"],
     )
-    assert not roc_case.results.table("predictions")["threshold_lower"].equals(
-        refreshed.table("predictions")["threshold_lower"]
+    assert not roc_case.results.table("predictions")["thresholds"].equals(
+        refreshed.table("predictions")["thresholds"]
     )
     for name in (
         "roc_vertices",
@@ -903,6 +900,42 @@ def test_valuation_override_reuses_clinical_paths_and_changes_only_pricing(
     )
 
 
+def test_four_risk_bands_assign_intervals_and_audit_every_band(
+    workflow_case: WorkflowCase,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        orchestration.GaussianCIndexGenerator, "fit", unexpected_scientific_work
+    )
+    intervals = [3.0, 2.0, 1.5, 1.0]
+    results = workflow_case.prepared.run(
+        overrides={
+            "screening.percentiles": [0.30, 0.60, 0.90],
+            "screening.intervals_years": intervals,
+        }
+    )
+    assert inspect_bundle(results.output_dir)["checks"] == "passed"
+    bands = results.table("risk_bands")
+    for _, group in bands.group_by("strategy", "role"):
+        assert group["band"].to_list() == [1, 2, 3, 4]
+        assert group["interval_years"].to_list() == intervals
+        assert group["fraction"].sum() == pytest.approx(1)
+        assert group["lower"][0] is None and group["upper"][-1] is None
+        assert group["upper"][:-1].to_list() == group["lower"][1:].to_list()
+    assert set(results.table("cutoff_audit")["cutoff_index"]) == {1, 2, 3}
+    outcomes = results.table("clinical_outcomes")
+    for row in results.table("strategy_cutoffs").to_dicts():
+        if row["thresholds"] is None:
+            continue
+        assert len(row["thresholds"]) == 3
+        arm = outcomes.filter(pl.col("strategy") == row["strategy"])
+        assert len(arm)
+        assert arm["interval_years"].to_list() == [
+            intervals[sum(score >= c for c in row["thresholds"])]
+            for score in arm["score"]
+        ]
+
+
 def test_policy_percentile_override_recomputes_thresholds_without_refitting(
     workflow_case: WorkflowCase,
     monkeypatch: pytest.MonkeyPatch,
@@ -919,11 +952,12 @@ def test_policy_percentile_override_recomputes_thresholds_without_refitting(
     for (model_id,), group in updated.group_by("model_id"):
         scores = group.filter(pl.col("role") == "calibration")["score"]
         lower, upper = np.quantile(scores, [0.50, 0.90])
-        np.testing.assert_allclose(group["threshold_lower"], lower)
-        np.testing.assert_allclose(group["threshold_upper"], upper)
+        saved = np.vstack(group["thresholds"].to_list())
+        np.testing.assert_allclose(saved[:, 0], lower)
+        np.testing.assert_allclose(saved[:, 1], upper)
         assert not np.isclose(
             lower,
-            original.filter(pl.col("model_id") == model_id)[0, "threshold_lower"],
+            original.filter(pl.col("model_id") == model_id)[0, "thresholds"][0],
         )
     assert_frame_equal(
         workflow_case.results.table("calibration"),
@@ -2558,8 +2592,7 @@ def test_sensitivity_order_and_worker_independence(workflow_case, tmp_path):
                 (pl.col("model_id") == model) & (pl.col("role") == "calibration")
             )
             thresholds = np.quantile(scores["score"].to_numpy(), [0.6, 0.8])
-            assert scores["threshold_lower"].unique().to_list() == [thresholds[0]]
-            assert scores["threshold_upper"].unique().to_list() == [thresholds[1]]
+            assert scores["thresholds"].unique().to_list() == [list(thresholds)]
         for name in (
             "histories",
             "predictions",
@@ -2660,10 +2693,8 @@ def test_hard_cutoffs_reuse_preparation_and_saved_scores(
         assert {h.role for h in hard_prepared.histories} == {"evaluation"}
     hard = hard_prepared.run(overrides=hard_overrides)
     scores = hard.table("predictions")
-    assert scores["native_threshold_lower"].is_null().all()
-    assert scores["native_threshold_upper"].is_null().all()
-    assert (scores["threshold_lower"] == 0.017).all()
-    assert (scores["threshold_upper"] == 0.03).all()
+    assert scores["native_thresholds"].is_null().all()
+    assert scores["thresholds"].unique().to_list() == [[0.017, 0.03]]
     for name in (
         "histories",
         "endpoints",

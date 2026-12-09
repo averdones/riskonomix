@@ -76,11 +76,11 @@ export const GROUPS: Record<string, { title: string; description: string }> = {
   },
   psa: {
     title: "Price uncertainty",
-    description: "Shared price draws and the CEAC evaluation grid.",
+    description: "Random price samples shared by all strategies, and the points of the acceptability curve.",
   },
   sensitivity: {
-    title: "Sensitivity analysis",
-    description: "Scenarios run when general sensitivity analysis is enabled.",
+    title: "Scenario analyses",
+    description: "What-if scenarios run when scenario analyses are turned on.",
   },
   execution: {
     title: "Execution",

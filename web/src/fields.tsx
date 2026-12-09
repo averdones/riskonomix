@@ -1,5 +1,10 @@
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
-import { ARRAY_TABLES, metaFor, type ArrayTable } from "./lib/fieldMeta";
+import {
+  ARRAY_TABLES,
+  metaFor,
+  optionLabel,
+  type ArrayTable,
+} from "./lib/fieldMeta";
 import { humanize } from "./lib/format";
 import { Callout, Field, NumberField, Switch, Tooltip } from "./ui/controls";
 
@@ -92,7 +97,16 @@ type FieldsProps = {
   /** Default value for modified markers and per-field reset. */
   defaultValue?: unknown;
   hasDefault?: boolean;
+  /** Property names not to render, such as a union's discriminator. */
+  hidden?: string[];
 };
+
+/** Whether a variant schema's discriminator admits the given value. */
+function admits(property: Schema | undefined, value: unknown) {
+  if (!property || value === undefined) return false;
+  if ("const" in property) return property.const === value;
+  return Array.isArray(property.enum) && property.enum.includes(value);
+}
 
 function matches(path: string, notes: Record<string, string>, search: string) {
   const term = search.trim().toLowerCase();
@@ -113,14 +127,79 @@ export function Fields({
   search = "",
   defaultValue,
   hasDefault = defaultValue !== undefined,
+  hidden = [],
 }: FieldsProps) {
   let s = resolve(schema, definitions);
   const key = path.split(".").pop() ?? "";
   const meta = metaFor(path);
+  const discriminator = s.discriminator as
+    | { propertyName: string; mapping?: Record<string, string> }
+    | undefined;
+  if (discriminator?.mapping) {
+    // One choice per discriminator value, even when several values share a
+    // schema class (e.g. ROC families with no shape parameter).
+    const name = discriminator.propertyName;
+    const label = meta.label ?? humanize(key);
+    const record = (value ?? {}) as Record<string, unknown>;
+    const current = String(record[name] ?? "");
+    const choices = Object.keys(discriminator.mapping);
+    const selectedSchema = resolve(
+      { $ref: discriminator.mapping[current] ?? discriminator.mapping[choices[0]] },
+      definitions,
+    );
+    const modified = hasDefault && !sameValue(value, defaultValue);
+    const defaults = defaultValue as Record<string, unknown> | undefined;
+    return (
+      <div className="fields-union">
+        <Field
+          label={label}
+          hint={meta.hint}
+          aside={
+            <ResetButton
+              modified={modified}
+              label={label}
+              reset={
+                hasDefault ? () => change(structuredClone(defaultValue)) : undefined
+              }
+            />
+          }
+        >
+          <select
+            value={current}
+            onChange={(e) => {
+              const next = e.target.value;
+              change({
+                ...(initial(
+                  { $ref: discriminator.mapping![next] },
+                  definitions,
+                ) as Record<string, unknown>),
+                [name]: next,
+              });
+            }}
+          >
+            {choices.map((choice) => (
+              <option key={choice} value={choice}>
+                {optionLabel(choice)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Fields
+          {...{ value, definitions, change, path, notes, search }}
+          schema={selectedSchema}
+          hidden={[...hidden, name]}
+          defaultValue={defaults?.[name] === current ? defaultValue : undefined}
+        />
+      </div>
+    );
+  }
   const label = meta.label ?? humanize(key || "Settings");
   const modified = hasDefault && !sameValue(value, defaultValue);
   const reset = hasDefault ? () => change(structuredClone(defaultValue)) : undefined;
   const variants = (s.oneOf ?? s.anyOf) as Schema[] | undefined;
+  const optional = Boolean(
+    variants?.some((x) => resolve(x, definitions).type === "null"),
+  );
   if (variants) {
     const options = variants
       .map((v) => resolve(v, definitions))
@@ -130,9 +209,8 @@ export function Fields({
       options.find((o) => {
         const p = (o.properties ?? {}) as Record<string, Schema>;
         return (
-          (p.kind?.const !== undefined && p.kind.const === v?.kind) ||
-          (p.generator?.const !== undefined &&
-            p.generator.const === v?.generator) ||
+          admits(p.kind, v?.kind) ||
+          admits(p.generator, v?.generator) ||
           (o.type !== "object" && typeof value === o.type)
         );
       }) ??
@@ -153,7 +231,7 @@ export function Fields({
             >
               {options.map((o, i) => (
                 <option key={i} value={i}>
-                  {humanize(String(o.title ?? i))}
+                  {optionLabel(String(o.title ?? i))}
                 </option>
               ))}
             </select>
@@ -161,6 +239,7 @@ export function Fields({
           <Fields
             {...{ value, definitions, change, path, notes, search }}
             schema={selected}
+            hidden={[...hidden, "kind", "generator"]}
             defaultValue={
               (defaultValue as Record<string, unknown> | undefined)?.kind ===
                 v?.kind ||
@@ -172,10 +251,40 @@ export function Fields({
           />
         </div>
       );
+    const nullable = variants.some((x) => resolve(x, definitions).type === "null");
+    if (nullable && (selected.type === "object" || selected.properties))
+      // An optional group is either absent or complete; never an empty object.
+      return (
+        <div className="fields-optional">
+          <div className="switch-row switch-row-field">
+            <div className="switch-row-text">
+              <span className="field-label">
+                <span>{label}</span>
+                <ResetButton modified={modified} reset={reset} label={label} />
+              </span>
+              {(notes[path] || meta.hint) && (
+                <small className="field-hint">{notes[path] || meta.hint}</small>
+              )}
+            </div>
+            <Switch
+              label={label}
+              checked={value != null}
+              onChange={(on) => change(on ? initial(selected, definitions) : null)}
+            />
+          </div>
+          {value != null && (
+            <Fields
+              {...{ value, definitions, change, path, notes, search, hidden }}
+              schema={selected}
+            />
+          )}
+        </div>
+      );
     s = selected;
   }
   const note =
     notes[path] ||
+    meta.hint ||
     (typeof s.description === "string" ? s.description : undefined);
   const fixed =
     "const" in s || (s.minimum !== undefined && s.minimum === s.maximum);
@@ -200,7 +309,7 @@ export function Fields({
       <div className="schema-fields">
         {Object.entries((s.properties ?? {}) as Record<string, Schema>).map(
           ([name, child]) => {
-            if (tabled.has(name)) return null;
+            if (tabled.has(name) || hidden.includes(name)) return null;
             const p = `${path}.${name}`.replace(/^\./, "");
             const nested = resolve(child, definitions);
             if (
@@ -312,7 +421,7 @@ export function Fields({
       <div className="fixed-field">
         <span className="field-label">{label}</span>
         <span className="fixed-value">
-          {String(s.const ?? value)} · Fixed assumption
+          {`${optionLabel(String(s.const ?? value ?? s.default ?? s.minimum ?? ""))}${meta.unit ? ` ${meta.unit}` : ""} · Fixed assumption`}
         </span>
         {note && <small className="field-hint">{note}</small>}
       </div>
@@ -348,7 +457,7 @@ export function Fields({
         >
           {(s.enum as unknown[]).map((v) => (
             <option key={String(v)} value={String(v)}>
-              {humanize(String(v))}
+              {optionLabel(String(v))}
             </option>
           ))}
         </select>
@@ -376,7 +485,9 @@ export function Fields({
         <input
           type="text"
           value={value == null ? "" : String(value)}
-          onChange={(e) => change(e.target.value)}
+          onChange={(e) =>
+            change(optional && e.target.value === "" ? null : e.target.value)
+          }
         />
       )}
     </Field>

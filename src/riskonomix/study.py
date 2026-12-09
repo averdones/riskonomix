@@ -409,8 +409,8 @@ def prepare_histories(settings: Settings) -> tuple[tuple[History, ...], dict[str
 class PreparedModel:
     model_id: str
     state: PreparedFit | ROCConstruction | EmpiricalConstruction
-    thresholds: tuple[float, float]
-    native_thresholds: tuple[float, float] | None
+    thresholds: tuple[float, ...]
+    native_thresholds: tuple[float, ...] | None
 
 
 @dataclass(frozen=True)
@@ -418,8 +418,8 @@ class PreparedStrategy:
     strategy_id: str
     model_id: str | None
     screening: Screening
-    thresholds: tuple[float, float] | None
-    native_thresholds: tuple[float, float] | None
+    thresholds: tuple[float, ...] | None
+    native_thresholds: tuple[float, ...] | None
 
 
 def prepare_strategies(
@@ -1138,10 +1138,8 @@ def _prediction_rows(
                         "endpoint_time": [e.time for e in endpoints],
                         "signal": [e.signal for e in endpoints],
                         # Policy cutoffs are attached after loading the score cache.
-                        "threshold_lower": [None] * len(population),
-                        "threshold_upper": [None] * len(population),
-                        "native_threshold_lower": [None] * len(population),
-                        "native_threshold_upper": [None] * len(population),
+                        "thresholds": [None] * len(population),
+                        "native_thresholds": [None] * len(population),
                     },
                     schema=TABLE_SCHEMAS["predictions"],
                 )
@@ -1549,33 +1547,30 @@ class PreparedStudy:
                 progress.notice("  Reused cached baseline prediction scores")
                 progress.finish_step("reused")
             if models:
+                cutoff_frame = pl.DataFrame(
+                    {
+                        "model_id": [m.model_id for m in models],
+                        "thresholds": [list(m.thresholds) for m in models],
+                        "native_thresholds": [
+                            list(m.native_thresholds)
+                            if m.native_thresholds is not None
+                            else None
+                            for m in models
+                        ],
+                    },
+                    schema={
+                        "model_id": pl.String,
+                        "thresholds": pl.List(pl.Float64),
+                        "native_thresholds": pl.List(pl.Float64),
+                    },
+                )
+                predictions_table = prediction_tables["predictions"]
                 prediction_tables["predictions"] = (
-                    prediction_tables["predictions"]
-                    .with_columns(
-                        pl.col("model_id")
-                        .replace_strict(
-                            {m.model_id: m.thresholds[j] for m in models},
-                            return_dtype=pl.Float64,
-                        )
-                        .alias(name)
-                        for j, name in enumerate(("threshold_lower", "threshold_upper"))
+                    predictions_table.drop("thresholds", "native_thresholds")
+                    .join(
+                        cutoff_frame, on="model_id", how="left", maintain_order="left"
                     )
-                    .with_columns(
-                        pl.col("model_id")
-                        .replace_strict(
-                            {
-                                m.model_id: m.native_thresholds[j]
-                                if m.native_thresholds is not None
-                                else None
-                                for m in models
-                            },
-                            return_dtype=pl.Float64,
-                        )
-                        .alias(name)
-                        for j, name in enumerate(
-                            ("native_threshold_lower", "native_threshold_upper")
-                        )
-                    )
+                    .select(predictions_table.columns)
                 )
             for name, table in prediction_tables.items():
                 save_table(root, name, table)
@@ -1600,7 +1595,9 @@ class PreparedStudy:
                     or not np.array_equal(shown[n : 2 * n], selected["score"])
                     or (
                         model.native_thresholds is not None
-                        and not np.array_equal(shown[-2:], model.thresholds)
+                        and not np.array_equal(
+                            shown[n * 2 :], np.asarray(model.thresholds)
+                        )
                     )
                 ):
                     raise ValueError(
@@ -1617,32 +1614,18 @@ class PreparedStudy:
                         {
                             "strategy": s.strategy_id,
                             "model_id": s.model_id,
-                            "threshold_lower": s.thresholds[0]
-                            if s.thresholds
-                            else None,
-                            "threshold_upper": s.thresholds[1]
-                            if s.thresholds
-                            else None,
-                            "native_threshold_lower": s.native_thresholds[0]
-                            if s.native_thresholds
-                            else None,
-                            "native_threshold_upper": s.native_thresholds[1]
+                            "thresholds": list(s.thresholds) if s.thresholds else None,
+                            "native_thresholds": list(s.native_thresholds)
                             if s.native_thresholds
                             else None,
                         }
                         for s in prepared_strategies
                     ],
-                    schema_overrides={
+                    schema={
+                        "strategy": pl.String,
                         "model_id": pl.String,
-                        **dict.fromkeys(
-                            (
-                                "threshold_lower",
-                                "threshold_upper",
-                                "native_threshold_lower",
-                                "native_threshold_upper",
-                            ),
-                            pl.Float64,
-                        ),
+                        "thresholds": pl.List(pl.Float64),
+                        "native_thresholds": pl.List(pl.Float64),
                     },
                 ),
             )
@@ -1956,14 +1939,9 @@ class PreparedStudy:
         try:
             from riskonomix.diagnostics import cutoff_audit
 
-            save_table(
-                root,
-                "cutoff_audit",
-                records_frame(
-                    "cutoff_audit",
-                    cutoff_audit(self, settings, root, predictions=predictions),
-                ),
-            )
+            audit, bands = cutoff_audit(self, settings, root, predictions=predictions)
+            save_table(root, "cutoff_audit", records_frame("cutoff_audit", audit))
+            save_table(root, "risk_bands", records_frame("risk_bands", bands))
             stage_status(root, "diagnostics", "complete")
         except Exception as exc:
             stage_status(root, "diagnostics", "failed", str(exc))

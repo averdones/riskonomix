@@ -133,17 +133,17 @@ export function PopulationSheet({
             <>
               Calibration:{" "}
               {preparation.calibration_n
-                ? `${formatNumber(preparation.calibration_n, 0)} women for C-index fitting or percentile cutoffs.`
+                ? `${formatNumber(preparation.calibration_n, 0)} women to tune C-index models or set percentile risk-band cutoffs.`
                 : "Not needed for these models and cutoffs."}{" "}
               Validation:{" "}
               {preparation.validation_n
-                ? `${formatNumber(preparation.validation_n, 0)} women for C-index models.`
+                ? `${formatNumber(preparation.validation_n, 0)} women to check C-index models.`
                 : "Not needed for these prediction methods."}{" "}
-              Evaluation women supply the reported costs and health
+              The screened women supply the reported costs and health
               outcomes.{" "}
             </>
           ) : (
-            "Calibration women are used only for C-index fitting or percentile cutoffs. Validation women are used only for C-index models. "
+            "Calibration women are used only to tune C-index models or set percentile risk-band cutoffs. Validation women are used only to check C-index models. "
           )}
           <a
             href={href({ name: "settings", group: "population" })}

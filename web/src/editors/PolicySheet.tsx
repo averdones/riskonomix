@@ -1,5 +1,17 @@
+import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import type { Policy, Screening } from "../api";
+import {
+  MAX_BANDS,
+  MIN_BANDS,
+  bandCount,
+  bandName,
+  bandRanges,
+  bandShares,
+  bandStyle,
+  normalizedCutoffs,
+  withBandCount,
+} from "../lib/bands";
 import { formatNumber } from "../lib/format";
 import {
   Button,
@@ -15,7 +27,6 @@ import { RiskLadder } from "../ui/RiskLadder";
 
 const AGE_MIN = 40;
 const AGE_MAX = 90;
-const BANDS = ["Lower scores", "Intermediate scores", "Higher scores"];
 
 export function PolicySheet({
   policy,
@@ -38,6 +49,15 @@ export function PolicySheet({
   const s = value.screening;
   const update = (patch: Partial<Screening>) =>
     setValue({ ...value, screening: { ...s, ...patch } });
+  const count = bandCount(s);
+  const cutoffs = count - 1;
+  const shares = bandShares(s);
+  const ranges = bandRanges(s);
+  const setCount = (n: number) =>
+    setValue({
+      ...value,
+      screening: withBandCount(normalizedCutoffs(s), n),
+    });
   return (
     <Sheet
       open
@@ -142,71 +162,94 @@ export function PolicySheet({
         <section className="sheet-section">
           <div className="sheet-section-heading">
             <h3>Risk bands</h3>
+            <div className="band-count">
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={Minus}
+                aria-label="Remove a risk band"
+                disabled={count <= MIN_BANDS}
+                onClick={() => setCount(count - 1)}
+              />
+              <span className="value-readout" aria-live="polite">
+                {count} bands
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={Plus}
+                aria-label="Add a risk band"
+                disabled={count >= MAX_BANDS}
+                onClick={() => setCount(count + 1)}
+              />
+            </div>
+          </div>
+          <Field label="Place women in bands by">
             <Segmented
               size="sm"
               label="Band assignment"
               value={s.cutoff_mode}
-              onChange={(cutoff_mode) => update({ cutoff_mode })}
+              onChange={(cutoff_mode) =>
+                setValue({
+                  ...value,
+                  screening: normalizedCutoffs({ ...s, cutoff_mode }),
+                })
+              }
               options={[
-                { value: "percentile", label: "Percentiles" },
-                { value: "hard", label: "Score thresholds" },
+                { value: "percentile", label: "Percentiles of scores" },
+                { value: "hard", label: "Fixed score thresholds" },
               ]}
             />
-          </div>
+          </Field>
           <p className="muted small">
             {s.cutoff_mode === "percentile"
-              ? "Cutoffs are percentiles of the calibration women's scores, frozen for the whole follow-up."
-              : "Fixed final-score thresholds in the model's score units. They do not imply calibration."}
+              ? "Cutoffs are percentiles of the risk scores of the women simulated to calibrate the model. They are set once and stay fixed for the whole follow-up."
+              : "Fixed values on the model's score scale. They do not imply that the scores are calibrated probabilities."}
           </p>
           <RiskLadder screening={s} />
           {s.cutoff_mode === "percentile" ? (
             <>
               <RangeSlider
                 className="slider-ladder"
-                value={[s.percentiles[0] * 100, s.percentiles[1] * 100]}
+                value={s.percentiles.slice(0, cutoffs).map((p) => p * 100)}
                 min={0}
                 max={100}
                 step={0.5}
-                labels={["Lower percentile cutoff", "Upper percentile cutoff"]}
-                onChange={([a, b]) =>
-                  update({ percentiles: [a / 100, b / 100] })
+                labels={Array.from(
+                  { length: cutoffs },
+                  (_, i) => `Cutoff ${i + 1} (percentile)`,
+                )}
+                onChange={(next) =>
+                  update({ percentiles: next.map((p) => p / 100) })
                 }
               />
               <div className="form-grid">
-                <Field label="Lower cutoff">
-                  <NumberField
-                    value={s.percentiles[0]}
-                    percent
-                    unit="%"
-                    onChange={(v) =>
-                      v != null && update({ percentiles: [v, s.percentiles[1]] })
-                    }
-                  />
-                </Field>
-                <Field label="Upper cutoff">
-                  <NumberField
-                    value={s.percentiles[1]}
-                    percent
-                    unit="%"
-                    onChange={(v) =>
-                      v != null && update({ percentiles: [s.percentiles[0], v] })
-                    }
-                  />
-                </Field>
+                {Array.from({ length: cutoffs }, (_, i) => (
+                  <Field key={i} label={`Cutoff ${i + 1}`}>
+                    <NumberField
+                      value={s.percentiles[i]}
+                      percent
+                      unit="%"
+                      onChange={(v) => {
+                        if (v == null) return;
+                        const next = s.percentiles.slice(0, cutoffs);
+                        next[i] = v;
+                        update({ percentiles: next });
+                      }}
+                    />
+                  </Field>
+                ))}
               </div>
             </>
           ) : (
             <div className="form-grid">
-              {[0, 1].map((i) => (
-                <Field
-                  key={i}
-                  label={`${i === 0 ? "Lower" : "Upper"} score threshold`}
-                >
+              {Array.from({ length: cutoffs }, (_, i) => (
+                <Field key={i} label={`Score threshold ${i + 1}`}>
                   <NumberField
                     value={s.hard_cutoffs[i]}
                     onChange={(v) => {
                       if (v == null) return;
-                      const next = [...s.hard_cutoffs] as [number, number];
+                      const next = s.hard_cutoffs.slice(0, cutoffs);
                       next[i] = v;
                       update({ hard_cutoffs: next });
                     }}
@@ -216,34 +259,31 @@ export function PolicySheet({
             </div>
           )}
           <div className="band-list">
-            {BANDS.map((band, i) => (
-              <div className="band-row" key={band}>
+            {Array.from({ length: count }, (_, i) => (
+              <div className="band-row" key={i}>
                 <span className="band-label">
-                  <span className={`band-dot risk-band-${i}`} aria-hidden />
+                  <span
+                    className="band-dot"
+                    style={bandStyle(i, count)}
+                    aria-hidden
+                  />
                   <span>
-                    {band}
+                    {bandName(i, count)}
                     <small className="muted">
-                    {s.cutoff_mode === "percentile"
-                      ? `${formatNumber(
-                          ([s.percentiles[0], s.percentiles[1] - s.percentiles[0], 1 - s.percentiles[1]][i] ?? 0) * 100,
-                          1,
-                        )}% of calibration scores`
-                      : ["Below the lower cutoff", "Between the cutoffs", "At or above the upper cutoff"][i]}
+                      {shares
+                        ? `${formatNumber(shares[i] * 100, 1)}% of calibration scores (${ranges[i]})`
+                        : `Scores ${ranges[i]}`}
                     </small>
                   </span>
                 </span>
                 <Stepper
-                  label={`${band} interval`}
+                  label={`${bandName(i, count)} interval`}
                   value={s.intervals_years[i]}
                   step={0.5}
                   min={0.5}
                   unit="years"
                   onChange={(v) => {
-                    const next = [...s.intervals_years] as [
-                      number,
-                      number,
-                      number,
-                    ];
+                    const next = [...s.intervals_years];
                     next[i] = v;
                     update({ intervals_years: next });
                   }}
@@ -252,8 +292,8 @@ export function PolicySheet({
             ))}
           </div>
           <p className="muted small">
-            Scores stay fixed at baseline. A score equal to a cutoff receives
-            the more intensive band.
+            Each woman keeps her starting score. A score exactly equal to a
+            cutoff goes to the higher band. Use {MIN_BANDS}–{MAX_BANDS} bands.
           </p>
         </section>
       )}

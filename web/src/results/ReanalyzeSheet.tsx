@@ -70,7 +70,7 @@ export function ReanalyzeSheet({
       open
       close={close}
       title="Reanalyze"
-      description="Reuse saved outcomes and price draws to change comparisons. No women are simulated again, and the original result is preserved."
+      description="Reuse saved outcomes and price samples to change comparisons. No women are simulated again, and the original result is preserved."
       footer={
         <>
           <Button variant="ghost" onClick={close}>
@@ -166,7 +166,7 @@ export function ReanalyzeSheet({
           </Button>
         </div>
         <p className="muted small">
-          Summary tables use these thresholds. CEACs keep the full saved grid.
+          Summary tables use these values. Acceptability curves keep every value they were saved with.
         </p>
       </section>
       <section className="sheet-section">

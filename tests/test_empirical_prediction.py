@@ -114,3 +114,32 @@ def test_analytic_auc_constructs_without_calibration_case_support():
         [Endpoint("control", "event_free", 10, 0)], [0.0], state
     )
     assert validation.valid is False and validation.achieved is None
+
+
+@pytest.mark.parametrize(
+    ("name", "covariates"),
+    [("empirical_pooled", False), ("empirical_age_density", True)],
+)
+def test_packaged_empirical_templates_are_valid_uploads(name, covariates):
+    from importlib.resources import files
+
+    from riskonomix.empirical import validate_empirical_file
+
+    content = files("riskonomix").joinpath(f"data/templates/{name}.csv").read_bytes()
+    assert bool(validate_empirical_file(content).covariates) == covariates
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (b"outcome,score\ncase,0.1\n", "header outcome,score,count"),
+        (b"outcome,score,count\ncase,0.1,1.5\n", "row 2: score must be a number"),
+        (b"outcome,score,count\ncase,0.1,2\npatient,0.2,1\n", "row 3: outcome"),
+        (b"outcome,score,count\ncase,0.1\n", "row 2: expected exactly 3 columns"),
+    ],
+)
+def test_empirical_upload_errors_name_the_row_and_expected_format(content, message):
+    from riskonomix.empirical import validate_empirical_file
+
+    with pytest.raises(ValueError, match=message):
+        validate_empirical_file(content)

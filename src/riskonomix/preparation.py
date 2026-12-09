@@ -71,50 +71,53 @@ def run_steps(settings: Settings, kind: str = "simulation") -> list[dict]:
         )
 
     if kind == "simulation":
-        add("inputs", "Check simulation inputs")
-        add("clinical_calibration", "Calibrate clinical cure probabilities")
+        add("inputs", "Checking simulation inputs")
+        add("clinical_calibration", "Calibrating treatment cure rates")
         digital = settings.detection.mechanism == "cisnet_2018_digital"
-        add("mammography_calibration", "Calibrate mammography detection", digital)
-        add("mammography_validation", "Validate mammography detection", digital)
+        add("mammography_calibration", "Calibrating mammography sensitivity", digital)
+        add("mammography_validation", "Checking mammography sensitivity", digital)
         add(
             "population_calibration",
-            "Generate prediction calibration women",
+            "Simulating women to calibrate risk scores",
             bool(population.calibration_n),
         )
         add(
             "population_validation",
-            "Generate prediction validation women",
+            "Simulating women to check risk scores",
             bool(population.validation_n),
         )
-        add("population_evaluation", "Generate evaluation women")
+        add("population_evaluation", "Simulating the women who are screened")
         for key in settings.models:
             fitted = key in population.validation_models
             name = settings.model_definition(key).label
-            add(f"model:{key}", f"{'Calibrate' if fitted else 'Construct'} {name}")
-            add(f"validation:{key}", f"Validate {name}", fitted)
-        add("scores", "Generate fixed prediction scores", bool(settings.models))
-        add("cutoffs", "Set screening cutoffs", bool(settings.models))
-        add("clinical", "Simulate screening strategies")
-        add("valuation", "Calculate costs, life-years and QALYs")
+            add(
+                f"model:{key}",
+                f"{'Tuning' if fitted else 'Building'} risk scores for {name}",
+            )
+            add(f"validation:{key}", f"Checking risk scores for {name}", fitted)
+        add("scores", "Assigning each woman her risk score", bool(settings.models))
+        add("cutoffs", "Setting risk-band cutoffs", bool(settings.models))
+        add("clinical", "Simulating screening strategies")
+        add("valuation", "Calculating costs, life-years and QALYs")
     elif kind == "reanalysis":
-        add("reanalysis", "Reanalyze saved results")
+        add("reanalysis", "Reanalyzing saved results")
     if kind == "simulation":
         add(
             "valuation_psa",
-            "Calculate price uncertainty",
+            "Running price uncertainty analysis",
             "valuation_psa" in settings.analyses,
         )
         add(
             "sensitivity",
-            "Run sensitivity analyses",
+            "Running scenario analyses",
             "sensitivity" in settings.analyses,
         )
         if kind == "simulation":
-            add("diagnostics", "Save result checks")
+            add("diagnostics", "Checking saved results")
     add(
         "presentation",
-        "Create report",
+        "Creating the report",
         kind == "report" or settings.presentation.render,
     )
-    add("finalization", "Finalize saved results")
+    add("finalization", "Saving results")
     return steps

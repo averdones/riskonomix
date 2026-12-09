@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import math
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
@@ -428,19 +429,19 @@ def endpoint_for(history: History, settings: Settings) -> Endpoint:
 
 
 def screening_interval(
-    score: float | None, thresholds: tuple[float, float] | None, settings: Settings
+    score: float | None, thresholds: tuple[float, ...] | None, settings: Settings
 ) -> float:
+    """Return the band interval; a score equal to a cutoff joins the higher band."""
     if thresholds is None or score is None:
         return settings.screening.conventional_interval_years
-    index = 0 if score < thresholds[0] else 1 if score < thresholds[1] else 2
-    return settings.screening.intervals_years[index]
+    return settings.screening.intervals_years[bisect.bisect_right(thresholds, score)]
 
 
 def simulate_branch(
     history: History,
     strategy: str,
     score: float | None,
-    thresholds: tuple[float, float] | None,
+    thresholds: tuple[float, ...] | None,
     settings: Settings,
     inputs: InputData,
     cures: CureModel,

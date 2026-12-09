@@ -287,7 +287,7 @@ export function Slider({
   );
 }
 
-export function RangeSlider({
+export function RangeSlider<T extends number[]>({
   value,
   onChange,
   min,
@@ -298,12 +298,13 @@ export function RangeSlider({
   className = "",
   children,
 }: {
-  value: [number, number];
-  onChange: (value: [number, number]) => void;
+  /** One thumb per value, in increasing order. */
+  value: T;
+  onChange: (value: T) => void;
   min: number;
   max: number;
   step: number;
-  labels: [string, string];
+  labels: string[];
   minSteps?: number;
   className?: string;
   children?: ReactNode;
@@ -316,15 +317,20 @@ export function RangeSlider({
       max={max}
       step={step}
       minStepsBetweenThumbs={minSteps}
-      value={[clamp(value[0]), clamp(value[1])]}
-      onValueChange={([a, b]) => onChange([round(a), round(b)])}
+      value={value.map(clamp)}
+      onValueChange={(next) => onChange(next.map(round) as T)}
     >
       <RadixSlider.Track className="slider-track">
         {children}
         <RadixSlider.Range className="slider-range" />
       </RadixSlider.Track>
-      <RadixSlider.Thumb className="slider-thumb" aria-label={labels[0]} />
-      <RadixSlider.Thumb className="slider-thumb" aria-label={labels[1]} />
+      {value.map((_, i) => (
+        <RadixSlider.Thumb
+          key={i}
+          className="slider-thumb"
+          aria-label={labels[i]}
+        />
+      ))}
     </RadixSlider.Root>
   );
 }

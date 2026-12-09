@@ -601,6 +601,14 @@ def create_app(data_dir: Path | str) -> FastAPI:
             for path in (root / "inputs").glob("*/metadata.json")
         ]
 
+    @app.get("/api/input-templates/{name}")
+    def input_template(
+        name: Literal["roc_curve", "empirical_pooled", "empirical_age_density"],
+    ):
+        """Example files in the exact upload format, validated by the test suite."""
+        path = Path(__file__).parents[1] / "data" / "templates" / f"{name}.csv"
+        return FileResponse(path, media_type="text/csv", filename=f"{name}.csv")
+
     @app.get("/api/input-tables/{name}")
     def input_table(name: str, directory: str = "packaged", download: bool = False):
         if name not in TABLES:

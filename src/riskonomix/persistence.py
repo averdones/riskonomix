@@ -33,7 +33,7 @@ from riskonomix.prediction import metric_specification
 from riskonomix.preparation import prediction_preparation
 from riskonomix.roc import curve_csv, input_metadata, load_roc
 
-BUNDLE_SCHEMA_VERSION = 21
+BUNDLE_SCHEMA_VERSION = 22
 DETAILED_TABLES = frozenset(
     {
         "histories",

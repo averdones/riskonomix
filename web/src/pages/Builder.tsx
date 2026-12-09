@@ -151,7 +151,7 @@ export function Builder({
     `${strategies.length} ${strategies.length === 1 ? "strategy" : "strategies"}`,
     `${formatNumber(women, 0)} women`,
     psa && "price uncertainty",
-    sensitivity && "sensitivity analysis",
+    sensitivity && "scenario analyses",
   ].filter(Boolean);
 
   return (
@@ -216,7 +216,7 @@ export function Builder({
             title="Price uncertainty"
             description={
               psa
-                ? `${formatNumber(config.psa.draws, 0)} price scenarios; shows how certain the ranking is`
+                ? `${formatNumber(config.psa.draws, 0)} random price samples, a probabilistic sensitivity analysis of prices; shows how certain the ranking is`
                 : "Off: results use one set of prices"
             }
           >
@@ -227,8 +227,8 @@ export function Builder({
             />
           </ListRow>
           <ListRow
-            title="Sensitivity analysis"
-            description="Repeats the simulation with changed disease, treatment, quality-of-life and accuracy assumptions"
+            title="Scenario analyses"
+            description="Repeats the simulation with changed disease, treatment, quality-of-life and accuracy assumptions, one group at a time"
             below={
               sensitivity && (
                 <Callout tone="warning" compact>
@@ -238,7 +238,7 @@ export function Builder({
             }
           >
             <Switch
-              label="Sensitivity analysis"
+              label="Scenario analyses"
               checked={sensitivity}
               onChange={(v) => change((c) => setAnalysis(c, "sensitivity", v))}
             />

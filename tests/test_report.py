@@ -407,8 +407,8 @@ def test_ceac_plot_preserves_saved_probabilities_and_identifies_flat_curves(
                     line.get_ydata(), expected["probability_best"]
                 )
             assert axis.get_ylim()[0] <= 0 and axis.get_ylim()[1] >= 1
-            assert "Willingness to pay" in axis.get_xlabel()
-            assert "Probability" in axis.get_ylabel()
+            assert "Value of a QALY" in axis.get_xlabel()
+            assert axis.get_ylabel() == "Chance of giving the most value"
             assert ("The curves are flat" in caption) is flat
             checked.append(filename)
         return save_figure(root, figure, filename, title, caption, dpi)

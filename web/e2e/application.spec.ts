@@ -64,6 +64,18 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
     .getByRole("textbox", { name: "Model name" })
     .fill("Uploaded ROC");
   await modelSheet.getByRole("radio", { name: "ROC curve" }).click();
+  await modelSheet.locator("summary", { hasText: "File format" }).click();
+  await expect(
+    modelSheet.getByRole("cell", { name: "fpr", exact: true }),
+  ).toBeVisible();
+  await expect(
+    modelSheet.getByRole("link", { name: "ROC curve template" }),
+  ).toHaveAttribute("href", "/api/input-templates/roc_curve");
+  await modelSheet.getByText("Advanced model settings").click();
+  await expect(
+    modelSheet.getByRole("heading", { name: "Scores of women without cancer" }),
+  ).toBeVisible();
+  await expect(modelSheet.getByText(/undefined/)).toHaveCount(0);
   await modelSheet.locator("input[type=file]").setInputFiles({
     name: "curve.csv",
     mimeType: "text/csv",
@@ -94,11 +106,15 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
     .fill("Alternative ages");
   await scheduleSheet.getByRole("textbox", { name: "Start age" }).fill("55");
   await scheduleSheet.getByRole("textbox", { name: "Start age" }).blur();
+  await scheduleSheet.getByRole("button", { name: "Add a risk band" }).click();
+  await expect(scheduleSheet.getByText("4 bands")).toBeVisible();
   await scheduleSheet
     .getByRole("button", { name: "Only this strategy" })
     .click();
-  await expect(table.getByText(/Ages 55–74/)).toHaveCount(1);
-  await expect(table.getByText(/Ages 50–74 · every 3/)).toHaveCount(1);
+  await expect(table.getByText(/Ages 55–74 · 4 risk bands/)).toHaveCount(1);
+  await expect(
+    table.getByText(/Ages 50–74 · 3 risk bands · every 3/),
+  ).toHaveCount(1);
 
   // The same scores under a second schedule.
   await table.getByRole("button", { name: "Actions for Uploaded ROC" }).click();
@@ -131,11 +147,11 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   ).toBeVisible();
   const stages = page.getByRole("list", { name: "Simulation stages" });
   await expect(
-    stages.getByText("Generate evaluation women", { exact: true }),
+    stages.getByText("Simulating the women who are screened", { exact: true }),
   ).toBeVisible();
   await expect(
     stages
-      .getByText("Generate prediction validation women", { exact: true })
+      .getByText("Simulating women to check risk scores", { exact: true })
       .locator("../.."),
   ).toHaveAttribute("data-state", "not_needed");
   await page.reload(); // The worker survives the browser's lifecycle.
@@ -148,12 +164,12 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
     .first()
     .click();
   await expect(
-    page.getByRole("heading", { name: "How sure is the ranking?" }),
+    page.getByRole("heading", { name: "Cost-effectiveness plane" }),
   ).toBeVisible({ timeout: 90_000 });
+  // A finished run keeps every stage one click away.
+  await page.locator("summary", { hasText: /^All \d+ stages/ }).click();
   await expect(
-    stages
-      .getByText("Finalize saved results", { exact: true })
-      .locator("../.."),
+    stages.getByText("Saving results", { exact: true }).locator("../.."),
   ).toHaveAttribute("data-state", "completed");
   await expect(
     stages.locator('[data-state="waiting"], [data-state="running"]'),
@@ -177,9 +193,21 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
 
   await page.getByRole("tab", { name: "Costs and value" }).click();
   await expect(
-    page.getByRole("heading", { name: "Cost-effectiveness plane" }),
+    page.getByRole("heading", {
+      name: "Net monetary benefit by value of a QALY",
+    }),
   ).toBeVisible();
-  await expect(page.locator(".chart svg.marks")).toBeVisible();
+  await expect(page.locator(".chart svg.marks").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Uncertainty" }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Cost-effectiveness acceptability curves",
+    }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Health" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Women in each risk band" }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Reanalyze" }).click();
   const sheet = page.getByRole("dialog", { name: "Reanalyze" });
@@ -195,11 +223,11 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   );
   await sheet.getByRole("button", { name: "Recalculate comparisons" }).click();
   await expect(
-    page.getByRole("heading", { name: "How sure is the ranking?" }),
+    page.getByRole("heading", { name: "Cost-effectiveness plane" }),
   ).toBeVisible({ timeout: 45_000 });
   await expect(
     page
-      .getByRole("radiogroup", { name: "Willingness to pay / QALY" })
+      .getByRole("radiogroup", { name: "Value of a QALY" })
       .getByRole("radio", { name: "$75k" }),
   ).toBeChecked();
   expect(errors).toEqual([]);

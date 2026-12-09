@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import itertools
 import json
+import math
 import tomllib
 from math import fsum
 from pathlib import Path
@@ -863,33 +865,63 @@ class Prediction(Frozen):
     age_density_allocation: AgeDensityAllocation
 
 
+MAX_RISK_BANDS = 6
+
+
 class Screening(Frozen):
     start_age: Nonnegative
     stop_age: Positive
     cutoff_mode: Literal["percentile", "hard"]
-    percentiles: tuple[Probability, Probability]
-    hard_cutoffs: tuple[float, float]
-    intervals_years: tuple[Positive, Positive, Positive]
+    percentiles: Annotated[
+        tuple[Probability, ...], Field(min_length=1, max_length=MAX_RISK_BANDS - 1)
+    ]
+    hard_cutoffs: Annotated[
+        tuple[float, ...], Field(min_length=1, max_length=MAX_RISK_BANDS - 1)
+    ]
+    intervals_years: Annotated[
+        tuple[Positive, ...], Field(min_length=2, max_length=MAX_RISK_BANDS)
+    ]
     conventional_interval_years: Positive
     fixed_baseline_predictions: Literal[True]
     freeze_calibration_thresholds: Literal[True]
 
     @model_validator(mode="after")
-    def ordered_hard_cutoffs(self) -> Screening:
-        if not self.hard_cutoffs[0] < self.hard_cutoffs[1]:
-            raise ValueError("Hard cutoffs must strictly increase")
+    def ordered_cutoffs(self) -> Screening:
+        if any(not math.isfinite(x) for x in self.hard_cutoffs) or any(
+            not a < b for a, b in itertools.pairwise(self.hard_cutoffs)
+        ):
+            raise ValueError("Hard cutoffs must be finite and strictly increase")
+        if (
+            not 0 < self.percentiles[0]
+            or not self.percentiles[-1] < 1
+            or any(not a < b for a, b in itertools.pairwise(self.percentiles))
+        ):
+            raise ValueError("Percentiles must strictly increase inside (0,1)")
+        if len(self.active_cutoffs) != len(self.intervals_years) - 1:
+            raise ValueError(
+                "Each risk band needs one screening interval: "
+                f"{len(self.active_cutoffs)} {self.cutoff_mode} cutoffs define "
+                f"{len(self.active_cutoffs) + 1} bands but "
+                f"{len(self.intervals_years)} intervals were given"
+            )
         return self
+
+    @property
+    def active_cutoffs(self) -> tuple[float, ...]:
+        return (
+            self.percentiles if self.cutoff_mode == "percentile" else self.hard_cutoffs
+        )
+
+    @property
+    def band_count(self) -> int:
+        return len(self.intervals_years)
 
     @property
     def cutoff_specification(self) -> dict:
         """Only the selected policy parameters affect scientific dependencies."""
         return {
             "mode": self.cutoff_mode,
-            "values": list(
-                self.percentiles
-                if self.cutoff_mode == "percentile"
-                else self.hard_cutoffs
-            ),
+            "values": list(self.active_cutoffs),
         }
 
 
@@ -1113,10 +1145,6 @@ class Settings(Frozen):
                 raise ValueError(
                     f"{policy.id}: density-specific screening requires ages 50–74"
                 )
-            if not 0 < s.percentiles[0] < s.percentiles[1] < 1:
-                raise ValueError(
-                    f"{policy.id}: percentiles must strictly increase inside (0,1)"
-                )
             if any(
                 abs(x / self.disease.cycle_years - round(x / self.disease.cycle_years))
                 > 1e-9
@@ -1270,11 +1298,6 @@ class Settings(Frozen):
             v < e.utility_min or v > e.utility_max for v in e.utility_values
         ):
             raise ValueError("Invalid utility bounds")
-        if (
-            not s.percentiles[0] < s.percentiles[1]
-            or not 0 < s.percentiles[0] < s.percentiles[1] < 1
-        ):
-            raise ValueError("Percentiles must strictly increase inside (0,1)")
         if d.aggressive_probability + d.highly_aggressive_probability > 1:
             raise ValueError("Aggressiveness probabilities exceed one")
         if not d.initial_diameter_cm < d.lmp_maximum_cm < d.maximum_diameter_cm:

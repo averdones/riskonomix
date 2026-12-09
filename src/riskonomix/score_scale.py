@@ -517,8 +517,8 @@ class ScoreTransform:
 
 @dataclass(frozen=True)
 class ScreeningCutoffs:
-    selected: tuple[float, float]
-    native: tuple[float, float] | None
+    selected: tuple[float, ...]
+    native: tuple[float, ...] | None
 
 
 def resolve_cutoffs(
@@ -529,10 +529,9 @@ def resolve_cutoffs(
         return ScreeningCutoffs(screening.hard_cutoffs, None)
     scores = np.asarray(calibration_scores, dtype=float)
     native = np.quantile(scores, screening.percentiles)
-    selected = transform.apply(np.concatenate((scores, native)))[-2:]
+    selected = transform.apply(np.concatenate((scores, native)))[-len(native) :]
     return ScreeningCutoffs(
-        (float(selected[0]), float(selected[1])),
-        (float(native[0]), float(native[1])),
+        tuple(float(x) for x in selected), tuple(float(x) for x in native)
     )
 
 

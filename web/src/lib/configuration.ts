@@ -349,7 +349,7 @@ export function describeSchedule(policy: Policy, ageOnly: boolean) {
   const s = policy.screening;
   const ages = `Ages ${s.start_age}–${s.stop_age}`;
   if (ageOnly) return `${ages} · every ${s.conventional_interval_years} y`;
-  return `${ages} · every ${s.intervals_years.join(" / ")} y by risk`;
+  return `${ages} · ${s.intervals_years.length} risk bands · every ${s.intervals_years.join(" / ")} y`;
 }
 
 /* Starting points. They only prefill strategies; every one can be edited. */

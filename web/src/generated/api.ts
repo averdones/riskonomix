@@ -280,6 +280,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/input-templates/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Input Template
+     * @description Example files in the exact upload format, validated by the test suite.
+     */
+    get: operations["input_template_api_input_templates__name__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/input-tables/{name}": {
     parameters: {
       query?: never;
@@ -1446,11 +1466,11 @@ export interface components {
        */
       cutoff_mode: "percentile" | "hard";
       /** Percentiles */
-      percentiles: [number, number];
+      percentiles: number[];
       /** Hard Cutoffs */
-      hard_cutoffs: [number, number];
+      hard_cutoffs: number[];
       /** Intervals Years */
-      intervals_years: [number, number, number];
+      intervals_years: number[];
       /** Conventional Interval Years */
       conventional_interval_years: number;
       /**
@@ -2295,6 +2315,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["InputResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  input_template_api_input_templates__name__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: "roc_curve" | "empirical_pooled" | "empirical_age_density";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */

@@ -439,14 +439,57 @@ def test_occult_policy_is_explicit_and_obsolete_noise_overrides_fail():
         {"screening.cutoff_mode": "unknown"},
         {"screening.hard_cutoffs": [0.03, 0.017]},
         {"screening.hard_cutoffs": [0.03, 0.03]},
-        {"screening.hard_cutoffs": [0.017]},
+        {"screening.cutoff_mode": "hard", "screening.hard_cutoffs": [0.017]},
         {"screening.hard_cutoffs": [0.017, float("inf")]},
+        {"screening.percentiles": [0.5, 0.8, 0.95]},
+        {"screening.intervals_years": [2.0]},
+        {
+            "screening.percentiles": [0.2, 0.4, 0.6, 0.8, 0.9, 0.95],
+            "screening.intervals_years": [3.0, 3.0, 2.0, 2.0, 1.0, 1.0, 0.5],
+        },
+        {"screening.percentiles": [0.0, 0.8]},
+        {"screening.percentiles": [0.5, 1.0]},
         {"screening.hard_cutoffs": [float("nan"), 0.03]},
     ],
 )
 def test_invalid_screening_cutoffs_are_rejected(overrides):
     with pytest.raises(ValidationError):
         load_settings(SANITY, overrides)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "bands"),
+    [
+        ({"screening.percentiles": [0.9], "screening.intervals_years": [2, 1]}, 2),
+        (
+            {
+                "screening.percentiles": [0.5, 0.7, 0.9, 0.97],
+                "screening.intervals_years": [3, 2, 1.5, 1, 0.5],
+            },
+            5,
+        ),
+        (
+            {
+                "screening.cutoff_mode": "hard",
+                "screening.hard_cutoffs": [0.01, 0.02, 0.03, 0.04, 0.05],
+                "screening.intervals_years": [3, 2.5, 2, 1.5, 1, 0.5],
+            },
+            6,
+        ),
+    ],
+)
+def test_policies_accept_two_to_six_risk_bands(overrides, bands):
+    settings, _ = load_settings(SANITY, overrides)
+    assert settings.screening.band_count == bands
+    assert len(settings.screening.active_cutoffs) == bands - 1
+
+
+def test_inactive_cutoffs_need_not_match_the_band_count():
+    settings, _ = load_settings(
+        SANITY,
+        {"screening.percentiles": [0.9], "screening.intervals_years": [2, 1]},
+    )
+    assert settings.screening.hard_cutoffs == (0.017, 0.030)
 
 
 def test_cutoff_modes_validate_score_units_and_only_active_dependencies():

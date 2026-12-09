@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { FileCheck2, FileUp } from "lucide-react";
 import { api, type Catalog, type Input, type Model } from "../api";
-import { Fields } from "../fields";
+import { FileFormatHelp } from "./FileFormatHelp";
+import { ModelAdvanced } from "./ModelAdvanced";
 import { methodFor, type Method } from "../models";
 import { humanize } from "../lib/format";
 import {
@@ -24,7 +25,7 @@ const METHODS: { value: Method; label: string; help: string }[] = [
   {
     value: "cindex",
     label: "C-index",
-    help: "Scores reach a target concordance with onset time; the signal multiplier is fitted.",
+    help: "Scores reach a target C-index (concordance with the time to cancer onset). The strength of the signal is fitted on simulated women.",
   },
   {
     value: "roc",
@@ -34,7 +35,7 @@ const METHODS: { value: Method; label: string; help: string }[] = [
   {
     value: "empirical",
     label: "Empirical",
-    help: "Scores are sampled from supplied case and control score distributions.",
+    help: "Scores are drawn from supplied scores of women with and without cancer, uploaded as a CSV file.",
   },
 ];
 
@@ -243,8 +244,8 @@ export function ModelSheet({
             </strong>
             <span>
               {method === "roc"
-                ? "Columns fpr, tpr with complete curve endpoints."
-                : "Columns outcome, score, count; conditional sampling also needs age, density."}
+                ? "CSV with columns fpr,tpr. See the file format below."
+                : "CSV with columns outcome,score,count (and optionally age,density). See the file format below."}
             </span>
             <input
               className="visually-hidden"
@@ -254,6 +255,7 @@ export function ModelSheet({
               onChange={(e) => void upload(e.target.files?.[0])}
             />
           </label>
+          <FileFormatHelp kind={method === "roc" ? "roc" : "empirical"} />
           {uploadPreview && (
             <details className="disclosure" open>
               <summary>File validated · {uploadPreview.filename}</summary>
@@ -266,8 +268,8 @@ export function ModelSheet({
                 }))}
               />
               <p className="muted small">
-                The file structure passed validation. Review source, horizon and
-                endpoint assumptions under advanced settings.
+                The file passed the format checks. Review the time horizon and
+                where the data come from under advanced settings.
               </p>
             </details>
           )}
@@ -276,8 +278,8 @@ export function ModelSheet({
       {value.definition.generator === "empirical_scores" &&
         value.definition.sampling === "age_density" && (
           <Field
-            label="Age bandwidth"
-            hint="Required for conditional empirical sampling; choose and document this assumption."
+            label="Age window"
+            hint="Women are matched to supplied scores of the same density and an age within this many years. Required for age/density sampling."
           >
             <NumberField
               unit="years"
@@ -295,14 +297,15 @@ export function ModelSheet({
       <details className="disclosure">
         <summary>
           Advanced model settings
-          <span>Source, score distribution and construction assumptions</span>
+          <span>
+            Score distribution, time horizon, evidence and random numbers
+          </span>
         </summary>
-        <Fields
+        <ModelAdvanced
           value={value}
-          schema={{ $ref: "#/$defs/ModelSpec" }}
+          method={method}
           definitions={definitions}
-          change={(v) => setValue(v as Model)}
-          path="model"
+          change={setValue}
         />
       </details>
     </Sheet>

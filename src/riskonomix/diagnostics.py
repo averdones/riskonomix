@@ -22,7 +22,8 @@ def cutoff_audit(
     scenario_id: str = "baseline",
     *,
     predictions: pl.DataFrame | None = None,
-) -> list[dict]:
+) -> tuple[list[dict], list[dict]]:
+    """Audit each frozen cutoff and the share of women in every risk band."""
     from riskonomix.empirical import EmpiricalConstruction
     from riskonomix.prediction import FitResult
     from riskonomix.score_scale import transform_for
@@ -35,18 +36,17 @@ def cutoff_audit(
     selected_frames = [
         predictions.filter(pl.col("model_id") == s.model_id).with_columns(
             pl.lit(s.strategy_id).alias("strategy"),
-            pl.lit(s.thresholds[0]).alias("threshold_lower"),
-            pl.lit(s.thresholds[1]).alias("threshold_upper"),
+            pl.lit(list(s.thresholds), dtype=pl.List(pl.Float64)).alias("thresholds"),
         )
         for s in strategy_cutoffs
         if s.model_id is not None and s.thresholds is not None
     ]
     if not selected_frames:
-        return []
+        return [], []
     predictions = pl.concat(selected_frames)
 
     states = {m.model_id: m.state for m in prepared.models}
-    rows = []
+    rows, band_rows = [], []
     ordered = predictions.sort(
         "strategy", "model_id", "role", "replication", "woman_id"
     )
@@ -54,14 +54,30 @@ def cutoff_audit(
         "strategy", "model_id", "role", maintain_order=True
     ):
         score = group["score"].to_numpy()
-        low, high = (
-            float(group["threshold_lower"][0]),
-            float(group["threshold_upper"][0]),
-        )
+        cutoffs = [float(x) for x in group["thresholds"][0]]
         if not np.isfinite(score).all():
             raise ValueError("Cutoff audit found nonfinite scores")
-        bands = np.searchsorted([low, high], score, side="right")
-        counts = np.bincount(bands, minlength=3)
+        intervals = settings.strategy_policy(strategy).intervals_years
+        counts = np.bincount(
+            np.searchsorted(cutoffs, score, side="right"), minlength=len(intervals)
+        )
+        bounds = [None, *cutoffs, None]
+        band_rows.extend(
+            {
+                "scenario_id": scenario_id,
+                "model_id": model_id,
+                "strategy": strategy,
+                "role": role,
+                "band": i + 1,
+                "band_count": len(intervals),
+                "lower": bounds[i],
+                "upper": bounds[i + 1],
+                "n_women": int(counts[i]),
+                "fraction": float(counts[i] / len(score)),
+                "interval_years": float(interval),
+            }
+            for i, interval in enumerate(intervals)
+        )
         status = group["endpoint_status"].to_numpy()
         case, control = (
             status == "incident",
@@ -70,7 +86,7 @@ def cutoff_audit(
         spec = settings.model_definition(model_id)
         state = states[model_id]
         mapping = transform_for(settings, model_id, state)
-        for cutoff in (low, high):
+        for index, cutoff in enumerate(cutoffs, start=1):
             efpr = etpr = None
             if spec.generator == "roc_curve":
                 expected = mapping.roc_rates(cutoff)
@@ -112,6 +128,7 @@ def cutoff_audit(
                     "model_id": model_id,
                     "strategy": strategy,
                     "role": role,
+                    "cutoff_index": index,
                     "cutoff": cutoff,
                     "n_total": len(score),
                     "n_cases": int(case.sum()),
@@ -127,20 +144,6 @@ def cutoff_audit(
                     else None,
                     "expected_fpr": efpr,
                     "expected_tpr": etpr,
-                    **{
-                        f"{name}_count": int(counts[i])
-                        for i, name in enumerate(("low", "intermediate", "high"))
-                    },
-                    **{
-                        f"{name}_fraction": float(counts[i] / len(score))
-                        for i, name in enumerate(("low", "intermediate", "high"))
-                    },
-                    **{
-                        f"{name}_interval_years": float(
-                            settings.strategy_policy(strategy).intervals_years[i]
-                        )
-                        for i, name in enumerate(("low", "intermediate", "high"))
-                    },
                 }
             )
     clinical_path = root / "tables/clinical_outcomes.parquet"
@@ -159,8 +162,7 @@ def cutoff_audit(
                     selected.select(
                         "woman_id",
                         "replication",
-                        "threshold_lower",
-                        "threshold_upper",
+                        "thresholds",
                         pl.col("score").alias("prediction_score"),
                     ),
                     on=["woman_id", "replication"],
@@ -172,17 +174,15 @@ def cutoff_audit(
                     raise ValueError(
                         "Clinical scores disagree with saved final predictions"
                     )
+                intervals = settings.strategy_policy(strategy).intervals_years
                 for row in joined.select(
-                    "score", "threshold_lower", "threshold_upper", "interval_years"
+                    "score", "thresholds", "interval_years"
                 ).iter_rows(named=True):
-                    index = int(row["score"] >= row["threshold_lower"]) + int(
-                        row["score"] >= row["threshold_upper"]
+                    index = int(
+                        np.searchsorted(row["thresholds"], row["score"], side="right")
                     )
-                    if (
-                        row["interval_years"]
-                        != settings.strategy_policy(strategy).intervals_years[index]
-                    ):
+                    if row["interval_years"] != intervals[index]:
                         raise ValueError(
                             "Clinical screening interval disagrees with final-score cutoffs"
                         )
-    return rows
+    return rows, band_rows

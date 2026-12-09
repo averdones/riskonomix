@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Riskonomix",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/preparation": {
@@ -684,6 +684,49 @@
                     "additionalProperties": true
                   },
                   "title": "Response Inputs Api Inputs Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/input-templates/{name}": {
+      "get": {
+        "summary": "Input Template",
+        "description": "Example files in the exact upload format, validated by the test suite.",
+        "operationId": "input_template_api_input_templates__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "roc_curve",
+                "empirical_pooled",
+                "empirical_age_density"
+              ],
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3795,55 +3838,33 @@
             "title": "Cutoff Mode"
           },
           "percentiles": {
-            "prefixItems": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              }
-            ],
+            "items": {
+              "type": "number",
+              "maximum": 1.0,
+              "minimum": 0.0
+            },
             "type": "array",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 5,
+            "minItems": 1,
             "title": "Percentiles"
           },
           "hard_cutoffs": {
-            "prefixItems": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
+            "items": {
+              "type": "number"
+            },
             "type": "array",
-            "maxItems": 2,
-            "minItems": 2,
+            "maxItems": 5,
+            "minItems": 1,
             "title": "Hard Cutoffs"
           },
           "intervals_years": {
-            "prefixItems": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              }
-            ],
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0.0
+            },
             "type": "array",
-            "maxItems": 3,
-            "minItems": 3,
+            "maxItems": 6,
+            "minItems": 2,
             "title": "Intervals Years"
           },
           "conventional_interval_years": {
@@ -4476,7 +4497,7 @@
           "policy_id"
         ],
         "title": "StrategySpec",
-        "description": "An explicit model\u2013policy pairing. No model means conventional screening."
+        "description": "An explicit model–policy pairing. No model means conventional screening."
       },
       "SurvivalPreparation": {
         "properties": {

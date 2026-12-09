@@ -1,0 +1,9 @@
+outcome,score,age,density,count
+control,0.010,50,A,900
+control,0.015,50,B,1400
+control,0.020,60,C,1100
+control,0.030,60,D,400
+case,0.010,50,A,5
+case,0.015,50,B,9
+case,0.020,60,C,12
+case,0.030,60,D,8

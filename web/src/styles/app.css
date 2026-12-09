@@ -980,7 +980,7 @@ select {
   top: 8px;
   right: 8px;
   bottom: 8px;
-  width: min(480px, calc(100vw - 16px));
+  width: min(600px, calc(100vw - 16px));
   display: flex;
   flex-direction: column;
   background: var(--surface-1);
@@ -991,7 +991,7 @@ select {
   outline: none;
 }
 .sheet-lg {
-  width: min(640px, calc(100vw - 16px));
+  width: min(920px, calc(100vw - 16px));
 }
 .sheet-header {
   display: flex;
@@ -1106,17 +1106,10 @@ select {
   opacity: 0.85;
   font-variant-numeric: tabular-nums;
 }
-.risk-band-0 {
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
-  color: var(--text-1);
-}
-.risk-band-1 {
-  background: color-mix(in srgb, var(--accent) 42%, var(--surface-2));
-  color: var(--text-1);
-}
-.risk-band-2 {
-  background: var(--accent);
-  color: var(--on-accent);
+.band-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .band-list {
   display: flex;
@@ -2520,48 +2513,12 @@ select {
   display: flex;
   flex-direction: column;
 }
-.check {
-  border-bottom: 1px solid var(--border-subtle);
+.check-list .disclosure:first-child {
+  margin-top: 0;
 }
-.check > summary {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(80px, 200px) auto;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 12px 0;
-  cursor: pointer;
-  list-style: none;
-  font-size: var(--text-sm);
-}
-.check > summary::-webkit-details-marker {
-  display: none;
-}
-.check-name {
-  font-weight: 500;
-}
-.check-count {
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs);
-}
-.check[open] > summary {
-  margin-bottom: var(--space-2);
-}
-.check .table-wrap {
+.check-list .table-wrap {
   max-height: 360px;
   overflow: auto;
-  margin-bottom: var(--space-4);
-}
-.meter {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--surface-3);
-  overflow: hidden;
-}
-.meter > span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
 }
 .negative {
   color: var(--text-1);
@@ -3017,4 +2974,131 @@ select {
 }
 .progress-steps p {
   margin: 0.25rem 0 0;
+}
+
+/* ---------- Risk-model advanced settings and file formats ---------- */
+.advanced-model {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.advanced-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.advanced-section:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.advanced-section h4 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.advanced-section > p {
+  margin: 0;
+  max-width: 68ch;
+}
+.definition-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.definition-list dt {
+  font-weight: 600;
+  font-size: var(--text-xs);
+}
+.definition-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.file-format .table-wrap {
+  margin-bottom: var(--space-3);
+}
+.format-rules {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.format-example pre {
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm, 6px);
+  font-size: var(--text-xs);
+  overflow-x: auto;
+}
+
+/* ---------- Results layout ---------- */
+.results-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-3);
+}
+.results-toolbar .tabs {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.results-toolbar .wtp-control,
+.results-toolbar .inline-select {
+  padding-bottom: var(--space-2);
+}
+.results-note {
+  margin: 0 0 var(--space-5);
+  max-width: 900px;
+}
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--space-5);
+}
+.subheading {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.card > .subheading:first-of-type {
+  margin-top: 0;
+}
+.empty-note {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--text-sm);
+}
+.change-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+.change-cell .subheading {
+  margin: 0;
+  font-weight: 500;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+}
+.chart-pair .card {
+  align-self: start;
+}
+.check-list + p {
+  margin-top: var(--space-4);
 }

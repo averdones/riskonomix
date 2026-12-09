@@ -1033,21 +1033,13 @@ def _inspect_score_scales(result: StudyResults, config: Settings) -> None:
             or list(cutoffs.selected) != model["thresholds"]
         ):
             raise ValueError("Frozen transformed cutoffs do not reconcile")
-        for j, name in enumerate(("lower", "upper")):
-            native_column = rows[f"native_threshold_{name}"]
-            native_matches = (
-                native_column.is_null().all()
-                if bounds is None
-                else native_column.is_not_null().all()
-                and (native_column == bounds[j]).all()
-            )
-            selected_column = rows[f"threshold_{name}"]
-            if (
-                not native_matches
-                or not selected_column.is_not_null().all()
-                or not (selected_column == cutoffs.selected[j]).all()
-            ):
-                raise ValueError("Per-woman cutoff records do not reconcile")
+        native_values = rows["native_thresholds"].to_list()
+        selected_values = rows["thresholds"].to_list()
+        if any(
+            (value is not None if bounds is None else value != list(bounds))
+            for value in native_values
+        ) or any(value != list(cutoffs.selected) for value in selected_values):
+            raise ValueError("Per-woman cutoff records do not reconcile")
         for strategy in config.strategies:
             if config.strategy_model(strategy) != key:
                 continue
@@ -1058,15 +1050,9 @@ def _inspect_score_scales(result: StudyResults, config: Settings) -> None:
             )
             clinical_scores = outcomes["score"].to_numpy()
             intervals = policy.intervals_years
-            expected_intervals = np.where(
-                clinical_scores < policy_cutoffs.selected[0],
-                intervals[0],
-                np.where(
-                    clinical_scores < policy_cutoffs.selected[1],
-                    intervals[1],
-                    intervals[2],
-                ),
-            )
+            expected_intervals = np.asarray(intervals)[
+                np.searchsorted(policy_cutoffs.selected, clinical_scores, side="right")
+            ]
             if not np.array_equal(
                 expected_intervals, outcomes["interval_years"].to_numpy()
             ):

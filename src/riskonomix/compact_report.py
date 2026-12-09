@@ -21,6 +21,8 @@ def render_compact_report(bundle: str | Path) -> Path:
     data = result_payload(result)
     tables, labels = data["tables"], data["labels"]
     dpi = data["settings"]["presentation"]["figure_dpi"]
+    economics = data["settings"]["economics"]
+    unit = f"{economics['price_year']} {economics['currency']}"
     figures = []
     for name in ("cost_effectiveness", "ceac"):
         rows = tables.get("summary" if name == "cost_effectiveness" else "ceac", [])
@@ -40,7 +42,7 @@ def render_compact_report(bundle: str | Path) -> Path:
                 )
                 ax.set(
                     xlabel="Discounted QALYs per woman",
-                    ylabel="Discounted cost per woman (2018 USD)",
+                    ylabel=f"Discounted cost per woman ({unit})",
                 )
             else:
                 ax.plot(
@@ -49,8 +51,8 @@ def render_compact_report(bundle: str | Path) -> Path:
                     label=label,
                 )
                 ax.set(
-                    xlabel="Willingness to pay per QALY (2018 USD)",
-                    ylabel="Probability cost effective",
+                    xlabel=f"Value of a QALY ({unit})",
+                    ylabel="Chance of giving the most value",
                     ylim=(0, 1),
                 )
         ax.spines[["top", "right"]].set_visible(False)

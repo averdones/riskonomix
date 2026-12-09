@@ -319,6 +319,50 @@ def test_hard_cutoffs_are_in_final_units_and_include_equality_in_higher_band():
     ] == [3, 2, 2, 1, 1]
 
 
+@pytest.mark.parametrize(
+    ("cutoffs", "intervals"),
+    [((0.02,), (2.0, 1.0)), ((0.01, 0.02, 0.03, 0.04), (3.0, 2.5, 2.0, 1.0, 0.5))],
+)
+def test_band_assignment_matches_an_independent_oracle_for_any_band_count(
+    cutoffs, intervals
+):
+    from riskonomix.clinical import screening_interval
+
+    settings, _ = load_settings(
+        SANITY,
+        {
+            "screening.cutoff_mode": "hard",
+            "screening.hard_cutoffs": list(cutoffs),
+            "screening.intervals_years": list(intervals),
+        },
+    )
+    scores = [-1.0, *cutoffs, *(c - 1e-12 for c in cutoffs), 0.025, 2.0]
+    for score in scores:
+        # Equality joins the more intensive (higher) band.
+        band = sum(score >= c for c in cutoffs)
+        assert screening_interval(score, cutoffs, settings) == intervals[band]
+
+
+def test_percentile_cutoffs_resolve_one_value_per_boundary():
+    from riskonomix.score_scale import resolve_cutoffs
+
+    percentiles = [0.2, 0.5, 0.8, 0.95]
+    settings, _ = load_settings(
+        SANITY,
+        {
+            "screening.percentiles": percentiles,
+            "screening.intervals_years": [3, 2.5, 2, 1, 0.5],
+        },
+    )
+    mapping = ScoreTransform("model", specification(SCALES[3]))
+    scores = np.linspace(-3, 3, 1001)
+    cutoffs = resolve_cutoffs(settings.screening, mapping, scores)
+    assert cutoffs.native is not None
+    assert cutoffs.native == pytest.approx(tuple(np.quantile(scores, percentiles)))
+    assert cutoffs.selected == pytest.approx(tuple(mapping.apply(cutoffs.native)))
+    assert list(cutoffs.selected) == sorted(cutoffs.selected)
+
+
 @pytest.mark.parametrize("scale", SCALES)
 def test_selected_operating_rates_match_continuous_roc_segments(scale):
     curve = ROCCurve(((0, 0), (0.2, 0.6), (0.7, 0.6), (1, 1)))

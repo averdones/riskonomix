@@ -62,6 +62,7 @@ TABLE_NAMES = (
     "score_distributions",
     "score_scale_operating_points",
     "cutoff_audit",
+    "risk_bands",
     "sampling_support",
 )
 
@@ -1361,8 +1362,8 @@ def _figures(
                         f"{labels.get(str(strategy), str(strategy))} {_format(probability, 'probability_best')}"
                     )
             for panel in axes:
-                panel.set_xlabel(f"Willingness to pay ({price_unit} per QALY)")
-                panel.set_ylabel("Probability of being cost-effective")
+                panel.set_xlabel(f"Value of a QALY ({price_unit})")
+                panel.set_ylabel("Chance of giving the most value")
                 panel.xaxis.set_major_formatter(money_ticks)
                 panel.xaxis.set_major_locator(MaxNLocator(nbins=4, steps=[1, 2, 5, 10]))
                 panel.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
@@ -1632,19 +1633,19 @@ def _score_operating_table(tables) -> pl.DataFrame:
 
 
 def _screening_policy_table(tables):
-    predictions = tables.get("predictions", pl.DataFrame())
-    if predictions.is_empty():
+    """Women in each saved risk band; band 1 holds the lowest scores."""
+    bands = tables.get("risk_bands", pl.DataFrame())
+    if bands.is_empty():
         return pl.DataFrame()
-    score, lower, upper = (
-        pl.col(name) for name in ("score", "threshold_lower", "threshold_upper")
-    )
-    return predictions.group_by("model_id", "role", maintain_order=True).agg(
-        pl.col("threshold_lower").first(),
-        pl.col("threshold_upper").first(),
-        pl.len().alias("n_women"),
-        (score < lower).sum().alias("n_lower_band"),
-        ((score >= lower) & (score < upper)).sum().alias("n_middle_band"),
-        (score >= upper).sum().alias("n_upper_band"),
+    return bands.filter(pl.col("scenario_id") == "baseline").select(
+        "strategy",
+        "role",
+        "band",
+        "lower",
+        "upper",
+        "n_women",
+        "fraction",
+        "interval_years",
     )
 
 

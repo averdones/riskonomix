@@ -348,3 +348,15 @@ def test_dense_roc_rate_interpolation_matches_interval_masses():
         expected[1] += case * fraction
     np.testing.assert_allclose(curve.rates(thresholds), expected, rtol=0, atol=2e-15)
     assert curve._rate_knots is curve._rate_knots
+
+
+def test_packaged_roc_template_and_byte_order_marks_are_accepted():
+    from importlib.resources import files
+
+    from riskonomix.catalog import default_settings, model_templates
+
+    content = files("riskonomix").joinpath("data/templates/roc_curve.csv").read_bytes()
+    spec = ROCDefinition.model_validate(model_templates()["roc"]["definition"])
+    endpoint = default_settings().prediction.endpoint
+    assert load_roc(spec, endpoint, content).curve.auc > 0.5
+    assert load_roc(spec, endpoint, b"\xef\xbb\xbf" + content).curve.auc > 0.5

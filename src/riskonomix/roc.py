@@ -205,8 +205,8 @@ def load_roc(
 @lru_cache(maxsize=16)
 def _load_roc_bytes(spec: ROCDefinition, endpoint: str, content: bytes) -> ROCInput:
     # Cache parsed immutable content, never filesystem freshness.
-    reader = csv.reader(io.StringIO(content.decode("utf-8")), strict=True)
-    if next(reader, None) != ["fpr", "tpr"]:
+    reader = csv.reader(io.StringIO(content.decode("utf-8-sig")), strict=True)
+    if [cell.strip() for cell in next(reader, None) or []] != ["fpr", "tpr"]:
         raise ValueError(
             "ROC CSV requires exactly the header fpr,tpr (proportions; convert specificity explicitly)"
         )

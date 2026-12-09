@@ -3,12 +3,9 @@ import { Tabs } from "radix-ui";
 import type { Results, Row } from "../api";
 import {
   formatCompactCurrency,
-  formatCostChange,
   formatCurrency,
   formatHealthyDays,
   formatNumber,
-  formatPercent,
-  formatSigned,
   humanize,
   icerPhrase,
 } from "../lib/format";
@@ -28,29 +25,55 @@ import {
   Tooltip,
 } from "../ui/controls";
 import { Chart, DataTable, StrategyName, type Column } from "../ui/data";
-import { ceacSpec, planeSpec } from "./charts";
+import {
+  ceacSpec,
+  changeSpec,
+  nmbSpec,
+  planeSpec,
+  psaSpec,
+  scenarioSpec,
+  stackedSpec,
+  type Identity,
+} from "./charts";
+import {
+  LABELS,
+  STAGE_NAMES,
+  discountSentence,
+  formatHealth,
+  formatMoney,
+  formatPer1000,
+  intervalLabel,
+  per1000,
+  priceUnit,
+} from "./vocabulary";
 
 type Context = {
   result: Results;
   labels: Record<string, string>;
   colors: Record<string, string>;
+  identity: Identity;
   reference: string;
   included: string[];
+  others: string[];
   wtp: number;
   setWtp: (v: number) => void;
+  unit: string;
 };
 
 const byStrategy = (rows: Row[] | undefined) =>
   Object.fromEntries((rows ?? []).map((r) => [String(r.strategy), r]));
 
+const num = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+
 function Icer({ row }: { row?: Row }) {
   if (!row) return <>—</>;
   const phrase = icerPhrase(row);
   if (typeof row.icer === "number") return <>{phrase}</>;
-  const status = humanize(String(row.icer_status ?? "unavailable"));
-  const reason = row.icer_null_reason ? ` ${String(row.icer_null_reason)}` : "";
+  const reason = row.icer_null_reason ? String(row.icer_null_reason) : "";
+  if (!reason) return <>{phrase}</>;
   return (
-    <Tooltip content={`ICER status: ${status}.${reason}`}>
+    <Tooltip content={reason}>
       <span className="with-tooltip">{phrase}</span>
     </Tooltip>
   );
@@ -60,16 +83,14 @@ function Interval({
   low,
   high,
   money = false,
-  digits = 4,
 }: {
   low: unknown;
   high: unknown;
   money?: boolean;
-  digits?: number;
 }) {
-  if (typeof low !== "number" || typeof high !== "number") return null;
-  const f = (v: number) =>
-    money ? formatCurrency(v, { signed: true }) : formatSigned(v, digits);
+  if (num(low) == null || num(high) == null) return null;
+  const f = (v: unknown) =>
+    money ? formatMoney(v, true) : formatHealth(v, true);
   return (
     <span className="interval">
       {f(low)} to {f(high)}
@@ -77,16 +98,46 @@ function Interval({
   );
 }
 
+function Card({
+  title,
+  aside,
+  intro,
+  children,
+}: {
+  title: ReactNode;
+  aside?: ReactNode;
+  intro?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="card">
+      <div className="card-heading">
+        <h2>{title}</h2>
+        {aside}
+      </div>
+      {intro && <p className="muted small chart-intro">{intro}</p>}
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="empty-note muted">{children}</p>;
+}
+
 function WtpControl({ ctx }: { ctx: Context }) {
   const thresholds = ctx.result.settings.economics.willingness_to_pay;
+  const label = (
+    <span>
+      {LABELS.wtp} (<Term id="wtp">willingness to pay</Term>)
+    </span>
+  );
   if (thresholds.length > 8)
     return (
       <label className="inline-select">
-        <span>
-          Value of a <Term id="wtp">QALY</Term>
-        </span>
+        {label}
         <select
-          aria-label="Willingness to pay / QALY"
+          aria-label={LABELS.wtp}
           value={ctx.wtp}
           onChange={(e) => ctx.setWtp(Number(e.target.value))}
         >
@@ -100,12 +151,10 @@ function WtpControl({ ctx }: { ctx: Context }) {
     );
   return (
     <div className="wtp-control">
-      <span>
-        Value of a <Term id="wtp">QALY</Term>
-      </span>
+      {label}
       <Segmented
         size="sm"
-        label="Willingness to pay / QALY"
+        label={LABELS.wtp}
         value={String(ctx.wtp)}
         onChange={(v) => ctx.setWtp(Number(v))}
         options={thresholds.map((v) => ({
@@ -127,21 +176,6 @@ export function ResultView({ result }: { result: Results }) {
   );
   const [tab, setTab] = useState("overview");
   const [theme] = useTheme();
-  const ctx: Context = {
-    result,
-    labels: result.labels,
-    colors: strategyColors(result.settings),
-    reference: result.reference,
-    included: strategyOrder(result.settings).filter((s) =>
-      result.settings.strategies.includes(s),
-    ),
-    wtp,
-    setWtp,
-  };
-  const failed = Object.values(result.statuses).some(
-    (s) => s.status === "failed",
-  );
-  const sensitivity = result.settings.analyses.includes("sensitivity");
   const identity = useMemo(
     () => ({
       order: strategyOrder(result.settings),
@@ -152,38 +186,61 @@ export function ResultView({ result }: { result: Results }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [result, theme],
   );
+  const included = strategyOrder(result.settings).filter((s) =>
+    result.settings.strategies.includes(s),
+  );
+  const ctx: Context = {
+    result,
+    labels: result.labels,
+    colors: strategyColors(result.settings),
+    identity,
+    reference: result.reference,
+    included,
+    others: included.filter((s) => s !== result.reference),
+    wtp,
+    setWtp,
+    unit: priceUnit(result),
+  };
+  const failed = Object.values(result.statuses).some(
+    (s) => s.status === "failed",
+  );
   return (
     <>
       {failed && (
         <Callout tone="warning" title="Some requested work failed">
-          Completed numerical results are retained. See stage statuses under
+          Completed numerical results are kept. See the run stages under
           Technical details.
         </Callout>
       )}
       <Tabs.Root value={tab} onValueChange={setTab} className="result-tabs">
-        <Tabs.List className="tabs" aria-label="Result sections">
-          <Tabs.Trigger value="overview">Summary</Tabs.Trigger>
-          <Tabs.Trigger value="clinical">Health outcomes</Tabs.Trigger>
-          <Tabs.Trigger value="economics">Costs and value</Tabs.Trigger>
-          {sensitivity && (
-            <Tabs.Trigger value="sensitivity">Sensitivity</Tabs.Trigger>
-          )}
-          <Tabs.Trigger value="diagnostics">Technical details</Tabs.Trigger>
-        </Tabs.List>
+        <div className="results-toolbar">
+          <Tabs.List className="tabs" aria-label="Result sections">
+            <Tabs.Trigger value="overview">Summary</Tabs.Trigger>
+            <Tabs.Trigger value="clinical">Health</Tabs.Trigger>
+            <Tabs.Trigger value="economics">Costs and value</Tabs.Trigger>
+            <Tabs.Trigger value="uncertainty">Uncertainty</Tabs.Trigger>
+            <Tabs.Trigger value="diagnostics">Technical details</Tabs.Trigger>
+          </Tabs.List>
+          {ctx.others.length > 0 &&
+            ["overview", "economics", "uncertainty"].includes(tab) && (
+              <WtpControl ctx={ctx} />
+            )}
+        </div>
+        {tab !== "diagnostics" && (
+          <p className="muted small results-note">{discountSentence(result)}</p>
+        )}
         <Tabs.Content value="overview" className="tab-panel">
-          <Overview ctx={ctx} identity={identity} />
+          <Overview ctx={ctx} />
         </Tabs.Content>
         <Tabs.Content value="clinical" className="tab-panel">
           <Clinical ctx={ctx} />
         </Tabs.Content>
         <Tabs.Content value="economics" className="tab-panel">
-          <Economics ctx={ctx} identity={identity} />
+          <Economics ctx={ctx} />
         </Tabs.Content>
-        {sensitivity && (
-          <Tabs.Content value="sensitivity" className="tab-panel">
-            <Sensitivity ctx={ctx} />
-          </Tabs.Content>
-        )}
+        <Tabs.Content value="uncertainty" className="tab-panel">
+          <Uncertainty ctx={ctx} />
+        </Tabs.Content>
         <Tabs.Content value="diagnostics" className="tab-panel">
           <Diagnostics ctx={ctx} />
         </Tabs.Content>
@@ -192,10 +249,27 @@ export function ResultView({ result }: { result: Results }) {
   );
 }
 
-type Identity = Parameters<typeof ceacSpec>[1];
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+}) {
+  return (
+    <div className="single-stat">
+      <span className="single-stat-label">{label}</span>
+      <strong>{value}</strong>
+      {hint && <small className="muted">{hint}</small>}
+    </div>
+  );
+}
 
-function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
-  const { result, labels, colors, reference, wtp } = ctx;
+function Overview({ ctx }: { ctx: Context }) {
+  const { result, labels, colors, reference, wtp, others, identity, unit } =
+    ctx;
   const [view, setView] = useState<"cards" | "table">("cards");
   const nmb = (result.tables.nmb ?? []).filter(
     (r) => r.wtp === wtp && ctx.included.includes(String(r.strategy)),
@@ -210,19 +284,32 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
   const nmbBy = byStrategy(nmb);
   const summary = byStrategy(result.tables.summary);
   const clinical = byStrategy(result.tables.clinical_summary);
-  const ceac = result.tables.ceac ?? [];
-  const others = ctx.included.filter((s) => s !== reference);
-  const ceacChart = useMemo(
-    () =>
-      ceacSpec(
-        ceac.filter((r) => ctx.included.includes(String(r.strategy))),
-        identity,
-        wtp,
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [result, identity, wtp],
+  const frontier = (result.tables.frontier ?? []).filter((r) =>
+    ctx.included.includes(String(r.strategy)),
   );
-  const confidence = formatPercent(result.settings.economics.confidence_level);
+  const cloud = useMemo(
+    () =>
+      (result.tables.replication_outcomes ?? [])
+        .filter(
+          (r) =>
+            r.strategy !== reference &&
+            ctx.included.includes(String(r.strategy)) &&
+            num(r.incremental_qaly) != null &&
+            num(r.incremental_cost) != null,
+        )
+        .map((r) => ({
+          strategy: String(r.strategy),
+          dq: Number(r.incremental_qaly),
+          dc: Number(r.incremental_cost),
+        })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, reference],
+  );
+  const planeChart = useMemo(
+    () => planeSpec(frontier, reference, identity, wtp, unit, cloud),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, reference, identity, wtp, cloud],
+  );
   const threshold = `${formatCurrency(wtp)} per QALY`;
   const name = (s: string) => (
     <StrategyName label={labels[s] ?? s} color={colors[s]} />
@@ -235,38 +322,26 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
       <div className="stack">
         <section className="headline-card">
           <p className="headline">Results for {name(reference)}</p>
-          <p className="muted small">
-            Average per woman. Costs are discounted at{" "}
-            {formatPercent(result.settings.economics.cost_discount_rate)} per
-            year; <Term id="lifeYears">life-years</Term> and{" "}
-            <Term id="qaly">quality-adjusted life-years (QALYs)</Term> at{" "}
-            {formatPercent(result.settings.economics.health_discount_rate)} per
-            year, from simulation entry. Add strategies to an experiment to
-            compare them.
-          </p>
           <div className="single-stats">
+            <Stat label={LABELS.cost} value={formatMoney(row?.cost)} />
             <Stat
-              label="Cost per woman"
-              value={formatCurrency(row?.cost, { digits: 2 })}
+              label={<Term id="qaly">{LABELS.qaly}</Term>}
+              value={formatHealth(row?.qaly)}
             />
             <Stat
-              label={<Term id="qaly">QALYs per woman</Term>}
-              value={formatNumber(row?.qaly, 4)}
-            />
-            <Stat
-              label={<Term id="lifeYears">Life-years per woman</Term>}
-              value={formatNumber(row?.life_years, 4)}
+              label={<Term id="lifeYears">{LABELS.lifeYears}</Term>}
+              value={formatHealth(row?.life_years)}
             />
             <Stat
               label="Breast cancer deaths"
-              value={formatNumber(clin?.cancer_deaths, 1)}
-              hint={`Average per group of ${formatNumber(result.settings.population.cohort_n, 0)} women`}
+              value={formatPer1000(per1000(clin?.cancer_deaths, clin?.women))}
+              hint="per 1,000 women"
             />
           </div>
+          <p className="muted small">
+            Add more strategies to an experiment to compare them.
+          </p>
         </section>
-        <p className="muted small">
-          Clinical outcomes, costs and diagnostics are in the other tabs.
-        </p>
       </div>
     );
   }
@@ -274,9 +349,6 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
   return (
     <div className="stack">
       <section className="headline-card">
-        <div className="headline-top">
-          <WtpControl ctx={ctx} />
-        </div>
         {nmb.length === 0 ? (
           <p className="headline">
             Net monetary benefit is unavailable for this run.
@@ -288,27 +360,25 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
               value.
             </p>
             <p className="headline-figure">
-              {formatCurrency(best.incremental_nmb, { signed: true })}
+              {formatMoney(best.incremental_nmb, true)}
               <span>
                 {" "}
                 per woman in <Term id="nmb">net monetary benefit</Term>,
                 compared with {labels[reference]}
               </span>
             </p>
-            <p className="muted small">
-              {typeof best.incremental_nmb_ci_lower === "number" && (
-                <>
-                  {confidence} replication interval{" "}
-                  <Interval
-                    low={best.incremental_nmb_ci_lower}
-                    high={best.incremental_nmb_ci_upper}
-                    money
-                  />
-                  . Intervals describe simulation precision.{" "}
-                </>
-              )}
-              Results depend on the selected assumptions.
-            </p>
+            {typeof best.incremental_nmb_ci_lower === "number" && (
+              <p className="muted small">
+                {intervalLabel(result)}:{" "}
+                <Interval
+                  low={best.incremental_nmb_ci_lower}
+                  high={best.incremental_nmb_ci_upper}
+                  money
+                />
+                . This describes simulation precision, not uncertainty in the
+                assumptions.
+              </p>
+            )}
           </>
         ) : (
           <>
@@ -318,8 +388,7 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
             </p>
             <p className="muted small">
               Every alternative has a lower{" "}
-              <Term id="nmb">net monetary benefit</Term>. Results depend on the
-              selected assumptions.
+              <Term id="nmb">net monetary benefit</Term>.
             </p>
           </>
         )}
@@ -356,31 +425,35 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
                         typeof value === "number" && value < 0 ? "negative" : ""
                       }
                     >
-                      {formatCurrency(value, { signed: true })}
+                      {formatMoney(value, true)}
                     </span>
                     <small>
-                      <Term id="nmb">value</Term> per woman at{" "}
+                      <Term id="nmb">net monetary benefit</Term> per woman at{" "}
                       {formatCompactCurrency(wtp)} per QALY
                     </small>
                   </div>
                   <dl className="stat-details">
                     <div>
-                      <dt>Cost</dt>
-                      <dd>{formatCostChange(inc?.incremental_cost, 2)}</dd>
+                      <dt>{LABELS.deltaCost}</dt>
+                      <dd>{formatMoney(inc?.incremental_cost, true)}</dd>
                     </div>
                     <div>
-                      <dt>Health</dt>
+                      <dt>
+                        <Term id="qaly">{LABELS.deltaQaly}</Term>
+                      </dt>
                       <dd>
-                        {formatHealthyDays(inc?.incremental_qaly)} in full
-                        health
+                        {formatHealth(inc?.incremental_qaly, true)}
                         <small className="muted">
                           {" "}
-                          {formatSigned(inc?.incremental_qaly, 5)} QALYs
+                          ({formatHealthyDays(inc?.incremental_qaly)} in full
+                          health)
                         </small>
                       </dd>
                     </div>
                     <div>
-                      <dt>Verdict</dt>
+                      <dt>
+                        <Term id="icer">Cost per QALY gained</Term>
+                      </dt>
                       <dd>
                         <Icer row={inc} />
                       </dd>
@@ -392,279 +465,394 @@ function Overview({ ctx, identity }: { ctx: Context; identity: Identity }) {
           </div>
         ) : (
           <div className="card">
-            <p className="muted small table-note">
-              Per woman. Costs discounted at{" "}
-              {formatPercent(result.settings.economics.cost_discount_rate)} per
-              year; life-years and quality-adjusted life-years (QALYs) at{" "}
-              {formatPercent(result.settings.economics.health_discount_rate)}{" "}
-              per year, from simulation entry.
-            </p>
-            <DataTable
-              rows={ctx.included.map((s) => ({ strategy: s }))}
-              caption="Per-woman outcomes by strategy"
-              columns={
-                [
-                  {
-                    key: "strategy",
-                    label: "Strategy",
-                    render: (r) => (
-                      <StrategyName
-                        label={labels[String(r.strategy)]}
-                        color={colors[String(r.strategy)]}
-                        badge={
-                          r.strategy === reference ? (
-                            <Badge>Baseline</Badge>
-                          ) : undefined
-                        }
-                      />
-                    ),
-                  },
-                  {
-                    key: "cost",
-                    label: "Cost",
-                    align: "right",
-                    render: (r) =>
-                      formatCurrency(summary[String(r.strategy)]?.cost, {
-                        digits: 2,
-                      }),
-                  },
-                  {
-                    key: "qaly",
-                    label: "QALYs",
-                    align: "right",
-                    render: (r) =>
-                      formatNumber(summary[String(r.strategy)]?.qaly, 4),
-                  },
-                  {
-                    key: "life_years",
-                    label: <Term id="lifeYears">Life-years</Term>,
-                    align: "right",
-                    render: (r) =>
-                      formatNumber(summary[String(r.strategy)]?.life_years, 4),
-                  },
-                  {
-                    key: "dc",
-                    label: "Δ Cost",
-                    align: "right",
-                    render: (r) =>
-                      r.strategy === reference
-                        ? "—"
-                        : formatCurrency(
-                            incremental[String(r.strategy)]?.incremental_cost,
-                            { signed: true, digits: 2 },
-                          ),
-                  },
-                  {
-                    key: "dq",
-                    label: "Δ QALYs",
-                    align: "right",
-                    render: (r) =>
-                      r.strategy === reference
-                        ? "—"
-                        : formatSigned(
-                            incremental[String(r.strategy)]?.incremental_qaly,
-                            5,
-                          ),
-                  },
-                  {
-                    key: "icer",
-                    label: "ICER",
-                    align: "right",
-                    render: (r) =>
-                      r.strategy === reference ? (
-                        "Baseline"
-                      ) : (
-                        <Icer row={incremental[String(r.strategy)]} />
-                      ),
-                  },
-                ] satisfies Column[]
-              }
-            />
+            <OutcomeTable ctx={ctx} />
           </div>
         )}
       </section>
 
-      {ceac.length > 0 && (
-        <section className="card">
-          <div className="card-heading">
-            <h2>How sure is the ranking?</h2>
-          </div>
-          <p className="muted small chart-intro">
-            For each value of a QALY, the share of{" "}
-            <Term id="psa">price scenarios</Term> in which each strategy gives
-            the most value. Only screening and prediction prices vary; clinical
-            results stay fixed.
-          </p>
-          <Chart
-            label="Cost-effectiveness acceptability curves"
-            spec={ceacChart}
-          />
-        </section>
-      )}
+      <Card
+        title={<Term id="frontier">Cost-effectiveness plane</Term>}
+        intro={
+          <>
+            Each strategy's extra cost and QALYs gained per woman compared with{" "}
+            {labels[reference]} (◆, at the origin). Small rings are the
+            individual replications. The solid line joins the efficient
+            strategies; below the dashed line a strategy is worth its cost at{" "}
+            {threshold}.
+          </>
+        }
+      >
+        {frontier.length ? (
+          <Chart label="Cost-effectiveness plane" spec={planeChart} />
+        ) : (
+          <Empty>Cost-effectiveness results were not saved for this run.</Empty>
+        )}
+      </Card>
     </div>
   );
 }
 
-function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  hint?: string;
-}) {
+/** Per-woman costs and health for every strategy, with differences. */
+function OutcomeTable({ ctx }: { ctx: Context }) {
+  const { result, labels, colors, reference } = ctx;
+  const summary = byStrategy(result.tables.summary);
+  const incremental = byStrategy(result.tables.incremental_outcomes);
+  const columns: Column[] = [
+    {
+      key: "strategy",
+      label: "Strategy",
+      render: (r) => (
+        <StrategyName
+          label={labels[String(r.strategy)]}
+          color={colors[String(r.strategy)]}
+          badge={r.strategy === reference ? <Badge>Baseline</Badge> : undefined}
+        />
+      ),
+    },
+    {
+      key: "cost",
+      label: LABELS.cost,
+      align: "right",
+      render: (r) => formatMoney(summary[String(r.strategy)]?.cost),
+    },
+    {
+      key: "qaly",
+      label: <Term id="qaly">{LABELS.qaly}</Term>,
+      align: "right",
+      render: (r) => formatHealth(summary[String(r.strategy)]?.qaly),
+    },
+    {
+      key: "life_years",
+      label: <Term id="lifeYears">{LABELS.lifeYears}</Term>,
+      align: "right",
+      render: (r) => formatHealth(summary[String(r.strategy)]?.life_years),
+    },
+    {
+      key: "dc",
+      label: LABELS.deltaCost,
+      align: "right",
+      render: (r) =>
+        r.strategy === reference
+          ? "—"
+          : formatMoney(
+              incremental[String(r.strategy)]?.incremental_cost,
+              true,
+            ),
+    },
+    {
+      key: "dq",
+      label: LABELS.deltaQaly,
+      align: "right",
+      render: (r) =>
+        r.strategy === reference
+          ? "—"
+          : formatHealth(
+              incremental[String(r.strategy)]?.incremental_qaly,
+              true,
+            ),
+    },
+    {
+      key: "icer",
+      label: <Term id="icer">{LABELS.icer}</Term>,
+      align: "right",
+      render: (r) =>
+        r.strategy === reference ? (
+          "Baseline"
+        ) : (
+          <Icer row={incremental[String(r.strategy)]} />
+        ),
+    },
+  ];
   return (
-    <div className="single-stat">
-      <span className="single-stat-label">{label}</span>
-      <strong>{value}</strong>
-      {hint && <small className="muted">{hint}</small>}
-    </div>
+    <DataTable
+      rows={ctx.included.map((s) => ({ strategy: s }))}
+      caption="Costs and health per woman by strategy"
+      columns={columns}
+    />
   );
 }
 
 const CLINICAL: [string, string][] = [
-  ["screens", "Screens"],
-  ["false_positive", "False positives"],
-  ["diagnoses", "Diagnoses"],
-  ["screen_detected", "Screen detected"],
-  ["symptomatic", "Symptomatic"],
+  ["screens", "Screening mammograms"],
+  ["false_positive", "False-positive screens"],
+  ["diagnoses", "Breast cancers diagnosed"],
+  ["screen_detected", "Found by screening"],
+  ["symptomatic", "Found by symptoms"],
   ["diagnosed_in_situ", "Diagnosed in situ"],
   ["diagnosed_localized", "Diagnosed localized"],
   ["diagnosed_regional", "Diagnosed regional"],
   ["diagnosed_distant", "Diagnosed distant"],
-  ["cured", "Cured"],
+  ["cured", "Cured by treatment"],
   ["cancer_deaths", "Breast cancer deaths"],
-  ["other_deaths", "Other-cause deaths"],
+  ["other_deaths", "Deaths from other causes"],
+];
+
+const CHANGES = [
+  "screens",
+  "false_positive",
+  "screen_detected",
+  "diagnosed_distant",
+  "cancer_deaths",
+];
+
+const STAGES: [string, string][] = [
+  ["diagnosed_in_situ", "In situ"],
+  ["diagnosed_localized", "Localized"],
+  ["diagnosed_regional", "Regional"],
+  ["diagnosed_distant", "Distant"],
 ];
 
 function Clinical({ ctx }: { ctx: Context }) {
-  const { result, labels, colors, reference } = ctx;
+  const { result, labels, colors, reference, identity, others } = ctx;
   const rows = byStrategy(result.tables.clinical_summary);
   const strategies = ctx.included.filter((s) => rows[s]);
+  const rate = (s: string, key: string) =>
+    per1000(rows[s]?.[key], rows[s]?.women);
   const outcomes = CLINICAL.filter(([key]) =>
     strategies.some((s) => typeof rows[s]?.[key] === "number"),
   );
-  if (!strategies.length)
-    return (
-      <p className="muted">Clinical summaries were not saved for this run.</p>
+  const label = Object.fromEntries(CLINICAL);
+  const changes = useMemo(
+    () =>
+      others.flatMap((s) =>
+        CHANGES.flatMap((key) => {
+          const a = rate(s, key);
+          const b = rate(reference, key);
+          return a != null && b != null
+            ? [{ strategy: s, outcome: label[key], value: a - b }]
+            : [];
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, identity],
+  );
+  const stages = useMemo(
+    () =>
+      strategies.flatMap((s) =>
+        STAGES.flatMap(([key, part]) => {
+          const v = rate(s, key);
+          return v != null ? [{ strategy: s, part, value: v }] : [];
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, identity],
+  );
+  const bands = useMemo(() => {
+    const saved = (result.tables.risk_bands ?? []).filter(
+      (r) => r.scenario_id === "baseline" && r.role === "evaluation",
     );
+    const count = Math.max(0, ...saved.map((r) => Number(r.band)));
+    const parts = Array.from({ length: count }, (_, i) => `Band ${i + 1}`);
+    return {
+      parts,
+      rows: saved.map((r) => ({
+        strategy: String(r.strategy),
+        part: `Band ${r.band}`,
+        value: Number(r.fraction),
+        detail: `Screened every ${formatNumber(r.interval_years, 1)} years`,
+      })),
+    };
+  }, [result]);
+  if (!strategies.length)
+    return <Empty>Health outcomes were not saved for this run.</Empty>;
   return (
-    <section className="card">
-      <div className="card-heading">
-        <h2>Health outcomes</h2>
-        <span className="muted small">
-          Average counts per replication of{" "}
-          {formatNumber(result.settings.population.cohort_n, 0)} women ·
-          differences versus {labels[reference]}
-        </span>
-      </div>
-      <div className="table-wrap">
-        <table className="table clinical-table">
-          <thead>
-            <tr>
-              <th>Outcome</th>
-              {strategies.map((s) => (
-                <th key={s} className="num">
-                  <StrategyName label={labels[s] ?? s} color={colors[s]} />
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {outcomes.map(([key, label]) => (
-              <tr key={key}>
-                <td>{label}</td>
-                {strategies.map((s) => {
-                  const v = rows[s]?.[key];
-                  const base = rows[reference]?.[key];
-                  const delta =
-                    typeof v === "number" &&
-                    typeof base === "number" &&
-                    s !== reference
-                      ? v - base
-                      : null;
-                  return (
-                    <td key={s} className="num">
-                      {formatNumber(v, 1)}
-                      {delta != null && (
-                        <span
-                          className={`delta ${delta === 0 ? "" : delta > 0 ? "up" : "down"}`}
-                        >
-                          {formatSigned(delta, 1)}
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
+    <div className="stack">
+      {changes.length > 0 && (
+        <Card
+          title="What changes compared with the baseline"
+          intro={`Differences per 1,000 women compared with ${labels[reference]}. Each outcome has its own scale.`}
+        >
+          <div className="change-grid">
+            {CHANGES.map((key) => {
+              const rows = changes.filter((c) => c.outcome === label[key]);
+              return rows.length ? (
+                <div key={key} className="change-cell">
+                  <h3 className="subheading">{label[key]}</h3>
+                  <Chart
+                    label={`${label[key]}: change per 1,000 women`}
+                    height={60}
+                    spec={changeSpec(rows, identity)}
+                  />
+                </div>
+              ) : null;
+            })}
+          </div>
+          <div className="chart-legend">
+            {others.map((s) => (
+              <StrategyName key={s} label={labels[s] ?? s} color={colors[s]} />
             ))}
-          </tbody>
-        </table>
+          </div>
+        </Card>
+      )}
+      <div className="chart-pair">
+        {stages.length > 0 && (
+          <Card
+            title="Stage at diagnosis"
+            intro="Share of diagnosed breast cancers by stage. Earlier stages are lighter."
+          >
+            <Chart
+              label="Stage at diagnosis by strategy"
+              height={120}
+              spec={stackedSpec(
+                stages,
+                STAGES.map(([, p]) => p),
+                identity,
+                "Share of diagnosed cancers",
+                ",.1f",
+              )}
+            />
+          </Card>
+        )}
+        {bands.rows.length > 0 && (
+          <Card
+            title="Women in each risk band"
+            intro="Share of screened women placed in each band. Band 1 holds the lowest risk scores; darker bands are screened more often."
+          >
+            <Chart
+              label="Share of women in each risk band"
+              height={120}
+              spec={stackedSpec(
+                bands.rows,
+                bands.parts,
+                identity,
+                "Share of women",
+                ".1%",
+              )}
+            />
+          </Card>
+        )}
       </div>
-    </section>
+      <Card
+        title="Health outcomes"
+        aside={<span className="muted small">Per 1,000 women</span>}
+      >
+        <div className="table-wrap">
+          <table className="table clinical-table">
+            <thead>
+              <tr>
+                <th>Outcome</th>
+                {strategies.map((s) => (
+                  <th key={s} className="num">
+                    <StrategyName label={labels[s] ?? s} color={colors[s]} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {outcomes.map(([key, name]) => (
+                <tr key={key}>
+                  <td>{name}</td>
+                  {strategies.map((s) => {
+                    const v = rate(s, key);
+                    const base = rate(reference, key);
+                    const delta =
+                      v != null && base != null && s !== reference
+                        ? v - base
+                        : null;
+                    return (
+                      <td key={s} className="num">
+                        {formatPer1000(v)}
+                        {delta != null && (
+                          <span
+                            className={`delta ${Math.abs(delta) < 0.05 ? "" : delta > 0 ? "up" : "down"}`}
+                          >
+                            {formatPer1000(delta, true)}
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted small">
+          Small grey figures are differences from {labels[reference]}. Screens
+          count examinations, not women.
+        </p>
+      </Card>
+    </div>
   );
 }
 
-function Economics({ ctx, identity }: { ctx: Context; identity: Identity }) {
-  const { result, labels, colors, reference, wtp } = ctx;
+const FRONTIER_PHRASES: Record<string, string> = {
+  efficient: "On the frontier",
+  strongly_dominated: "Costs more for less health",
+  extendedly_dominated: "Beaten by a mix of other strategies",
+  equivalent: "Same cost and health as another strategy",
+};
+
+function Economics({ ctx }: { ctx: Context }) {
+  const { result, labels, colors, reference, wtp, others, identity, unit } =
+    ctx;
   const frontier = (result.tables.frontier ?? []).filter((r) =>
     ctx.included.includes(String(r.strategy)),
   );
-  const incremental = (result.tables.incremental_outcomes ?? []).filter((r) =>
-    ctx.included.includes(String(r.strategy)),
+  const incremental = (result.tables.incremental_outcomes ?? []).filter(
+    (r) =>
+      ctx.included.includes(String(r.strategy)) && r.strategy !== reference,
   );
-  const confidence = formatPercent(result.settings.economics.confidence_level);
-  const planeChart = useMemo(
-    () => planeSpec(frontier, reference, identity, wtp),
+  const thresholds = result.settings.economics.willingness_to_pay;
+  const nmbChart = useMemo(
+    () =>
+      nmbSpec(
+        incremental
+          .filter(
+            (r) =>
+              num(r.incremental_qaly) != null &&
+              num(r.incremental_cost) != null,
+          )
+          .map((r) => ({
+            strategy: String(r.strategy),
+            dq: Number(r.incremental_qaly),
+            dc: Number(r.incremental_cost),
+          })),
+        identity,
+        [0, Math.max(...thresholds, 1)],
+        wtp,
+        unit,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [result, reference, identity, wtp],
+    [result, identity, wtp],
   );
+  if (others.length === 0)
+    return (
+      <div className="stack">
+        <Card title="Costs and health">
+          <OutcomeTable ctx={ctx} />
+        </Card>
+      </div>
+    );
   return (
     <div className="stack">
-      <section className="card">
-        <div className="card-heading">
-          <h2>Cost-effectiveness plane</h2>
-          <WtpControl ctx={ctx} />
-        </div>
-        <p className="muted small">
-          {labels[reference]} sits at the origin (◆). The solid line joins
-          efficient strategies; the dashed line marks {formatCurrency(wtp)} per
-          QALY — points below it are cost effective at that threshold.
-        </p>
-        {frontier.length ? (
-          <Chart
-            label="Incremental cost-effectiveness plane"
-            spec={planeChart}
-          />
-        ) : (
-          <p className="muted">Frontier results were not saved.</p>
-        )}
-      </section>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Compared with {labels[reference]}</h2>
-          <span className="muted small">
-            {confidence} paired replication intervals
-          </span>
-        </div>
+      <Card
+        title={<Term id="nmb">Net monetary benefit by value of a QALY</Term>}
+        intro={`Health gained valued at each price per QALY, minus extra cost, compared with ${labels[reference]}. Above zero, a strategy is worth its cost at that value. The dashed line marks ${formatCurrency(wtp)} per QALY.`}
+      >
+        <Chart
+          label="Net monetary benefit by value of a QALY"
+          spec={nmbChart}
+        />
+      </Card>
+      <Card
+        title={`Compared with ${labels[reference]}`}
+        aside={<span className="muted small">{intervalLabel(result)}</span>}
+      >
         <DataTable
-          rows={incremental.filter((r) => r.strategy !== reference)}
+          rows={incremental}
           labels={labels}
           colors={colors}
-          empty="Only the reference strategy is included."
+          empty="Only the baseline strategy is included."
           columns={[
             { key: "strategy", label: "Strategy" },
             {
               key: "incremental_cost",
-              label: "Δ Cost / woman",
+              label: LABELS.deltaCost,
               align: "right",
               render: (r) => (
                 <span className="cell-stack">
-                  {formatCurrency(r.incremental_cost, {
-                    signed: true,
-                    digits: 2,
-                  })}
+                  {formatMoney(r.incremental_cost, true)}
                   <Interval
                     low={r.cost_ci_lower}
                     high={r.cost_ci_upper}
@@ -675,36 +863,42 @@ function Economics({ ctx, identity }: { ctx: Context; identity: Identity }) {
             },
             {
               key: "incremental_qaly",
-              label: "Δ QALYs / woman",
+              label: LABELS.deltaQaly,
               align: "right",
               render: (r) => (
                 <span className="cell-stack">
-                  {formatSigned(r.incremental_qaly, 5)}
+                  {formatHealth(r.incremental_qaly, true)}
+                  <Interval low={r.qaly_ci_lower} high={r.qaly_ci_upper} />
+                </span>
+              ),
+            },
+            {
+              key: "incremental_life_years",
+              label: LABELS.deltaLifeYears,
+              align: "right",
+              render: (r) => (
+                <span className="cell-stack">
+                  {formatHealth(r.incremental_life_years, true)}
                   <Interval
-                    low={r.qaly_ci_lower}
-                    high={r.qaly_ci_upper}
-                    digits={5}
+                    low={r.life_years_ci_lower}
+                    high={r.life_years_ci_upper}
                   />
                 </span>
               ),
             },
             {
               key: "icer",
-              label: "ICER",
+              label: <Term id="icer">{LABELS.icer}</Term>,
               align: "right",
               render: (r) => <Icer row={r} />,
             },
           ]}
         />
-      </section>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Efficiency frontier</h2>
-          <span className="muted small">
-            Strategies ordered by cost; dominated strategies are excluded from
-            sequential ICERs
-          </span>
-        </div>
+      </Card>
+      <Card
+        title={<Term id="frontier">Efficiency frontier</Term>}
+        intro="Strategies from cheapest to most expensive. Each strategy on the frontier is compared with the next cheaper one on the frontier; strategies off the frontier are not."
+      >
         <DataTable
           rows={[...frontier].sort((a, b) => Number(a.cost) - Number(b.cost))}
           labels={labels}
@@ -714,120 +908,225 @@ function Economics({ ctx, identity }: { ctx: Context; identity: Identity }) {
             {
               key: "frontier_status",
               label: "Status",
-              render: (r) => humanize(String(r.frontier_status ?? "—")),
+              render: (r) =>
+                FRONTIER_PHRASES[String(r.frontier_status)] ??
+                humanize(String(r.frontier_status ?? "—")),
             },
             {
               key: "cost",
-              label: "Cost / woman",
+              label: LABELS.cost,
               align: "right",
-              render: (r) => formatCurrency(r.cost, { digits: 2 }),
+              render: (r) => formatMoney(r.cost),
             },
             {
               key: "qaly",
-              label: "QALYs / woman",
+              label: LABELS.qaly,
               align: "right",
-              render: (r) => formatNumber(r.qaly, 4),
+              render: (r) => formatHealth(r.qaly),
             },
             {
               key: "icer",
-              label: "Sequential ICER",
+              label: "Cost per QALY gained, next cheaper on the frontier",
               align: "right",
               render: (r) => <Icer row={r} />,
             },
           ]}
         />
-      </section>
+      </Card>
     </div>
   );
 }
 
-function Sensitivity({ ctx }: { ctx: Context }) {
-  const { result, labels, colors, wtp } = ctx;
+function Uncertainty({ ctx }: { ctx: Context }) {
+  const { result, labels, colors, wtp, others, identity, unit, reference } =
+    ctx;
+  const s = result.settings;
+  const psaStatus = result.statuses.valuation_psa;
+  const ceac = (result.tables.ceac ?? []).filter((r) =>
+    ctx.included.includes(String(r.strategy)),
+  );
+  const draws = (result.tables.psa_strategy_outcomes ?? [])
+    .filter(
+      (r) =>
+        r.strategy !== reference &&
+        ctx.included.includes(String(r.strategy)) &&
+        num(r.incremental_qaly) != null &&
+        num(r.incremental_cost) != null,
+    )
+    .map((r) => ({
+      strategy: String(r.strategy),
+      dq: Number(r.incremental_qaly),
+      dc: Number(r.incremental_cost),
+    }));
+  const ceacChart = useMemo(
+    () => ceacSpec(ceac, identity, wtp, unit),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, identity, wtp],
+  );
+  const psaChart = useMemo(
+    () => psaSpec(draws, identity, wtp, unit),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, identity, wtp],
+  );
+  const scenarioNmb = (result.tables.sensitivity_nmb ?? []).filter(
+    (r) => r.wtp === wtp,
+  );
+  const scenarioChart = useMemo(
+    () =>
+      scenarioSpec(
+        scenarioNmb
+          .filter((r) => num(r.incremental_nmb) != null)
+          .map((r) => ({
+            scenario: String(r.label ?? r.scenario_id ?? "—"),
+            strategy: String(r.strategy),
+            value: Number(r.incremental_nmb),
+          })),
+        identity,
+        unit,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result, identity, wtp],
+  );
+  const psaOn = s.analyses.includes("valuation_psa");
+  const scenariosOn = s.analyses.includes("sensitivity");
   return (
     <div className="stack">
-      <Callout tone="info" compact>
-        Each scenario uses paired strategies. These are conditional scenarios,
-        not a probability distribution over clinical uncertainty.
-      </Callout>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Net monetary benefit by scenario</h2>
-          <WtpControl ctx={ctx} />
-        </div>
-        <DataTable
-          rows={(result.tables.sensitivity_nmb ?? []).filter(
-            (r) => r.wtp === wtp,
-          )}
-          labels={labels}
-          colors={colors}
-          columns={[
-            {
-              key: "label",
-              label: "Scenario",
-              render: (r) => String(r.label ?? "—"),
-            },
-            { key: "strategy", label: "Strategy" },
-            {
-              key: "incremental_nmb",
-              label: "Incremental NMB / woman",
-              align: "right",
-              render: (r) =>
-                formatCurrency(r.incremental_nmb, { signed: true, digits: 2 }),
-            },
-          ]}
-        />
-      </section>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Scenario outcomes</h2>
-        </div>
-        <DataTable
-          rows={result.tables.sensitivity ?? []}
-          labels={labels}
-          colors={colors}
-          columns={[
-            { key: "area", label: "Area" },
-            {
-              key: "label",
-              label: "Scenario",
-              render: (r) => String(r.label ?? "—"),
-            },
-            {
-              key: "status",
-              label: "Status",
-              render: (r) => <StatusPill status={String(r.status)} />,
-            },
-            { key: "strategy", label: "Strategy" },
-            {
-              key: "cost",
-              label: "Cost / woman",
-              align: "right",
-              render: (r) => formatCurrency(r.cost, { digits: 2 }),
-            },
-            {
-              key: "qaly",
-              label: "QALYs / woman",
-              align: "right",
-              render: (r) => formatNumber(r.qaly, 4),
-            },
-            {
-              key: "incremental_cost",
-              label: "Δ Cost",
-              align: "right",
-              render: (r) =>
-                formatCurrency(r.incremental_cost, { signed: true, digits: 2 }),
-            },
-            {
-              key: "incremental_qaly",
-              label: "Δ QALYs",
-              align: "right",
-              render: (r) => formatSigned(r.incremental_qaly, 5),
-            },
-          ]}
-        />
-      </section>
+      <Card
+        title="Price uncertainty"
+        intro={
+          psaOn
+            ? `The same simulated women are revalued under ${formatNumber(s.psa.draws, 0)} random sets of screening and risk-assessment prices, shared by all strategies. Clinical results do not change. This is a probabilistic sensitivity analysis of prices only.`
+            : undefined
+        }
+      >
+        {!psaOn ? (
+          <Empty>
+            Price uncertainty was turned off for this run, so there are no{" "}
+            <Term id="ceac">acceptability curves</Term>. Turn it on under the
+            experiment's analyses to see how certain the ranking is.
+          </Empty>
+        ) : psaStatus?.status === "failed" ? (
+          <Callout tone="warning" compact>
+            Price uncertainty failed: {psaStatus.reason}
+          </Callout>
+        ) : others.length === 0 ? (
+          <Empty>Acceptability curves need at least two strategies.</Empty>
+        ) : ceac.length === 0 ? (
+          <Empty>No acceptability curves were saved for this run.</Empty>
+        ) : (
+          <>
+            <h3 className="subheading">
+              <Term id="ceac">Cost-effectiveness acceptability curves</Term>
+            </h3>
+            <p className="muted small chart-intro">
+              For each value of a QALY, the share of price samples in which each
+              strategy gives the most value.
+            </p>
+            <Chart
+              label="Cost-effectiveness acceptability curves"
+              spec={ceacChart}
+            />
+            {draws.length > 0 && (
+              <>
+                <h3 className="subheading">Price samples on the plane</h3>
+                <p className="muted small chart-intro">
+                  Each point is one price sample: extra cost and QALYs gained
+                  per woman compared with {labels[reference]}. Below the dashed
+                  line a strategy is worth its cost at {formatCurrency(wtp)} per
+                  QALY.
+                </p>
+                <Chart
+                  label="Price samples on the cost-effectiveness plane"
+                  spec={psaChart}
+                />
+              </>
+            )}
+          </>
+        )}
+      </Card>
+      <Card
+        title={<Term id="sensitivity">Scenario analyses</Term>}
+        intro={
+          scenariosOn
+            ? "Each scenario changes one group of assumptions (disease, treatment, quality of life or model accuracy) and reruns every strategy on the same women. Scenarios are what-if checks, not probabilities."
+            : undefined
+        }
+      >
+        {!scenariosOn ? (
+          <Empty>
+            Scenario analyses were turned off for this run. Turn them on under
+            the experiment's analyses to see how results change when assumptions
+            change.
+          </Empty>
+        ) : scenarioNmb.length === 0 ? (
+          <Empty>No scenario results were saved for this run.</Empty>
+        ) : (
+          <>
+            <Chart
+              label="Net monetary benefit by scenario"
+              spec={scenarioChart}
+            />
+            <details className="disclosure">
+              <summary>
+                Scenario results table
+                <span>Costs and QALYs per woman in every scenario</span>
+              </summary>
+              <DataTable
+                rows={result.tables.sensitivity ?? []}
+                labels={labels}
+                colors={colors}
+                columns={[
+                  {
+                    key: "label",
+                    label: "Scenario",
+                    render: (r) => String(r.label ?? "—"),
+                  },
+                  {
+                    key: "status",
+                    label: "Status",
+                    render: (r) => <StatusPill status={String(r.status)} />,
+                  },
+                  { key: "strategy", label: "Strategy" },
+                  {
+                    key: "cost",
+                    label: LABELS.cost,
+                    align: "right",
+                    render: (r) => formatMoney(r.cost),
+                  },
+                  {
+                    key: "qaly",
+                    label: LABELS.qaly,
+                    align: "right",
+                    render: (r) => formatHealth(r.qaly),
+                  },
+                  {
+                    key: "incremental_cost",
+                    label: LABELS.deltaCost,
+                    align: "right",
+                    render: (r) => formatMoney(r.incremental_cost, true),
+                  },
+                  {
+                    key: "incremental_qaly",
+                    label: LABELS.deltaQaly,
+                    align: "right",
+                    render: (r) => formatHealth(r.incremental_qaly, true),
+                  },
+                ]}
+              />
+            </details>
+          </>
+        )}
+      </Card>
     </div>
   );
+}
+
+function largestDifference(rows: Row[]) {
+  const values = rows
+    .map((r) => num(r.difference_pp ?? r.residual_pp))
+    .filter((v): v is number => v != null)
+    .map(Math.abs);
+  return values.length ? Math.max(...values) : null;
 }
 
 function Diagnostics({ ctx }: { ctx: Context }) {
@@ -841,187 +1140,188 @@ function Diagnostics({ ctx }: { ctx: Context }) {
     null,
     2,
   );
+  const stages = Object.entries(result.statuses).filter(
+    ([name, status]) =>
+      !(name === "analysis" && status.status === "not_requested"),
+  );
+  const validation = result.tables.validation ?? [];
   return (
     <div className="stack">
-      <section className="card">
-        <div className="card-heading">
-          <h2>Reproducibility</h2>
-        </div>
+      <Card title="Run settings">
         <dl className="detail-grid">
           <div>
             <dt>Seed</dt>
             <dd>{s.execution.seed}</dd>
           </div>
           <div>
-            <dt>Storage</dt>
+            <dt>Saved detail</dt>
             <dd>{humanize(String(result.storage.mode ?? "—"))}</dd>
           </div>
           <div>
-            <dt>Evaluation women</dt>
+            <dt>Women screened</dt>
             <dd>
               {formatNumber(
                 s.population.cohort_n * s.population.replications,
                 0,
-              )}
+              )}{" "}
+              ({s.population.replications} replications of{" "}
+              {formatNumber(s.population.cohort_n, 0)})
             </dd>
-          </div>
-          <div>
-            <dt>Replications</dt>
-            <dd>{s.population.replications}</dd>
           </div>
           <div>
             <dt>Prediction horizon</dt>
             <dd>{s.prediction.horizon_years} years</dd>
           </div>
           <div>
-            <dt>Price draws</dt>
+            <dt>Price uncertainty</dt>
             <dd>
               {s.analyses.includes("valuation_psa")
-                ? s.psa.draws
-                : "Not requested"}
+                ? `${formatNumber(s.psa.draws, 0)} ${LABELS.priceSamples.toLowerCase()}`
+                : "Off"}
             </dd>
+          </div>
+          <div>
+            <dt>Scenario analyses</dt>
+            <dd>{s.analyses.includes("sensitivity") ? "On" : "Off"}</dd>
           </div>
         </dl>
         <details className="disclosure">
-          <summary>Resolved settings and provenance</summary>
+          <summary>All settings and provenance</summary>
           <div className="code-block">
             <CopyButton text={json} />
             <pre>{json}</pre>
           </div>
         </details>
-      </section>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Stages</h2>
-        </div>
+      </Card>
+      <Card title="Run stages">
         <ul className="stage-list">
-          {Object.entries(result.statuses).map(([name, status]) => (
+          {stages.map(([name, status]) => (
             <li key={name}>
-              <span>{humanize(name)}</span>
-              <StatusPill status={status.status} />
-              {status.reason && (
-                <small className="muted">{status.reason}</small>
+              <span>{STAGE_NAMES[name] ?? humanize(name)}</span>
+              {status.status === "not_requested" ? (
+                <Badge>Off</Badge>
+              ) : (
+                <StatusPill status={status.status} />
               )}
+              {status.reason &&
+                ["failed", "interrupted"].includes(status.status) && (
+                  <small className="muted">{status.reason}</small>
+                )}
             </li>
           ))}
         </ul>
-      </section>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Clinical calibration and validation</h2>
-        </div>
-        <div className="check-list">
-          {result.scientific_checks.map((check) => {
-            const matched = Number(check.matched);
-            const total = Number(check.total) || 1;
-            return (
-              <details className="check" key={String(check.table)}>
-                <summary>
-                  <span className="check-name">{check.name}</span>
-                  <span className="meter" aria-hidden>
-                    <span style={{ width: `${(matched / total) * 100}%` }} />
-                  </span>
-                  <span className="check-count">
-                    {check.matched} / {check.total} matched · {check.defined}{" "}
-                    defined
-                  </span>
-                </summary>
-                <DataTable
-                  dense
-                  rows={result.tables[String(check.table)] ?? []}
-                  columns={[
-                    { key: "age_group", label: "Age" },
-                    { key: "stage", label: "Stage" },
-                    { key: "density", label: "Density" },
-                    { key: "interval", label: "Screening interval" },
-                    { key: "cancer_type", label: "Cancer type" },
-                    {
-                      key: "target",
-                      label: "Published / derived target",
-                      render: (r) =>
-                        formatPercent(r.target ?? r.treated_target),
-                    },
-                    {
-                      key: "achieved",
-                      label: "Simulated",
-                      render: (r) =>
-                        formatPercent(r.achieved ?? r.achieved_survival),
-                    },
-                    {
-                      key: "difference_pp",
-                      label: "Difference (percentage points)",
-                      render: (r) =>
-                        formatNumber(r.difference_pp ?? r.residual_pp, 3),
-                    },
-                    { key: "target_matched", label: "Target matched" },
-                    { key: "calculation_defined", label: "Defined" },
-                    { key: "reason", label: "Reason" },
-                  ]}
-                />
-              </details>
-            );
-          })}
-        </div>
-        <p className="muted small">
-          Mammography targets match within{" "}
-          {formatNumber(
-            result.settings.detection_calibration.match_tolerance * 100,
-            2,
-          )}{" "}
-          percentage points. “Defined” means a result could be calculated. These
-          simulated checks do not establish clinical validity.
-        </p>
-      </section>
-      <section className="card">
-        <div className="card-heading">
-          <h2>Prediction validation</h2>
-          <span className="muted small">
-            Independent simulated validation women
-          </span>
-        </div>
-        <p className="muted small">
-          Validation is not needed for supplied AUC, supplied ROC or empirical
-          scores. C-index models use separate validation women.
-        </p>
-        <DataTable
-          rows={result.tables.validation ?? []}
-          columns={[
-            {
-              key: "model_id",
-              label: "Model",
-              render: (r) =>
-                modelLabels[String(r.model_id)] ?? String(r.model_id),
-            },
-            {
-              key: "target",
-              label: "Target",
-              align: "right",
-              render: (r) => formatNumber(r.target, 3),
-            },
-            {
-              key: "achieved",
-              label: "Achieved",
-              align: "right",
-              render: (r) => formatNumber(r.achieved, 3),
-            },
-            {
-              key: "confidence_interval",
-              label: "Simulation interval",
-              align: "right",
-              render: (r) =>
-                Array.isArray(r.confidence_interval)
-                  ? (r.confidence_interval as number[])
-                      .map((v) => formatNumber(v, 3))
-                      .join(" – ")
-                  : "—",
-            },
-          ]}
-        />
-        <p className="muted small">
-          Independent simulated checks do not establish clinical validity or
-          retune score construction.
-        </p>
-      </section>
+      </Card>
+      {result.scientific_checks.length > 0 && (
+        <Card
+          title="Model tuning checks"
+          intro="Before screening is simulated, treatment cure rates and mammography sensitivity are tuned so that simulated women reproduce published reference values. Each table compares a reference value with the simulated one. Simulated agreement does not establish clinical validity."
+        >
+          <div className="check-list">
+            {result.scientific_checks.map((check) => {
+              const rows = result.tables[String(check.table)] ?? [];
+              const largest = largestDifference(rows);
+              return (
+                <details className="disclosure" key={String(check.table)}>
+                  <summary>
+                    {check.name}
+                    <span>
+                      {formatNumber(check.total, 0)} reference values
+                      {largest != null
+                        ? ` · largest difference ${formatNumber(largest, 2)} percentage points`
+                        : ""}
+                    </span>
+                  </summary>
+                  <DataTable
+                    dense
+                    rows={rows}
+                    columns={[
+                      { key: "age_group", label: "Age" },
+                      { key: "stage", label: "Stage" },
+                      { key: "density", label: "Density" },
+                      { key: "interval", label: "Screening interval" },
+                      { key: "cancer_type", label: "Cancer type" },
+                      {
+                        key: "target",
+                        label: "Reference",
+                        render: (r) =>
+                          formatPercentValue(r.target ?? r.treated_target),
+                      },
+                      {
+                        key: "achieved",
+                        label: "Simulated",
+                        render: (r) =>
+                          formatPercentValue(r.achieved ?? r.achieved_survival),
+                      },
+                      {
+                        key: "difference_pp",
+                        label: "Difference (percentage points)",
+                        render: (r) =>
+                          formatNumber(r.difference_pp ?? r.residual_pp, 2),
+                      },
+                      { key: "target_matched", label: "Within tolerance" },
+                      { key: "reason", label: "Note" },
+                    ]}
+                  />
+                </details>
+              );
+            })}
+          </div>
+          <p className="muted small">
+            Mammography values count as within tolerance when they differ by at
+            most{" "}
+            {formatNumber(s.detection_calibration.match_tolerance * 100, 2)}{" "}
+            percentage points. Values outside it are kept and reported as they
+            are.
+          </p>
+        </Card>
+      )}
+      {validation.length > 0 && (
+        <Card
+          title="Risk score checks"
+          intro="C-index models are checked on separate simulated women. Supplied AUC, ROC curve and empirical models need no such check."
+        >
+          <DataTable
+            rows={validation}
+            columns={[
+              {
+                key: "model_id",
+                label: "Model",
+                render: (r) =>
+                  modelLabels[String(r.model_id)] ?? String(r.model_id),
+              },
+              {
+                key: "target",
+                label: "Target",
+                align: "right",
+                render: (r) => formatNumber(r.target, 3),
+              },
+              {
+                key: "achieved",
+                label: "Simulated",
+                align: "right",
+                render: (r) => formatNumber(r.achieved, 3),
+              },
+              {
+                key: "confidence_interval",
+                label: "Interval",
+                align: "right",
+                render: (r) =>
+                  Array.isArray(r.confidence_interval)
+                    ? (r.confidence_interval as number[])
+                        .map((v) => formatNumber(v, 3))
+                        .join(" – ")
+                    : "—",
+              },
+            ]}
+          />
+        </Card>
+      )}
     </div>
   );
+}
+
+function formatPercentValue(v: unknown) {
+  return typeof v === "number" && Number.isFinite(v)
+    ? `${formatNumber(v * 100, 1)}%`
+    : "—";
 }

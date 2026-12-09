@@ -59,27 +59,48 @@ def load_empirical(
 def _load_empirical_bytes(content: bytes) -> EmpiricalInput:
     # Reading bytes on every call detects edits even when timestamps are preserved.
     reader = csv.DictReader(io.StringIO(content.decode("utf-8-sig")))
-    conditioned = reader.fieldnames == ["outcome", "score", "age", "density", "count"]
-    if not conditioned and reader.fieldnames != ["outcome", "score", "count"]:
-        raise ValueError("Empirical scores require outcome,score,count columns")
+    fieldnames = [name.strip() for name in reader.fieldnames or []]
+    conditioned = fieldnames == ["outcome", "score", "age", "density", "count"]
+    if not conditioned and fieldnames != ["outcome", "score", "count"]:
+        raise ValueError(
+            "Empirical scores require the header outcome,score,count "
+            "(or outcome,score,age,density,count for age/density sampling), "
+            "in that order"
+        )
+    reader.fieldnames = fieldnames
     groups: dict[str, dict[float, int]] = {"case": {}, "control": {}}
     covariates = []
     seen = set()
-    for row in reader:
-        if set(row) != set(reader.fieldnames or []) or any(
-            value is None for value in row.values()
-        ):
-            raise ValueError("Empirical score rows require exactly three columns")
+    for line, row in enumerate(reader, 2):
+        if None in row or any(value is None for value in row.values()):
+            raise ValueError(
+                f"Empirical scores row {line}: expected exactly "
+                f"{len(fieldnames)} columns ({','.join(fieldnames)})"
+            )
         if row["outcome"] not in groups:
-            raise ValueError("Empirical outcome must be case or control")
-        score, count = float(row["score"]), int(row["count"])
+            raise ValueError(
+                f"Empirical scores row {line}: outcome must be case or control"
+            )
+        try:
+            score, count = float(row["score"]), int(row["count"])
+        except ValueError as exc:
+            raise ValueError(
+                f"Empirical scores row {line}: score must be a number and "
+                "count a whole number"
+            ) from exc
         if not np.isfinite(score) or not 0 <= score <= 1 or count <= 0:
             raise ValueError(
-                "Empirical scores must be in [0,1] with positive integer counts"
+                f"Empirical scores row {line}: scores must be in [0,1] "
+                "with positive integer counts"
             )
         group = groups[row["outcome"]]
         if conditioned:
-            age = float(row["age"])
+            try:
+                age = float(row["age"])
+            except ValueError as exc:
+                raise ValueError(
+                    f"Empirical scores row {line}: age must be a number"
+                ) from exc
             density = row["density"]
             if (
                 not np.isfinite(age)
@@ -88,16 +109,21 @@ def _load_empirical_bytes(content: bytes) -> EmpiricalInput:
                 or len(density) != 1
             ):
                 raise ValueError(
-                    "Empirical covariates require finite adult ages and density A–D"
+                    f"Empirical scores row {line}: covariates require finite "
+                    "adult ages and density A–D"
                 )
             identity = (row["outcome"], score, age, density)
             if identity in seen:
-                raise ValueError("Duplicate empirical covariate row; aggregate counts")
+                raise ValueError(
+                    f"Empirical scores row {line}: duplicate covariate row; "
+                    "aggregate counts"
+                )
             seen.add(identity)
             covariates.append((*identity, count))
         if not conditioned and score in group:
             raise ValueError(
-                "Duplicate empirical outcome/score row; aggregate its counts"
+                f"Empirical scores row {line}: duplicate outcome/score row; "
+                "aggregate its counts"
             )
         group[score] = group.get(score, 0) + count
     if not all(groups.values()):

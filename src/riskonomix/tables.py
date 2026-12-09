@@ -326,9 +326,10 @@ TABLE_SCHEMAS: dict[str, pl.Schema] = {
                 pl.String,
             ),
             **dict.fromkeys(
-                "endpoint_time score original_score native_score native_original_score scoring_age signal threshold_lower threshold_upper native_threshold_lower native_threshold_upper".split(),
+                "endpoint_time score original_score native_score native_original_score scoring_age signal".split(),
                 pl.Float64,
             ),
+            **dict.fromkeys(("thresholds", "native_thresholds"), pl.List(pl.Float64)),
             "replication": pl.Int64,
             "allocation_eligible": pl.Boolean,
         }
@@ -405,12 +406,21 @@ TABLE_SCHEMAS["cutoff_audit"] = pl.Schema(
     {
         **dict.fromkeys("scenario_id model_id role strategy".split(), pl.String),
         **dict.fromkeys(
-            "n_total n_cases n_controls at_or_above equal_to_cutoff low_count intermediate_count high_count".split(),
+            "cutoff_index n_total n_cases n_controls at_or_above equal_to_cutoff".split(),
             pl.Int64,
         ),
         **dict.fromkeys(
-            "cutoff selection_fraction observed_fpr observed_tpr expected_fpr expected_tpr low_fraction intermediate_fraction high_fraction low_interval_years intermediate_interval_years high_interval_years".split(),
+            "cutoff selection_fraction observed_fpr observed_tpr expected_fpr expected_tpr".split(),
             pl.Float64,
         ),
+    }
+)
+# One row per risk band: band 1 holds the lowest scores; lower bounds are
+# inclusive, so a score equal to a cutoff joins the higher band.
+TABLE_SCHEMAS["risk_bands"] = pl.Schema(
+    {
+        **dict.fromkeys("scenario_id model_id role strategy".split(), pl.String),
+        **dict.fromkeys("band band_count n_women".split(), pl.Int64),
+        **dict.fromkeys("lower upper fraction interval_years".split(), pl.Float64),
     }
 )

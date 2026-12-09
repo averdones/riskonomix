@@ -1,3 +1,5 @@
+import { humanize } from "./format";
+
 /**
  * Presentation-only metadata for schema-generated settings, keyed by the
  * configuration path. Values are still stored exactly as the engine expects;
@@ -9,6 +11,8 @@ export type FieldMeta = {
   /** Stored as a fraction, edited as a percentage. */
   percent?: boolean;
   warning?: string;
+  /** Plain-language explanation shown under the field. */
+  hint?: string;
 };
 
 export const FIELD_META: Record<string, FieldMeta> = {
@@ -27,8 +31,13 @@ export const FIELD_META: Record<string, FieldMeta> = {
     unit: "×",
   },
   "prediction.horizon_years": { label: "Prediction horizon", unit: "years" },
-  "prediction.noise_sd": { label: "Noise SD" },
-  "prediction.incomplete_noise_sd": { label: "Incomplete-history noise SD" },
+  "prediction.noise_sd": {
+    label: "Score noise (SD)",
+    hint: "Spread of the random part of every simulated score. It sets the internal scale only; discrimination targets do not depend on it.",
+  },
+  "prediction.incomplete_noise_sd": {
+    label: "Score noise for incomplete histories (SD)",
+  },
   "prediction.cindex_score_tie_tolerance": {
     label: "C-index score tie tolerance",
   },
@@ -45,8 +54,14 @@ export const FIELD_META: Record<string, FieldMeta> = {
     label: "Willingness-to-pay thresholds",
     unit: "USD / QALY",
   },
-  "psa.draws": { label: "Price draws" },
-  "psa.ceac_points": { label: "CEAC grid points" },
+  "psa.draws": {
+    label: "Price samples",
+    hint: "Random sets of prices. Every strategy is valued with the same samples, applied to the same simulated women.",
+  },
+  "psa.ceac_points": {
+    label: "Points on the acceptability curve",
+    hint: "Values of a QALY at which the acceptability curve is evaluated. More points do not add price samples.",
+  },
   "psa.screening_multiplier_sd": { label: "Screening price multiplier SD" },
   "psa.prediction_multiplier_sd": { label: "Prediction price multiplier SD" },
   "execution.artifacts": {
@@ -124,8 +139,169 @@ export const ARRAY_TABLES: Record<string, ArrayTable[]> = {
   ],
 };
 
+/**
+ * Risk-model settings, keyed by their path inside one model ("model." plus
+ * the engine's field path). Model collections are keyed by user-chosen IDs,
+ * so these are kept apart from the settings-path contract above.
+ */
+export const MODEL_META: Record<string, FieldMeta> = {
+  "model.prediction_cost": {
+    label: "Cost of one risk assessment",
+    unit: "USD",
+    hint: "Leave empty to use the shared cost from the economic settings.",
+  },
+  "model.origin": {
+    label: "Where the model comes from",
+  },
+  "model.noise_identity": {
+    label: "Random-number stream",
+    hint: "Name of this model's own random numbers. Two models with different names get independent score noise. It must be unique.",
+  },
+  "model.draw_group": {
+    label: "Shared ranking group",
+    hint: "Models with the same group name rank women using shared random numbers, so their scores are positively related. Leave empty for an independent model.",
+  },
+  "model.residual_draw_group": {
+    label: "Shared age/density adjustment group",
+    hint: "Only used with age and breast-density adjustment or age/density sampling.",
+  },
+  "model.definition.score_scale": { label: "Distribution" },
+  "model.definition.score_scale.mean": { label: "Mean" },
+  "model.definition.score_scale.sd": { label: "Standard deviation" },
+  "model.definition.score_scale.logit_mean": { label: "Mean on the logit scale" },
+  "model.definition.score_scale.logit_sd": {
+    label: "Standard deviation on the logit scale",
+  },
+  "model.definition.score_scale.log_mean": { label: "Mean on the log scale" },
+  "model.definition.score_scale.log_sd": {
+    label: "Standard deviation on the log scale",
+  },
+  "model.definition.score_scale.lower": { label: "Lowest score" },
+  "model.definition.score_scale.upper": { label: "Highest score" },
+  "model.definition.roc_family": { label: "Curve family" },
+  "model.definition.roc_family.sd_ratio": {
+    label: "Spread of case scores relative to control scores",
+  },
+  "model.definition.roc_family.concentration": { label: "Concentration" },
+  "model.definition.roc_family.noncentrality": { label: "Noncentrality" },
+  "model.definition.roc_family.branch": { label: "Curve branch" },
+  "model.definition.occult_scores": { label: "Scores of these women" },
+  "model.definition.occult_scores.case_weight": {
+    label: "Position between controls (0) and cases (1)",
+  },
+  "model.definition.construction": {
+    label: "How the signal strength is set",
+    hint: "Fit searches for the signal strength that reaches the target C-index on simulated calibration women. Analytic uses a closed-form approximation.",
+  },
+  "model.definition.prediction_horizon_years": {
+    label: "Prediction horizon",
+    unit: "years",
+    hint: "The model predicts cancer onset within this many years of entry.",
+  },
+  "model.definition.evaluation_horizon_years": {
+    label: "Horizon used to check the target",
+    unit: "years",
+  },
+  "model.definition.acknowledge_transport": {
+    label: "The published definitions differ, and I accept using the value here",
+  },
+  "model.definition.transport_rationale": {
+    label: "Why the published value still applies",
+  },
+  "model.definition.source.score_description": { label: "What the score is" },
+  "model.definition.source.citation": { label: "Citation" },
+  "model.definition.source.population": { label: "Study population" },
+  "model.definition.source.endpoint": { label: "Outcome predicted" },
+  "model.definition.source.metric": { label: "Reported measure" },
+  "model.definition.source.case_definition": { label: "Who counted as a case" },
+  "model.definition.source.control_definition": {
+    label: "Who counted as a control",
+  },
+  "model.definition.source.competing_death": {
+    label: "How deaths from other causes were handled",
+  },
+  "model.definition.source.censoring_method": {
+    label: "How incomplete follow-up was handled",
+  },
+  "model.definition.source.definition_notes": { label: "Notes" },
+  "model.definition.source.reported_value": { label: "Reported value" },
+  "model.definition.source.sample_size": { label: "Sample size" },
+  "model.definition.source.reported_interval": { label: "Reported interval" },
+  "model.definition.source.published_auc": { label: "Published AUC" },
+  "model.definition.source.published_cindex": { label: "Published C-index" },
+  "model.definition.source.published_auc_interval": {
+    label: "Published AUC interval",
+  },
+  "model.definition.source.origin": { label: "Where the curve comes from" },
+  "model.definition.published_auc_tolerance": {
+    label: "Allowed difference from the published AUC",
+  },
+  "model.definition.sparse_warning_vertices": {
+    label: "Warn when the curve has this many points or fewer",
+  },
+  "model.definition.acknowledge_auc_discrepancy": {
+    label: "The curve's AUC differs from the published AUC, and I accept it",
+  },
+  "model.definition.auc_discrepancy_rationale": {
+    label: "Why the curve is used unchanged",
+  },
+  "model.definition.age_bandwidth_years": {
+    label: "Age window",
+    unit: "years",
+  },
+};
+
 export function metaFor(path: string): FieldMeta {
-  return FIELD_META[path] ?? {};
+  return FIELD_META[path] ?? MODEL_META[path] ?? {};
+}
+
+/** Plain names for engine choice values and variant classes. */
+const OPTION_LABELS: Record<string, string> = {
+  native: "Internal scale (no transformation)",
+  normal: "Normal",
+  uniform: "Uniform",
+  lognormal: "Log-normal",
+  logitnormal: "Logit-normal (scores between 0 and 1)",
+  logitnormal_mixture: "Mixture of logit-normals",
+  binormal_equal: "Binormal, equal spread (standard)",
+  binormal_unequal: "Binormal, unequal spread",
+  proper_binormal: "Proper binormal (never crosses the diagonal)",
+  lehmann: "Lehmann",
+  lehmann_reverse: "Lehmann, reversed",
+  bilogistic: "Bilogistic",
+  beta: "Concave beta",
+  gaussian_noise: "Halfway between controls and cases",
+  quantile_interpolation: "At a chosen position between controls and cases",
+  fit: "Fit to simulated women",
+  analytic: "Analytic",
+  illustrative: "Illustrative example",
+  published: "Published study",
+  author_supplied: "Supplied by me",
+  incident_onset: "Cancer onset",
+  diagnosis: "Diagnosis",
+  harrell_cindex: "Harrell's C-index",
+  binary_auc: "AUC at a fixed horizon",
+  incident_by_horizon_before_competing_death:
+    "Cancer by the horizon, before death from other causes",
+  event_free_or_competing_death:
+    "No cancer by the horizon, or death from other causes first",
+  alive_event_free_at_horizon: "Alive without cancer at the horizon",
+  not_applicable: "Not applicable",
+  control: "Counted as controls",
+  censored: "Censored",
+  excluded: "Excluded",
+  right_censored: "Censored at end of follow-up",
+  exclude_incomplete: "Excluded",
+  none: "None",
+  ipcw: "Inverse-probability weighting",
+  other: "Other",
+  unknown: "Unknown",
+  pooled: "All ages and densities pooled",
+  age_density: "Matched on age and breast density",
+};
+
+export function optionLabel(value: string): string {
+  return OPTION_LABELS[value] ?? humanize(value.replace(/Definition$/, ""));
 }
 
 /** Paths the metadata refers to, for contract tests against the schema. */
