@@ -85,3 +85,39 @@ export function formatDuration(milliseconds: number) {
     ? `${h}h ${String(m).padStart(2, "0")}m`
     : `${m}:${String(s).padStart(2, "0")}`;
 }
+
+/** A QALY difference as days in full health, averaged per woman. */
+export function formatHealthyDays(qaly: unknown) {
+  if (typeof qaly !== "number" || !Number.isFinite(qaly)) return "—";
+  const days = qaly * 365.25;
+  const digits = Math.abs(days) < 1 ? 2 : 1;
+  return `${formatSigned(days, digits)} ${Math.abs(days) === 1 ? "day" : "days"}`;
+}
+
+/** A cost difference in words: "$726 less" or "$726 more". */
+export function formatCostChange(value: unknown, digits = 0) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  if (value === 0) return "No change";
+  return `${formatCurrency(Math.abs(value), { digits })} ${value < 0 ? "less" : "more"}`;
+}
+
+const ICER_PHRASES: Record<string, string> = {
+  dominant: "More health, no extra cost",
+  dominated: "Less health, no savings",
+  equivalent: "Same cost and health",
+  same_effect_more_costly: "Same health, costs more",
+  same_effect_less_costly: "Same health, costs less",
+  extendedly_dominated: "Beaten by a mix of other strategies",
+  reference: "Baseline",
+};
+
+/** Plain-language cost-effectiveness verdict for one ICER row. */
+export function icerPhrase(row: { icer?: unknown; icer_status?: unknown } | undefined) {
+  if (!row) return "—";
+  if (typeof row.icer === "number")
+    return row.icer_status === "less_effective_less_costly"
+      ? `Saves ${formatCurrency(row.icer)} per QALY lost`
+      : `${formatCurrency(row.icer)} per QALY gained`;
+  const status = String(row.icer_status ?? "unavailable");
+  return ICER_PHRASES[status] ?? humanize(status);
+}

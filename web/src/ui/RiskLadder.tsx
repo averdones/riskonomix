@@ -7,13 +7,7 @@ const BANDS = ["Lower", "Intermediate", "Higher"];
  * Visual summary of a risk-based policy: how the score distribution splits
  * into three bands and how often each band is screened.
  */
-export function RiskLadder({
-  screening,
-  compact = false,
-}: {
-  screening: Screening;
-  compact?: boolean;
-}) {
+export function RiskLadder({ screening }: { screening: Screening }) {
   const percent = screening.cutoff_mode === "percentile";
   const [p1, p2] = screening.percentiles;
   const widths = percent ? [p1, p2 - p1, 1 - p2] : [1 / 3, 1 / 3, 1 / 3];
@@ -27,7 +21,7 @@ export function RiskLadder({
     : [`< ${h1}`, `${h1} – ${h2}`, `≥ ${h2}`];
   return (
     <div
-      className={`risk-ladder ${compact ? "risk-ladder-compact" : ""}`}
+      className="risk-ladder"
       role="img"
       aria-label={BANDS.map(
         (b, i) =>
@@ -40,11 +34,8 @@ export function RiskLadder({
           className={`risk-band risk-band-${i}`}
           style={{ flexGrow: Math.max(widths[i], 0.0001) }}
         >
-          {!compact && <span className="risk-band-range">{ranges[i]}</span>}
-          <strong>
-            {compact ? "" : "Every "}
-            {screening.intervals_years[i]} y
-          </strong>
+          <span className="risk-band-range">{ranges[i]}</span>
+          <strong>Every {screening.intervals_years[i]} y</strong>
         </div>
       ))}
     </div>

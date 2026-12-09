@@ -121,8 +121,8 @@ export function ModelSheet({
       open
       close={close}
       width="lg"
-      title={isNew ? "Add prediction model" : "Prediction model"}
-      description="How each simulated woman's risk score is constructed. The same scores can drive several screening policies."
+      title={isNew ? "New risk model" : "Risk model"}
+      description="How each simulated woman's risk score is constructed."
       footer={
         <>
           <Button variant="ghost" onClick={close}>
@@ -139,6 +139,11 @@ export function ModelSheet({
         </>
       }
     >
+      <p className="muted small">
+        Strategies that use the same model share identical scores. For
+        separate scores with the same accuracy, use an independent copy from
+        the model menu.
+      </p>
       <Field label="Model name">
         <input
           autoFocus

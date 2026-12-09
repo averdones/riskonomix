@@ -46,28 +46,28 @@ export function Runs({
     <div className="runs-page">
       <header className="page-header page-header-row">
         <div>
-          <h1>Runs</h1>
+          <h1>Results</h1>
           <p className="page-subtitle">
-            Saved results and settings stay on this computer until you delete
-            them.
+            Every simulation you run, with its results and settings. Everything
+            stays on this computer until you delete it.
           </p>
         </div>
         <LinkButton variant="primary" icon={Plus} href={href({ name: "builder" })}>
-          New simulation
+          New experiment
         </LinkButton>
       </header>
       {runs.length === 0 ? (
         <div className="card">
           <EmptyState
             icon={FlaskConical}
-            title="No runs yet"
+            title="No results yet"
             action={
               <LinkButton variant="primary" icon={Plus} href={href({ name: "builder" })}>
-                Set up a simulation
+                Set up an experiment
               </LinkButton>
             }
           >
-            Simulations you start appear here with their status, results and
+            Simulations you run appear here with their status, results and
             settings.
           </EmptyState>
         </div>
@@ -137,7 +137,7 @@ export function Runs({
                               href: href({ name: "run", id: r.id }),
                             },
                             {
-                              label: "Use these settings",
+                              label: "Open as new experiment",
                               icon: RotateCw,
                               onSelect: () => reuse(r),
                             },

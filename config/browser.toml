@@ -1,5 +1,5 @@
 id = "screening_comparison"
-title = "Screening comparison"
+title = "Untitled experiment"
 defaults = "baseline.toml"
 method = "auc"
 model_cards = ["models/illustrative_auc_070/model.toml"]

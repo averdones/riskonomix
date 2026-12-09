@@ -49,7 +49,7 @@ export function explicitConfiguration(config: Configuration): Configuration {
     next.policies = [
       {
         id: "shared",
-        label: "Shared risk-based screening",
+        label: "Risk-based schedule",
         screening: { ...next.screening },
       },
       {
@@ -70,7 +70,7 @@ export function explicitConfiguration(config: Configuration): Configuration {
   }
   next.policies ??= [];
   for (const [id, label] of [
-    ["shared", "Shared risk-based screening"],
+    ["shared", "Risk-based schedule"],
     ["usual", "Conventional screening"],
   ]) {
     if (!next.policies.some((p) => p.id === id))

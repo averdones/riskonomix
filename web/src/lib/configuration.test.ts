@@ -5,11 +5,22 @@ import {
   type Catalog,
   type Configuration,
   type Model,
-  type Policy,
 } from "../api";
 import {
   CONVENTIONAL,
+  TEMPLATES,
+  addModel,
+  addStrategy,
+  applyTemplate,
   duplicateModel,
+  duplicateStrategy,
+  newPolicy,
+  policiesFor,
+  policyUsage,
+  pruneUnused,
+  renameStrategy,
+  setStrategyModel,
+  setStrategyPolicy,
   newModel,
   populationPreset,
   removeModel,
@@ -17,7 +28,6 @@ import {
   saveModel,
   savePolicy,
   setAnalysis,
-  setConventional,
   setHorizon,
 } from "./configuration";
 import { metadataPaths } from "./fieldMeta";
@@ -117,65 +127,113 @@ describe("builder configuration edits", () => {
     const { id, model: created } = newModel(catalog, c);
     expect(created.noise_identity).toBe(id);
     expect(created.definition.prediction_horizon_years).toBe(5);
-    expect(created.definition.label).toBe("Prediction model 3");
+    expect(created.definition.label).toBe("Risk model 3");
   });
 
-  it("adds a policy variant as a new strategy for one model", () => {
+  it("saves a schedule for every strategy or splits it off for one", () => {
     const c = draft();
-    const policy = {
-      id: "annual",
-      label: "Annual",
-      screening: structuredClone(screening),
-    } as unknown as Policy;
+    const shared = c.policies!.find((p) => p.id === "shared")!;
+    expect(policyUsage(c, "shared").map((s) => s.id)).toEqual(["a", "b"]);
     savePolicy(
       c,
-      { policy, kind: "add", modelId: "b", conventional: false },
-      policy,
+      { ...shared, screening: { ...shared.screening, start_age: 45 } },
+      { mode: "all" },
     );
-    const added = c.strategy_specs?.at(-1);
-    expect(added).toMatchObject({
-      model_id: "b",
-      policy_id: "annual",
-      label: "Model B · Annual",
-    });
-    expect(c.strategies.at(-1)).toBe(added?.id);
-  });
-
-  it("customizes one strategy without changing the others", () => {
-    const c = draft();
-    const policy = {
-      id: "custom",
-      label: "Custom",
-      screening: structuredClone(screening),
-    } as unknown as Policy;
-    savePolicy(
+    expect(c.policies!.find((p) => p.id === "shared")?.screening.start_age).toBe(45);
+    const id = savePolicy(
       c,
-      {
-        policy,
-        kind: "custom",
-        modelId: "a",
-        strategyId: "a",
-        conventional: false,
-      },
-      policy,
+      { ...shared, screening: { ...shared.screening, intervals_years: [2, 1, 1] } },
+      { mode: "this", strategyId: "b" },
     );
-    expect(c.strategy_specs?.find((s) => s.id === "a")?.policy_id).toBe(
-      "custom",
-    );
-    expect(c.strategy_specs?.find((s) => s.id === "b")?.policy_id).toBe(
-      "shared",
+    expect(id).not.toBe("shared");
+    expect(c.strategy_specs?.find((s) => s.id === "b")?.policy_id).toBe(id);
+    expect(c.strategy_specs?.find((s) => s.id === "a")?.policy_id).toBe("shared");
+    expect(c.policies!.find((p) => p.id === id)?.label).toBe("Risk-based schedule 2");
+  });
+
+  it("swaps a row's model and picks a schedule of the new kind", () => {
+    const c = draft();
+    setStrategyModel(c, "a", "b");
+    const a = c.strategy_specs!.find((s) => s.id === "a")!;
+    expect(a).toMatchObject({ model_id: "b", policy_id: "shared" });
+    expect(a.label).toBe("Model B · Risk-based schedule");
+    setStrategyModel(c, "b", null);
+    const b = c.strategy_specs!.find((s) => s.id === "b")!;
+    expect(b.policy_id).toBe("usual");
+    expect(b.label).toBe("Conventional screening (2)");
+    expect(c.strategy_specs!.find((s) => s.id === "a")!.label).toBe("Model B");
+  });
+
+  it("names strategies sharing a model by their schedules and keeps renames", () => {
+    const c = draft();
+    renameStrategy(c, "b", "My strategy");
+    const copy = duplicateStrategy(c, "a")!;
+    expect(c.strategies).toEqual(["a", copy, "conventional", "b"]);
+    const base = c.policies!.find((p) => p.id === "shared")!;
+    const annual = newPolicy(c, base);
+    annual.label = "Annual";
+    savePolicy(c, annual, { mode: "this", strategyId: copy });
+    expect(c.strategy_specs!.map((s) => s.label)).toEqual([
+      "Model A · Risk-based schedule",
+      "Model A · Annual",
+      "Conventional screening",
+      "My strategy",
+    ]);
+    setStrategyPolicy(c, copy, "shared");
+    expect(c.strategy_specs!.find((s) => s.id === copy)?.label).toBe(
+      "Model A · Risk-based schedule (2)",
     );
   });
 
-  it("toggles the conventional comparator without duplicates", () => {
+  it("adds age-based and model strategies with default schedules", () => {
     const c = draft();
-    setConventional(c, true);
-    expect(c.strategies.filter((s) => s === CONVENTIONAL)).toHaveLength(1);
-    setConventional(c, false);
-    expect(c.strategies).toEqual(["a", "b"]);
+    removeStrategy(c, "conventional");
     expect(c.reference).toBe("a");
-    setConventional(c, true);
-    expect(c.strategies).toEqual(["a", "b", "conventional"]);
+    expect(addStrategy(c, null)).toBe(CONVENTIONAL);
+    expect(c.strategy_specs!.at(-1)).toMatchObject({ model_id: null, policy_id: "usual" });
+    const again = addStrategy(c, "a");
+    expect(again).not.toBe("a");
+    expect(c.strategy_specs!.at(-1)?.policy_id).toBe("shared");
+  });
+
+  it("drops unused models and schedules from the submitted configuration", () => {
+    const c = draft();
+    c.sensitivity = { models: ["a", "b"] } as unknown as Configuration["sensitivity"];
+    addModel(c, "unused", model("Unused", "unused"));
+    removeStrategy(c, "b");
+    const submitted = pruneUnused(c);
+    expect(Object.keys(submitted.models)).toEqual(["a"]);
+    expect(submitted.policies!.map((p) => p.id)).toEqual(["shared", "usual"]);
+    expect(submitted.sensitivity.models).toEqual(["a"]);
+    expect(Object.keys(c.models)).toContain("unused");
+  });
+
+  it("applies starting points without limiting later edits", () => {
+    const catalog = {
+      model_templates: { auc: model("Template", "template") },
+    } as unknown as Catalog;
+    for (const t of TEMPLATES) {
+      const c = draft();
+      applyTemplate(c, catalog, t.id);
+      const submitted = pruneUnused(c);
+      expect(c.strategies).toEqual(c.strategy_specs!.map((s) => s.id));
+      expect(c.strategies).toContain(c.reference);
+      const noise = Object.values(submitted.models).map((m) => m.noise_identity);
+      expect(new Set(noise).size).toBe(noise.length);
+      expect(
+        new Set(c.strategy_specs!.filter((s) => s.model_id).map((s) => s.model_id)),
+      ).toEqual(new Set(Object.keys(submitted.models)));
+    }
+    const c = draft();
+    applyTemplate(c, catalog, "different-accuracy");
+    expect(c.reference).toBe(CONVENTIONAL);
+    expect(
+      c.strategy_specs!.map((s) =>
+        s.model_id ? (c.models[s.model_id].definition as { target: number }).target : null,
+      ),
+    ).toEqual([null, 0.65, 0.75]);
+    applyTemplate(c, catalog, "schedules");
+    expect(new Set(c.strategy_specs!.map((s) => s.policy_id)).size).toBe(3);
   });
 
   it("removes one strategy and moves the reference when needed", () => {
@@ -261,5 +319,16 @@ describe("field presentation metadata", () => {
       return node == null;
     });
     expect(missing).toEqual([]);
+  });
+});
+
+describe("schedule choices", () => {
+  it("offer schedules of the strategy's own kind", () => {
+    const c = draft();
+    expect(policiesFor(c, false).map((p) => p.id)).toEqual(["shared"]);
+    expect(policiesFor(c, true).map((p) => p.id)).toEqual(["usual"]);
+    removeStrategy(c, "conventional");
+    expect(policiesFor(c, false).map((p) => p.id)).toEqual(["shared"]);
+    expect(policiesFor(c, true).map((p) => p.id)).toEqual(["usual"]);
   });
 });

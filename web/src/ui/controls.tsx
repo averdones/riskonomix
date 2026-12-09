@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronRight,
   CircleDashed,
   Copy,
   Info,
@@ -28,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { humanize } from "../lib/format";
+import { GLOSSARY, type GlossaryKey } from "../lib/glossary";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -247,41 +249,6 @@ export function Switch({
     >
       <RadixSwitch.Thumb className="switch-thumb" />
     </RadixSwitch.Root>
-  );
-}
-
-/** A labelled row with a description and a switch on the right. */
-export function SwitchRow({
-  title,
-  description,
-  checked,
-  onChange,
-  label,
-  warning,
-  children,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-  label: string;
-  warning?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="switch-row">
-      <div className="switch-row-text">
-        <strong>{title}</strong>
-        {description && <p>{description}</p>}
-        {checked && warning && (
-          <Callout tone="warning" compact>
-            {warning}
-          </Callout>
-        )}
-        {children}
-      </div>
-      <Switch checked={checked} onChange={onChange} label={label} />
-    </div>
   );
 }
 
@@ -642,7 +609,11 @@ export type MenuItem =
       href?: string;
       danger?: boolean;
       disabled?: boolean;
+      /** Marks the current choice in a picker menu. */
+      checked?: boolean;
+      hint?: string;
     }
+  | { heading: string }
   | "separator";
 
 export function Menu({
@@ -650,12 +621,15 @@ export function Menu({
   label,
   trigger,
   align = "end",
+  className = "",
 }: {
   items: MenuItem[];
   label: string;
   trigger?: ReactNode;
   align?: "start" | "end";
+  className?: string;
 }) {
+  const picker = items.some((i) => typeof i === "object" && "checked" in i);
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
@@ -666,34 +640,144 @@ export function Menu({
         )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="menu" align={align} sideOffset={6}>
-          {items.map((item, i) =>
-            item === "separator" ? (
-              <DropdownMenu.Separator key={i} className="menu-separator" />
-            ) : (
+        <DropdownMenu.Content
+          className={`menu ${className}`}
+          align={align}
+          sideOffset={6}
+          aria-label={label}
+        >
+          {items.map((item, i) => {
+            if (item === "separator")
+              return <DropdownMenu.Separator key={i} className="menu-separator" />;
+            if ("heading" in item)
+              return (
+                <DropdownMenu.Label key={i} className="menu-heading">
+                  {item.heading}
+                </DropdownMenu.Label>
+              );
+            const Icon = item.checked ? Check : item.icon;
+            const body = (
+              <>
+                {Icon ? (
+                  <Icon size={15} className={item.checked ? "menu-check" : ""} />
+                ) : (
+                  picker && <span className="menu-icon-space" aria-hidden />
+                )}
+                <span className="menu-item-text">
+                  {item.label}
+                  {item.hint && <small>{item.hint}</small>}
+                </span>
+              </>
+            );
+            return (
               <DropdownMenu.Item
-                key={item.label}
-                className={`menu-item ${item.danger ? "menu-danger" : ""}`}
+                key={i}
+                className={`menu-item ${item.danger ? "menu-danger" : ""} ${item.checked ? "menu-checked" : ""}`}
                 disabled={item.disabled}
                 onSelect={item.onSelect}
                 asChild={Boolean(item.href)}
+                aria-current={item.checked ? "true" : undefined}
               >
-                {item.href ? (
-                  <a href={item.href}>
-                    {item.icon && <item.icon size={15} />}
-                    {item.label}
-                  </a>
-                ) : (
-                  <>
-                    {item.icon && <item.icon size={15} />}
-                    {item.label}
-                  </>
-                )}
+                {item.href ? <a href={item.href}>{body}</a> : body}
               </DropdownMenu.Item>
-            ),
-          )}
+            );
+          })}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  );
+}
+
+/** A term with a plain-language definition on hover or focus. */
+export function Term({
+  id,
+  children,
+}: {
+  id: GlossaryKey;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip content={<span className="term-tip">{GLOSSARY[id]}</span>} side="top">
+      <span className="term" tabIndex={0}>
+        {children}
+      </span>
+    </Tooltip>
+  );
+}
+
+/** Grouped settings list: label on the left, value or control on the right. */
+export function ListGroup({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  label?: string;
+}) {
+  return (
+    <div className="list-group" role="group" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
+export function ListRow({
+  title,
+  description,
+  value,
+  onClick,
+  href,
+  children,
+  below,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  value?: ReactNode;
+  onClick?: () => void;
+  href?: string;
+  children?: ReactNode;
+  below?: ReactNode;
+}) {
+  const text = (
+    <span className="list-row-text">
+      <span className="list-row-title">{title}</span>
+      {description && <span className="list-row-description">{description}</span>}
+    </span>
+  );
+  const trailing = (
+    <>
+      {value != null && <span className="list-row-value">{value}</span>}
+      <ChevronRight size={16} className="list-row-chevron" aria-hidden />
+    </>
+  );
+  if (onClick || href) {
+    const inner = (
+      <>
+        {text}
+        {trailing}
+      </>
+    );
+    return (
+      <div className="list-row-wrap">
+        {href ? (
+          <a className="list-row list-row-action" href={href}>
+            {inner}
+          </a>
+        ) : (
+          <button type="button" className="list-row list-row-action" onClick={onClick}>
+            {inner}
+          </button>
+        )}
+        {below}
+      </div>
+    );
+  }
+  return (
+    <div className="list-row-wrap">
+      <div className="list-row">
+        {text}
+        <span className="list-row-control">{children}</span>
+      </div>
+      {below}
+    </div>
   );
 }

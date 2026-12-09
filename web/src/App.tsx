@@ -189,8 +189,8 @@ function Header({
       ? Math.round((progress.completed / progress.total) * 100)
       : null;
   const nav = [
-    { id: "builder", label: "Simulation", to: href({ name: "builder" }), match: ["builder", "settings"] },
-    { id: "runs", label: "Runs", to: href({ name: "runs" }), match: ["runs", "run"] },
+    { id: "builder", label: "Experiment", to: href({ name: "builder" }), match: ["builder", "settings"] },
+    { id: "runs", label: "Results", to: href({ name: "runs" }), match: ["runs", "run"] },
   ];
   return (
     <header className="app-header">

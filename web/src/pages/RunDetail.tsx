@@ -81,7 +81,7 @@ export function RunDetail({
       <header className="page-header page-header-row">
         <div>
           <a className="back-link" href={href({ name: "runs" })}>
-            <ArrowLeft size={14} /> Runs
+            <ArrowLeft size={14} /> Results
           </a>
           <h1>{runTitle(run)}</h1>
           <div className="run-meta">
@@ -104,9 +104,6 @@ export function RunDetail({
           </div>
         </div>
         <div className="inline-actions header-buttons">
-          <Button icon={RotateCw} onClick={() => reuse(run)}>
-            Use settings
-          </Button>
           {result && (
             <Button icon={SlidersHorizontal} onClick={() => setReanalyzing(true)}>
               Reanalyze
@@ -145,6 +142,17 @@ export function RunDetail({
               ]}
             />
           )}
+          <Menu
+            label="More actions"
+            items={[
+              {
+                label: "Open as new experiment",
+                hint: "Copy these settings into the experiment page",
+                icon: RotateCw,
+                onSelect: () => reuse(run),
+              },
+            ]}
+          />
         </div>
       </header>
       <ErrorNote message={error} onDismiss={() => setError(null)} />

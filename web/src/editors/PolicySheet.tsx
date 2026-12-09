@@ -3,6 +3,7 @@ import type { Policy, Screening } from "../api";
 import { formatNumber } from "../lib/format";
 import {
   Button,
+  Callout,
   Field,
   NumberField,
   RangeSlider,
@@ -18,14 +19,20 @@ const BANDS = ["Lower scores", "Intermediate scores", "Higher scores"];
 
 export function PolicySheet({
   policy,
-  conventional,
+  ageOnly: conventional,
+  isNew,
+  sharedWith,
   close,
   save,
 }: {
   policy: Policy;
-  conventional: boolean;
+  /** Edit only the age-based interval, for strategies without a model. */
+  ageOnly: boolean;
+  isNew: boolean;
+  /** Other strategies that use this schedule. */
+  sharedWith: string[];
   close: () => void;
-  save: (p: Policy) => void;
+  save: (p: Policy, mode: "all" | "this") => void;
 }) {
   const [value, setValue] = useState(structuredClone(policy));
   const s = value.screening;
@@ -35,28 +42,46 @@ export function PolicySheet({
     <Sheet
       open
       close={close}
-      title={conventional ? "Conventional screening" : "Screening policy"}
+      title={isNew ? "New screening schedule" : "Screening schedule"}
       description={
         conventional
-          ? "The age-based schedule used by the comparator without a prediction model."
-          : "Each woman's baseline score assigns her to a band, and the band sets how often she is screened."
+          ? "Without a risk model, every woman follows the same age-based schedule."
+          : "Each woman's starting risk score places her in a band, and the band sets how often she is screened."
       }
       footer={
         <>
           <Button variant="ghost" onClick={close}>
             Cancel
           </Button>
+          {!isNew && sharedWith.length > 0 && (
+            <Button
+              disabled={!value.label.trim()}
+              onClick={() => save(value, "this")}
+            >
+              Only this strategy
+            </Button>
+          )}
           <Button
             variant="primary"
             disabled={!value.label.trim()}
-            onClick={() => save(value)}
+            onClick={() => save(value, "all")}
           >
-            Save policy
+            {isNew
+              ? "Add schedule"
+              : sharedWith.length > 0
+                ? `Save for all ${sharedWith.length + 1}`
+                : "Save schedule"}
           </Button>
         </>
       }
     >
-      <Field label="Policy name">
+      {!isNew && sharedWith.length > 0 && (
+        <Callout tone="info" compact>
+          Also used by {sharedWith.join(", ")}. Save for all of them, or keep
+          this change for this strategy only.
+        </Callout>
+      )}
+      <Field label="Schedule name">
         <input
           value={value.label}
           onChange={(e) => setValue({ ...value, label: e.target.value })}
@@ -116,7 +141,7 @@ export function PolicySheet({
       ) : (
         <section className="sheet-section">
           <div className="sheet-section-heading">
-            <h3>Score bands</h3>
+            <h3>Risk bands</h3>
             <Segmented
               size="sm"
               label="Band assignment"
