@@ -14,7 +14,7 @@ Open **http://localhost:8000**. The first start builds the local image if needed
 
 Choose prediction models, configure shared or individual screening policies, and simulate. Start with **10,000 evaluation women**, price uncertainty enabled and compact output. Advanced settings expose the supported scientific controls and source tables. Detailed research artifacts are optional and can generate gigabytes.
 
-Runs and settings persist in **`./riskonomix-data`**. The interface shows storage usage, downloads and deletion controls. Closing the browser leaves the simulation running; stopping the container interrupts it. Only one job runs at a time. See [.env.example](.env.example) for an optional storage folder, port and Linux file ownership settings.
+Runs and settings persist in **`./riskonomix-data`** next to `compose.yaml`. The Storage page shows its absolute path on your computer, usage, downloads and deletion controls. Closing the browser leaves the simulation running; stopping the container interrupts it. Only one job runs at a time. See [.env.example](.env.example) for an optional storage folder, port and Linux file ownership settings.
 
 ## Python and CLI
 

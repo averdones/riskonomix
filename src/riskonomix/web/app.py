@@ -8,12 +8,13 @@ import io
 import json
 import math
 import os
+import posixpath
 import shutil
 import tempfile
 import zipfile
 from contextlib import asynccontextmanager
 from importlib.metadata import version
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, File, Request, UploadFile
@@ -86,6 +87,43 @@ class InputResponse(BaseModel):
     bytes: int
     columns: list[str]
     preview: list[dict[str, str]]
+
+
+class StorageResponse(BaseModel):
+    host_path: str
+    host_path_resolved: bool
+    container_path: str
+    bytes: int
+    free_bytes: int
+    cache_bytes: int
+    input_bytes: int
+    retention: str
+
+
+def host_data_path(
+    configured: str | None, workdir: str | None, home: str | None, fallback: str
+) -> tuple[str, bool]:
+    """Describe the bind-mount source as an absolute host path when possible.
+
+    Compose passes the data folder exactly as written, often relative to the
+    folder where Compose started. The container cannot inspect the host, so
+    relative values are resolved with the host working directory Compose saw.
+    """
+    if not configured:
+        return fallback, True
+    if PureWindowsPath(configured).drive:
+        return configured, True
+    if configured.startswith("/"):
+        return posixpath.normpath(configured), True
+    if configured == "~" or configured.startswith("~/"):
+        if not home:
+            return configured, False
+        return posixpath.normpath(home + configured[1:]), True
+    if not workdir:
+        return configured, False
+    if PureWindowsPath(workdir).drive:
+        return str(PureWindowsPath(workdir, configured)), True
+    return posixpath.normpath(posixpath.join(workdir, configured)), True
 
 
 class StageResponse(BaseModel):
@@ -343,16 +381,23 @@ def create_app(data_dir: Path | str) -> FastAPI:
         return {"deleted": True}
 
     @app.get("/api/storage")
-    def storage() -> dict[str, Any]:
-        return {
-            "container_path": str(root),
-            "host_path": os.getenv("RISKONOMIX_HOST_DATA_DIR", str(root)),
-            "bytes": directory_bytes(root),
-            "input_bytes": directory_bytes(root / "inputs"),
-            "cache_bytes": directory_bytes(root / "scientific-cache"),
-            "free_bytes": shutil.disk_usage(root).free,
-            "retention": "Saved runs remain until you delete them. Downloads are separate copies.",
-        }
+    def storage() -> StorageResponse:
+        host_path, resolved = host_data_path(
+            os.getenv("RISKONOMIX_HOST_DATA_DIR"),
+            os.getenv("RISKONOMIX_HOST_WORKDIR"),
+            os.getenv("RISKONOMIX_HOST_HOME"),
+            str(root),
+        )
+        return StorageResponse(
+            container_path=str(root),
+            host_path=host_path,
+            host_path_resolved=resolved,
+            bytes=directory_bytes(root),
+            input_bytes=directory_bytes(root / "inputs"),
+            cache_bytes=directory_bytes(root / "scientific-cache"),
+            free_bytes=shutil.disk_usage(root).free,
+            retention="Saved runs remain until you delete them. Downloads are separate copies.",
+        )
 
     @app.post("/api/storage/cleanup")
     def cleanup() -> dict[str, int]:

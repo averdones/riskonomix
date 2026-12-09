@@ -12,6 +12,9 @@ services:
       RISKONOMIX_GID: ${RISKONOMIX_GID:-1000}
       RISKONOMIX_DATA_DIR: /data
       RISKONOMIX_HOST_DATA_DIR: ${RISKONOMIX_DATA_DIR:-./riskonomix-data}
+      # Display only: lets the app show the data folder as an absolute host path.
+      RISKONOMIX_HOST_WORKDIR: ${PWD:-}
+      RISKONOMIX_HOST_HOME: ${HOME:-}
       RISKONOMIX_ALLOWED_HOSTS: ${RISKONOMIX_ALLOWED_HOSTS:-}
       RISKONOMIX_UPLOAD_MB: ${RISKONOMIX_UPLOAD_MB:-100}
     volumes:

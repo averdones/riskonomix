@@ -496,9 +496,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Storage Api Storage Get"
+                  "$ref": "#/components/schemas/StorageResponse"
                 }
               }
             }
@@ -4161,6 +4159,54 @@
           "status"
         ],
         "title": "StageResponse"
+      },
+      "StorageResponse": {
+        "properties": {
+          "host_path": {
+            "type": "string",
+            "title": "Host Path"
+          },
+          "host_path_resolved": {
+            "type": "boolean",
+            "title": "Host Path Resolved"
+          },
+          "container_path": {
+            "type": "string",
+            "title": "Container Path"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes"
+          },
+          "cache_bytes": {
+            "type": "integer",
+            "title": "Cache Bytes"
+          },
+          "input_bytes": {
+            "type": "integer",
+            "title": "Input Bytes"
+          },
+          "retention": {
+            "type": "string",
+            "title": "Retention"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host_path",
+          "host_path_resolved",
+          "container_path",
+          "bytes",
+          "free_bytes",
+          "cache_bytes",
+          "input_bytes",
+          "retention"
+        ],
+        "title": "StorageResponse"
       },
       "StrategySpec": {
         "properties": {

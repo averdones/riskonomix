@@ -11,7 +11,7 @@ from riskonomix import Study, StudyResults, progress
 from riskonomix.catalog import default_settings
 from riskonomix.inspection import inspect_bundle
 from riskonomix.persistence import DETAILED_TABLES
-from riskonomix.web.app import create_app
+from riskonomix.web.app import create_app, host_data_path
 
 
 @pytest.fixture(scope="module")
@@ -255,6 +255,40 @@ def test_web_catalog_drafts_inputs_and_path_boundaries(tmp_path):
     with TestClient(create_app(tmp_path)) as client:
         assert client.get("/api/draft").json()["configuration"]
         assert (tmp_path / "app.sqlite3").is_file()
+
+
+@pytest.mark.parametrize(
+    ("configured", "workdir", "home", "expected"),
+    [
+        (None, None, None, ("/data", True)),
+        (
+            "./riskonomix-data",
+            "/Users/me/riskonomix",
+            None,
+            ("/Users/me/riskonomix/riskonomix-data", True),
+        ),
+        ("../shared/data/", "/home/me/repo", None, ("/home/me/shared/data", True)),
+        ("/srv/riskonomix", "/home/me/repo", None, ("/srv/riskonomix", True)),
+        ("~/riskonomix-data", None, "/home/me", ("/home/me/riskonomix-data", True)),
+        ("~/riskonomix-data", None, None, ("~/riskonomix-data", False)),
+        ("D:\\data", None, None, ("D:\\data", True)),
+        (".\\data", "C:\\Users\\me\\repo", None, ("C:\\Users\\me\\repo\\data", True)),
+        ("./riskonomix-data", None, None, ("./riskonomix-data", False)),
+    ],
+)
+def test_storage_reports_absolute_host_folder(configured, workdir, home, expected):
+    assert host_data_path(configured, workdir, home, "/data") == expected
+
+
+def test_storage_endpoint_resolves_compose_relative_folder(tmp_path, monkeypatch):
+    monkeypatch.setenv("RISKONOMIX_HOST_DATA_DIR", "./riskonomix-data")
+    monkeypatch.setenv("RISKONOMIX_HOST_WORKDIR", "/Users/me/riskonomix")
+    monkeypatch.delenv("RISKONOMIX_HOST_HOME", raising=False)
+    with TestClient(create_app(tmp_path)) as client:
+        storage = client.get("/api/storage").json()
+    assert storage["host_path"] == "/Users/me/riskonomix/riskonomix-data"
+    assert storage["host_path_resolved"] is True
+    assert storage["container_path"] == str(tmp_path.resolve())
 
 
 @pytest.mark.parametrize("frontend_built", [False, True], ids=["unbuilt", "built"])

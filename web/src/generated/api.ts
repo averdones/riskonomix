@@ -1529,6 +1529,25 @@ export interface components {
       /** Reason */
       reason?: string | null;
     };
+    /** StorageResponse */
+    StorageResponse: {
+      /** Host Path */
+      host_path: string;
+      /** Host Path Resolved */
+      host_path_resolved: boolean;
+      /** Container Path */
+      container_path: string;
+      /** Bytes */
+      bytes: number;
+      /** Free Bytes */
+      free_bytes: number;
+      /** Cache Bytes */
+      cache_bytes: number;
+      /** Input Bytes */
+      input_bytes: number;
+      /** Retention */
+      retention: string;
+    };
     /**
      * StrategySpec
      * @description An explicit model–policy pairing. No model means conventional screening.
@@ -2038,9 +2057,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["StorageResponse"];
         };
       };
     };
