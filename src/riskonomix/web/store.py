@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -10,6 +11,12 @@ from pathlib import Path
 from typing import Any
 
 ACTIVE = ("running", "cancelling")
+DATABASE_FORMAT = 2
+# Data left by other app versions moves here, untouched, so the app can start.
+ARCHIVE = "previous-versions"
+KEEP = {ARCHIVE, ".app.lock"}
+
+log = logging.getLogger("riskonomix")
 
 
 def now() -> str:
@@ -23,12 +30,15 @@ class Store:
         (self.root / "runs").mkdir(exist_ok=True)
         (self.root / "inputs").mkdir(exist_ok=True)
         self.path = self.root / "app.sqlite3"
+        self.archived: Path | None = None
+        if self.path.exists():
+            with self.connect() as db:
+                schema = db.execute("PRAGMA user_version").fetchone()[0]
+            if schema not in (0, DATABASE_FORMAT):
+                self.archived = self._archive(schema)
+                (self.root / "runs").mkdir(exist_ok=True)
+                (self.root / "inputs").mkdir(exist_ok=True)
         with self.connect() as db:
-            schema = db.execute("PRAGMA user_version").fetchone()[0]
-            if schema not in (0, 2):
-                raise ValueError(
-                    "Unsupported application database format. Preserve this folder and choose a new data folder for this release."
-                )
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS runs (
@@ -43,6 +53,23 @@ class Store:
                 CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, config TEXT NOT NULL, updated_at TEXT NOT NULL);
                 PRAGMA user_version=2;
             """)
+
+    def _archive(self, schema: int) -> Path:
+        """Move data written by another app version aside, without changing it."""
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        target = self.root / ARCHIVE / f"{stamp}-database-format-{schema}"
+        target.mkdir(parents=True)
+        for item in sorted(self.root.iterdir()):
+            if item.name not in KEEP:
+                item.rename(target / item.name)
+        log.warning(
+            "Data from another Riskonomix version (database format %s) was moved "
+            "to %s. This version starts with an empty run list; earlier runs "
+            "cannot be opened here.",
+            schema,
+            target,
+        )
+        return target
 
     @contextmanager
     def connect(self):

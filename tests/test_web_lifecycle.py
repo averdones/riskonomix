@@ -133,16 +133,35 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         assert client.get(f"/api/runs/{outcome['id']}/results").status_code == 200
 
 
-def test_database_version_and_server_lock_fail_without_resetting_data(tmp_path):
-    store = Store(tmp_path)
+def test_server_lock_rejects_a_second_server(tmp_path):
+    Store(tmp_path)
     with TestClient(create_app(tmp_path)):
         with pytest.raises(RuntimeError, match="Another Riskonomix server"):
             with TestClient(create_app(tmp_path)):
                 pass
-    for obsolete in (1, 999):
-        with store.connect() as db:
-            db.execute(f"PRAGMA user_version={obsolete}")
-        before = store.path.read_bytes()
-        with pytest.raises(ValueError, match="Preserve this folder"):
-            Store(tmp_path)
-        assert store.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("obsolete", [1, 999])
+def test_other_database_formats_are_archived_unchanged_and_the_app_starts(
+    tmp_path, obsolete
+):
+    store = Store(tmp_path)
+    with store.connect() as db:
+        db.execute(f"PRAGMA user_version={obsolete}")
+    (tmp_path / "runs" / "old-run").mkdir()
+    (tmp_path / "runs" / "old-run" / "result.txt").write_text("kept")
+    (tmp_path / "scientific-cache").mkdir()
+    before = store.path.read_bytes()
+    with TestClient(create_app(tmp_path)) as client:
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/api/runs").json() == []
+    (archive,) = (tmp_path / "previous-versions").iterdir()
+    assert archive.name.endswith(f"-database-format-{obsolete}")
+    assert (archive / "app.sqlite3").read_bytes() == before
+    assert (archive / "runs" / "old-run" / "result.txt").read_text() == "kept"
+    assert (archive / "scientific-cache").is_dir()
+    assert not (tmp_path / "scientific-cache").exists()
+    assert sorted(p.name for p in (tmp_path / "runs").iterdir()) == []
+    # A restart keeps the new data and does not archive again.
+    Store(tmp_path)
+    assert len(list((tmp_path / "previous-versions").iterdir())) == 1
