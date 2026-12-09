@@ -1,9 +1,13 @@
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ALL_FRAMES, Mascot, POSES, composeFrame, poseFor } from "./Mascot";
 import * as S from "./sprites";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const running = (id: string) => [
   { id: "inputs", state: "completed" },
@@ -90,5 +94,40 @@ describe("Mascot", () => {
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.dataset.pose).toBe(pose);
     expect(svg.querySelectorAll("rect").length).toBeGreaterThan(20);
+  });
+});
+
+describe("motion", () => {
+  const frames = (reduce: boolean, pose: "typing" | "done") => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: reduce,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { container } = render(<Mascot pose={pose} />);
+    const seen: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      seen.push(container.querySelector("svg")!.innerHTML);
+      act(() => vi.advanceTimersByTime(250));
+    }
+    return seen;
+  };
+
+  it("keeps animating when reduced motion is requested", () => {
+    expect(new Set(frames(true, "typing")).size).toBeGreaterThan(1);
+  });
+
+  it("drops the hop when reduced motion is requested", () => {
+    // Anything drawn above the resting ears, over the cat's head, is a hop.
+    const hops = (html: string) =>
+      [...html.matchAll(/<rect x="(\d+)" y="(\d+)"/g)].some(
+        ([, x, y]) =>
+          Number(x) >= S.CAT_X &&
+          Number(x) < S.CAT_X + 15 &&
+          Number(y) < S.CAT_Y,
+      );
+    expect(frames(false, "done").some(hops)).toBe(true);
+    expect(frames(true, "done").some(hops)).toBe(false);
   });
 });

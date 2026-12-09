@@ -264,11 +264,13 @@ export function Mascot({ pose, scale = 3 }: { pose: Pose; scale?: number }) {
     : Infinity;
 
   useEffect(() => setTick(0), [pose]);
+  // Reduced motion keeps the frame changes, at half speed, without hops or blinks.
+  const fps = reduced ? animation.fps / 2 : animation.fps;
   useEffect(() => {
-    if (reduced || tick >= limit) return;
-    const timer = setTimeout(() => setTick((t) => t + 1), 1000 / animation.fps);
+    if (tick >= limit) return;
+    const timer = setTimeout(() => setTick((t) => t + 1), 1000 / fps);
     return () => clearTimeout(timer);
-  }, [tick, limit, reduced, animation.fps]);
+  }, [tick, limit, fps]);
   useEffect(() => {
     if (reduced) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -288,11 +290,11 @@ export function Mascot({ pose, scale = 3 }: { pose: Pose; scale?: number }) {
     return () => clearTimeout(timer);
   }, [reduced]);
 
-  const index = reduced || tick >= limit ? 0 : tick % animation.frames.length;
-  const rects = useMemo(
-    () => runs(composeFrame(animation.frames[index], blink)),
-    [animation, index, blink],
-  );
+  const index = tick >= limit ? 0 : tick % animation.frames.length;
+  const rects = useMemo(() => {
+    const frame = animation.frames[index];
+    return runs(composeFrame(reduced ? { ...frame, hop: 0 } : frame, blink));
+  }, [animation, index, blink, reduced]);
   return (
     <svg
       className="mascot"
