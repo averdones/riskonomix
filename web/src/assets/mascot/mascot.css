@@ -1,0 +1,30 @@
+/* Pixel cat. Dark theme (the default) uses a dimmer, warmer palette. */
+.mascot {
+  flex: none;
+  image-rendering: pixelated;
+}
+:root:not([data-theme="light"]) .mascot {
+  --px-O: #5a372b;
+  --px-F: #c8813f;
+  --px-S: #9c5a2b;
+  --px-L: #e0c49a;
+  --px-P: #c77584;
+  --px-n: #a04a5c;
+  --px-W: #e4e8ee;
+  --px-M: #b9c2ce;
+  --px-m: #69768a;
+  --px-B: #44607f;
+  --px-G: #8a94a2;
+  --px-g: #525a68;
+  --px-l: #a9c3dc;
+  --px-h: #d3e4f3;
+  --px-w: #cfdcee;
+  --px-v: #4b5d7d;
+  --px-k: #7b8a9e;
+  --px-r: #85592f;
+  --px-Y: #e0b54a;
+  --px-y: #a5731c;
+  --px-x: #3c9e55;
+  --px-c: #6bc77a;
+  --px-b: #5a9fe0;
+}

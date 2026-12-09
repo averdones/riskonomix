@@ -2242,6 +2242,12 @@ select {
   justify-content: space-between;
   gap: var(--space-4);
 }
+.progress-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
 .progress-heading h2 {
   font-size: var(--text-xl);
   margin-top: 4px;
@@ -3101,4 +3107,9 @@ select {
 }
 .check-list + p {
   margin-top: var(--space-4);
+}
+@media (max-width: 520px) {
+  .progress-title .mascot {
+    display: none;
+  }
 }

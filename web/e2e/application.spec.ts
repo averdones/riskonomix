@@ -166,6 +166,11 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await expect(
     page.getByRole("heading", { name: "Cost-effectiveness plane" }),
   ).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator(".progress-card .mascot")).toHaveAttribute(
+    "data-pose",
+    "done",
+  );
+  await expect(page.locator(".results-toolbar .mascot")).toHaveCount(0);
   // A finished run keeps every stage one click away.
   await page.locator("summary", { hasText: /^All \d+ stages/ }).click();
   await expect(

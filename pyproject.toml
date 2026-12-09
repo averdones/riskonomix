@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "riskonomix"
-version = "0.5.0"
+version = "0.5.1"
 description = "Risk generation and screening cost-effectiveness simulation"
 readme = "README.md"
 requires-python = ">=3.15.2,<3.16"

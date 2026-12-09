@@ -10,6 +10,7 @@ import {
   Table2,
 } from "lucide-react";
 import { api, send, type Run, type Results } from "../api";
+import { Mascot, poseFor } from "../assets/mascot/Mascot";
 import { isActive } from "../App";
 import { formatDateTime, formatDuration, formatNumber } from "../lib/format";
 import { href, navigate } from "../lib/router";
@@ -246,6 +247,7 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
   };
   const determinate = typeof p.total === "number" && p.total > 0;
   const fraction = determinate ? Math.min(1, (p.completed ?? 0) / p.total!) : 0;
+  const pose = poseFor(run.status, p.steps ?? []);
   const steps = (
     <ol className="progress-steps" aria-label="Simulation stages">
       {p.steps.map((step) => (
@@ -271,24 +273,27 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
   return (
     <section className="card progress-card" aria-live="polite">
       <div className="progress-heading">
-        <div>
-          <span className="muted small">
-            {active
-              ? run.status === "cancelling"
-                ? "Stopping"
-                : "Running"
-              : "Simulation stages"}
-            {active && (
-              <>
-                {" "}
-                · {formatDuration(
-                  now - new Date(run.created_at).getTime(),
-                )}{" "}
-                elapsed
-              </>
-            )}
-          </span>
-          <h2>{String(p.label || "Preparing your simulation")}</h2>
+        <div className="progress-title">
+          {pose && <Mascot pose={pose} />}
+          <div>
+            <span className="muted small">
+              {active
+                ? run.status === "cancelling"
+                  ? "Stopping"
+                  : "Running"
+                : "Simulation stages"}
+              {active && (
+                <>
+                  {" "}
+                  · {formatDuration(
+                    now - new Date(run.created_at).getTime(),
+                  )}{" "}
+                  elapsed
+                </>
+              )}
+            </span>
+            <h2>{String(p.label || "Preparing your simulation")}</h2>
+          </div>
         </div>
         {active && determinate && (
           <span className="progress-percent">
