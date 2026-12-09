@@ -18,7 +18,7 @@ Runs and settings persist in **`./riskonomix-data`** next to `compose.yaml`. The
 
 ## Python and CLI
 
-Version **0.2.0** uses Python **3.15.2** and `uv`, with one package and application version. The Python API runs independently of the web server. The CLI uses the same engine:
+Version **0.3.0** uses Python **3.15.2** and `uv`, with one package and application version. The Python API runs independently of the web server. The CLI uses the same engine:
 
 ```sh
 uv sync --locked

@@ -204,7 +204,7 @@ cache_root = ".riskonomix/cache"
 # One current successful bundle per experiment within the explicitly approved
 # package version. Update with an authorized version bump; verification and
 # explicit output-root overrides retain their own destinations.
-output_root = "results/v0.2.0"
+output_root = "results/v0.3.0"
 use_cache = false # Explicitly enable reusable scientific caches; these can be large.
 # Standard retains compact summaries; detailed also retains individual audit ledgers.
 artifacts = "standard"

@@ -1,7 +1,7 @@
 name: riskonomix
 services:
   app:
-    image: riskonomix:0.2.0
+    image: riskonomix:0.3.0
     pull_policy: never
     build: .
     init: true
