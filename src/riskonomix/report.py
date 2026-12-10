@@ -1059,6 +1059,12 @@ def _ceac_zoom(ceac: pl.DataFrame) -> tuple[float, float] | None:
     return zoom
 
 
+def axis_currency(economics: Mapping[str, Any]) -> str:
+    """Figure axes name the currency only; the price year lives in the settings."""
+    currency = str(economics.get("currency", "USD"))
+    return "$" if currency == "USD" else currency
+
+
 def _figures(
     bundle: Path,
     tables: Mapping[str, pl.DataFrame],
@@ -1362,7 +1368,7 @@ def _figures(
                         f"{labels.get(str(strategy), str(strategy))} {_format(probability, 'probability_best')}"
                     )
             for panel in axes:
-                panel.set_xlabel(f"Value of a QALY ({price_unit})")
+                panel.set_xlabel(f"Willingness to pay per QALY ({price_unit})")
                 panel.set_ylabel("Chance of giving the most value")
                 panel.xaxis.set_major_formatter(money_ticks)
                 panel.xaxis.set_major_locator(MaxNLocator(nbins=4, steps=[1, 2, 5, 10]))
@@ -1996,7 +2002,7 @@ def report_context(
         dpi,
         reference,
         labels,
-        price_unit,
+        axis_currency(economics),
         means_only=means_only,
     )
     figures.extend(_roc_figures(bundle, tables, dpi, labels, config.get("models", {})))

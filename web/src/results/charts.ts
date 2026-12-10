@@ -338,73 +338,6 @@ export function nmbSpec(
   } as VisualizationSpec;
 }
 
-/** Price samples on the incremental plane, with the selected threshold. */
-export function psaSpec(
-  cloud: Cloud,
-  identity: Identity,
-  wtp: number,
-  unit: string,
-): VisualizationSpec {
-  const t = chartTokens();
-  const data = cloud.map((c) => ({
-    ...c,
-    label: identity.labels[c.strategy] ?? c.strategy,
-  }));
-  const qs = data.map((d) => d.dq);
-  const span = Math.max(...qs.map(Math.abs), 1e-9) * 1.15;
-  const pad = (Math.max(...qs, 0) - Math.min(...qs, 0)) * 0.08 || span * 0.1;
-  const present = [...new Set(cloud.map((c) => c.strategy))];
-  const x = {
-    field: "dq",
-    type: "quantitative",
-    title: LABELS.deltaQaly,
-    scale: {
-      domain: [Math.min(0, ...qs) - pad, Math.max(0, ...qs) + pad],
-      nice: false,
-    },
-    axis: { format: "~g", tickCount: 6 },
-  };
-  const y = {
-    field: "dc",
-    type: "quantitative",
-    title: `${LABELS.deltaCost} (${unit})`,
-    axis: { format: "$,.0f" },
-  };
-  return {
-    $schema: SCHEMA,
-    width: "container",
-    height: 300,
-    layer: [
-      {
-        data: {
-          values: [-span, span].map((dq) => ({ dq, dc: dq * wtp })),
-        },
-        mark: { type: "line", strokeDash: [5, 4], color: t.faint, clip: true },
-        encoding: { x, y },
-      },
-      {
-        data: { values: data },
-        mark: { type: "point", filled: true, size: 18, opacity: 0.5 },
-        encoding: {
-          x,
-          y,
-          color: {
-            field: "label",
-            type: "nominal",
-            title: null,
-            scale: colorScale(identity, present),
-          },
-          tooltip: [
-            { field: "label", title: "Strategy" },
-            { field: "dq", format: "+.4f", title: LABELS.deltaQaly },
-            { field: "dc", format: "+$,.2f", title: LABELS.deltaCost },
-          ],
-        },
-      },
-    ],
-  } as VisualizationSpec;
-}
-
 /** Change in one outcome versus the baseline per 1,000 women. */
 export function changeSpec(
   rows: { strategy: string; value: number }[],
@@ -466,8 +399,16 @@ export function stackedSpec(
   rows: { strategy: string; part: string; value: number; detail?: string }[],
   parts: string[],
   identity: Identity,
-  title: string,
-  format: string,
+  words: {
+    /** What a share is of, e.g. "Share of diagnosed cancers". */
+    measure: string;
+    /** What a segment is, e.g. "Stage". */
+    part: string;
+    /** Optional label for the raw value, e.g. "Per 1,000 women". */
+    value?: string;
+    /** Optional label for the detail text. */
+    detail?: string;
+  },
 ): VisualizationSpec {
   const t = chartTokens();
   const order = identity.order.filter((id) =>
@@ -483,6 +424,16 @@ export function stackedSpec(
     width: "container",
     height: { step: 34 },
     data: { values: data },
+    transform: [
+      {
+        joinaggregate: [{ op: "sum", field: "value", as: "total" }],
+        groupby: ["label"],
+      },
+      {
+        calculate: "datum.total > 0 ? datum.value / datum.total : 0",
+        as: "share",
+      },
+    ],
     mark: { type: "bar", stroke: t.surface, strokeWidth: 1 },
     encoding: {
       y: {
@@ -493,10 +444,11 @@ export function stackedSpec(
         axis: { labelLimit: 200, ticks: false, domain: false },
       },
       x: {
-        field: "value",
+        field: "share",
         type: "quantitative",
-        stack: "normalize",
-        title,
+        stack: "zero",
+        title: words.measure,
+        scale: { domain: [0, 1] },
         axis: { format: ".0%" },
       },
       color: {
@@ -512,11 +464,12 @@ export function stackedSpec(
       order: { field: "order" },
       tooltip: [
         { field: "label", title: "Strategy" },
-        { field: "part", title: "Group" },
-        { field: "value", format, title: "Value" },
-        ...(rows.some((r) => r.detail)
-          ? [{ field: "detail", title: "Detail" }]
+        { field: "part", title: words.part },
+        { field: "share", format: ".1%", title: words.measure },
+        ...(words.value
+          ? [{ field: "value", format: ",.1f", title: words.value }]
           : []),
+        ...(words.detail ? [{ field: "detail", title: words.detail }] : []),
       ],
     },
   } as VisualizationSpec;

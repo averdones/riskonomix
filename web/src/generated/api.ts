@@ -194,6 +194,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/runs/{identifier}/compare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Compare
+     * @description Differences against another strategy, from saved results only.
+     */
+    get: operations["compare_api_runs__identifier__compare_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/runs/{identifier}/configuration": {
     parameters: {
       query?: never;
@@ -546,6 +566,17 @@ export interface components {
       cancer_loss_factors: [number, number];
       /** Accuracy Changes */
       accuracy_changes: [number, number];
+    };
+    /** ComparisonResponse */
+    ComparisonResponse: {
+      /** Reference */
+      reference: string;
+      /** Tables */
+      tables: {
+        [key: string]: {
+          [key: string]: components["schemas"]["JsonValue"];
+        }[];
+      };
     };
     /** CovariateEffects */
     CovariateEffects: {
@@ -2152,6 +2183,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResultResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  compare_api_runs__identifier__compare_get: {
+    parameters: {
+      query: {
+        reference: string;
+      };
+      header?: never;
+      path: {
+        identifier: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComparisonResponse"];
         };
       };
       /** @description Validation Error */

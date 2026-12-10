@@ -34,7 +34,7 @@ from riskonomix.catalog import (
 from riskonomix.config import EmpiricalDefinition, ModelSpec, ROCDefinition, Settings
 from riskonomix.empirical import validate_empirical_file
 from riskonomix.inputs import TABLES, input_snapshot, load_inputs
-from riskonomix.result_views import result_payload
+from riskonomix.result_views import comparison_payload, result_payload
 from riskonomix.roc import load_roc
 from riskonomix.web.jobs import JobManager
 from riskonomix.web.store import ACTIVE, Store, directory_bytes
@@ -164,6 +164,11 @@ def host_data_path(
 class StageResponse(BaseModel):
     status: str
     reason: str | None = None
+
+
+class ComparisonResponse(BaseModel):
+    reference: str
+    tables: dict[str, list[dict[str, JsonValue]]]
 
 
 class ResultResponse(BaseModel):
@@ -375,6 +380,12 @@ def create_app(data_dir: Path | str) -> FastAPI:
     @app.get("/api/runs/{identifier}/results", response_model=ResultResponse)
     def results(identifier: str) -> dict[str, Any]:
         return finite_json(result_payload(StudyResults.load(bundle(identifier))))
+
+    @app.get("/api/runs/{identifier}/compare", response_model=ComparisonResponse)
+    def compare(identifier: str, reference: str) -> dict[str, Any]:
+        """Differences against another strategy, from saved results only."""
+        source = StudyResults.load(bundle(identifier))
+        return finite_json(comparison_payload(source, reference))
 
     @app.get("/api/runs/{identifier}/configuration", response_model=Settings)
     def run_configuration(identifier: str):

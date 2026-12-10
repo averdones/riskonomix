@@ -109,7 +109,7 @@ def run_steps(settings: Settings, kind: str = "simulation") -> list[dict]:
         )
         add(
             "sensitivity",
-            "Running scenario analyses",
+            "Running sensitivity analyses",
             "sensitivity" in settings.analyses,
         )
         if kind == "simulation":

@@ -11,6 +11,7 @@ from jinja2 import Environment, StrictUndefined, select_autoescape
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from riskonomix.report import axis_currency
 from riskonomix.result_views import result_payload
 
 
@@ -22,7 +23,7 @@ def render_compact_report(bundle: str | Path) -> Path:
     tables, labels = data["tables"], data["labels"]
     dpi = data["settings"]["presentation"]["figure_dpi"]
     economics = data["settings"]["economics"]
-    unit = f"{economics['price_year']} {economics['currency']}"
+    unit = axis_currency(economics)
     figures = []
     for name in ("cost_effectiveness", "ceac"):
         rows = tables.get("summary" if name == "cost_effectiveness" else "ceac", [])
@@ -51,7 +52,7 @@ def render_compact_report(bundle: str | Path) -> Path:
                     label=label,
                 )
                 ax.set(
-                    xlabel=f"Value of a QALY ({unit})",
+                    xlabel=f"Willingness to pay per QALY ({unit})",
                     ylabel="Chance of giving the most value",
                     ylim=(0, 1),
                 )

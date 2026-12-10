@@ -136,3 +136,39 @@ def result_payload(result) -> dict:
         "scientific_checks": checks,
         "unavailable": [name for name in names if name not in tables],
     }
+
+
+COMPARISON_TABLES = ("incremental_outcomes", "nmb", "frontier", "replication_outcomes")
+
+
+def comparison_payload(result, reference: str) -> dict:
+    """Comparisons against another strategy, recomputed from saved replications.
+
+    Uses the engine's own analysis on the bundle's saved paired replication
+    outcomes and the run's willingness-to-pay values. Read-only: nothing is
+    written and no simulation or randomness is involved.
+    """
+    from riskonomix.config import Settings
+    from riskonomix.economics import analyze_replications
+    from riskonomix.persistence import read_json
+
+    settings = Settings.model_validate(
+        read_json(result.output_dir / "metadata/config.json")
+    )
+    if reference not in settings.strategies:
+        raise ValueError(f"Unknown strategy: {reference}")
+    if reference == settings.reference:
+        tables = {name: result.table(name) for name in COMPARISON_TABLES}
+    else:
+        analysis = analyze_replications(
+            result.table("replication_outcomes"),
+            result.table("economic_totals"),
+            reference,
+            settings.economics.willingness_to_pay,
+            settings.economics.confidence_level,
+        )
+        tables = {name: analysis[name] for name in COMPARISON_TABLES}
+    return {
+        "reference": reference,
+        "tables": {name: frame.to_dicts() for name, frame in tables.items()},
+    }

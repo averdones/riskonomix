@@ -4,6 +4,7 @@ import {
   Download,
   FileArchive,
   FileText,
+  ListChecks,
   RotateCw,
   SlidersHorizontal,
   Square,
@@ -22,7 +23,8 @@ import {
   Menu,
   StatusPill,
 } from "../ui/controls";
-import { ResultView } from "../results/ResultView";
+import { ResultDetails, ResultView } from "../results/ResultView";
+import { Sheet } from "../ui/overlays";
 import { ReanalyzeSheet } from "../results/ReanalyzeSheet";
 import { runTitle } from "./Runs";
 
@@ -43,6 +45,7 @@ export function RunDetail({
   const [result, setResult] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reanalyzing, setReanalyzing] = useState(false);
+  const [details, setDetails] = useState(false);
   const active = run ? isActive(run) : true;
   const done = Boolean(run && !active && (result || !run.has_results));
   useEffect(() => {
@@ -118,6 +121,11 @@ export function RunDetail({
           </div>
         </div>
         <div className="inline-actions header-buttons">
+          {!active && (
+            <Button icon={ListChecks} onClick={() => setDetails(true)}>
+              Run details
+            </Button>
+          )}
           {result && (
             <Button
               icon={SlidersHorizontal}
@@ -173,9 +181,13 @@ export function RunDetail({
         </div>
       </header>
       <ErrorNote message={error} onDismiss={() => setError(null)} />
-      {!active && run.progress.steps?.length > 0 && (
-        <Progress run={run} cancel={() => {}} />
-      )}
+      {!active &&
+        run.progress.steps?.length > 0 &&
+        (run.status === "completed" ? (
+          <CompletedStrip run={run} />
+        ) : (
+          <Progress run={run} cancel={() => {}} />
+        ))}
       {active ? (
         <Progress
           run={run}
@@ -196,7 +208,11 @@ export function RunDetail({
             </Callout>
           )}
           {result ? (
-            <ResultView result={result} />
+            <ResultView
+              result={result}
+              runId={run.id}
+              showDetails={() => setDetails(true)}
+            />
           ) : run.has_results ? (
             <p className="muted">Reading saved results…</p>
           ) : (
@@ -209,6 +225,25 @@ export function RunDetail({
           )}
         </>
       )}
+      <Sheet
+        open={details}
+        close={() => setDetails(false)}
+        title="Run details"
+        description="Settings, every simulation stage and the model checks for this run."
+        width="lg"
+      >
+        <div className="stack">
+          {run.progress.steps?.length > 0 && (
+            <section className="card">
+              <div className="card-heading">
+                <h2>Simulation stages</h2>
+              </div>
+              <StageList run={run} />
+            </section>
+          )}
+          {result && <ResultDetails result={result} />}
+        </div>
+      </Sheet>
       {reanalyzing && result && (
         <ReanalyzeSheet
           result={result}
@@ -227,33 +262,26 @@ export function RunDetail({
   );
 }
 
-function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+const STATES: Record<string, string> = {
+  waiting: "Waiting",
+  running: "Running",
+  completed: "Completed",
+  reused: "Reused",
+  not_needed: "Not needed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  interrupted: "Interrupted",
+};
+
+/** Every stage of a run, in order, with its state. */
+export function StageList({ run }: { run: Run }) {
   const p = run.progress;
-  const active = run.status === "running" || run.status === "cancelling";
-  const states: Record<string, string> = {
-    waiting: "Waiting",
-    running: "Running",
-    completed: "Completed",
-    reused: "Reused",
-    not_needed: "Not needed",
-    failed: "Failed",
-    cancelled: "Cancelled",
-    interrupted: "Interrupted",
-  };
-  const determinate = typeof p.total === "number" && p.total > 0;
-  const fraction = determinate ? Math.min(1, (p.completed ?? 0) / p.total!) : 0;
-  const pose = poseFor(run.status, p.steps ?? []);
-  const steps = (
+  return (
     <ol className="progress-steps" aria-label="Simulation stages">
       {p.steps.map((step) => (
         <li key={step.id} data-state={step.state}>
           <span className="progress-step-state">
-            {states[step.state] ?? step.state}
+            {STATES[step.state] ?? step.state}
           </span>
           <div>
             <strong>{step.label}</strong>
@@ -270,6 +298,42 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
       ))}
     </ol>
   );
+}
+
+/** A finished run: one line instead of the full stage card. */
+function CompletedStrip({ run }: { run: Run }) {
+  const took =
+    new Date(run.updated_at).getTime() - new Date(run.created_at).getTime();
+  const skipped = run.progress.steps.filter(
+    (step) => step.state === "not_needed",
+  ).length;
+  return (
+    <section className="completed-strip" aria-label="Run finished">
+      <Mascot pose="done" scale={2} />
+      <div>
+        <strong>Finished</strong>
+        <span className="muted small">
+          {Number.isFinite(took) && took > 0
+            ? `in ${formatDuration(took)} · `
+            : ""}
+          {run.progress.steps.length - skipped} stages completed
+        </span>
+      </div>
+    </section>
+  );
+}
+
+function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const p = run.progress;
+  const active = run.status === "running" || run.status === "cancelling";
+  const determinate = typeof p.total === "number" && p.total > 0;
+  const fraction = determinate ? Math.min(1, (p.completed ?? 0) / p.total!) : 0;
+  const pose = poseFor(run.status, p.steps ?? []);
   return (
     <section className="card progress-card" aria-live="polite">
       <div className="progress-heading">
@@ -315,20 +379,7 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
           />
         </div>
       )}
-      {run.status === "completed" ? (
-        <details className="disclosure progress-details">
-          <summary>
-            All {p.steps.length} stages
-            <span>
-              {p.steps.filter((step) => step.state === "not_needed").length}{" "}
-              were not needed for this experiment
-            </span>
-          </summary>
-          {steps}
-        </details>
-      ) : (
-        steps
-      )}
+      <StageList run={run} />
       {active && (
         <div className="progress-footer">
           <span className="muted small">

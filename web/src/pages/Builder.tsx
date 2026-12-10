@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Loader2, Play } from "lucide-react";
-import { send, type Catalog, type Configuration, type Model, type Policy, type Run } from "../api";
+import {
+  send,
+  type Catalog,
+  type Configuration,
+  type Model,
+  type Policy,
+  type Run,
+} from "../api";
 import type { SaveState } from "../App";
 import {
   addModel,
@@ -79,7 +86,9 @@ export function Builder({
 }) {
   const [modelEdit, setModelEdit] = useState<ModelEdit | null>(null);
   const [policyEdit, setPolicyEdit] = useState<PolicyEdit | null>(null);
-  const [sheet, setSheet] = useState<"inputs" | "population" | "intro" | null>(null);
+  const [sheet, setSheet] = useState<"inputs" | "population" | "intro" | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,8 +107,10 @@ export function Builder({
 
   const actions: StrategyActions = {
     setModel: (id, modelId) => change((c) => setStrategyModel(c, id, modelId)),
-    setPolicy: (id, policyId) => change((c) => setStrategyPolicy(c, id, policyId)),
-    editModel: (id) => setModelEdit({ id, model: config.models[id], isNew: false }),
+    setPolicy: (id, policyId) =>
+      change((c) => setStrategyPolicy(c, id, policyId)),
+    editModel: (id) =>
+      setModelEdit({ id, model: config.models[id], isNew: false }),
     copyModel: (strategyId, modelId) =>
       change((c) => {
         const copy = duplicateModel(c, modelId, false);
@@ -151,7 +162,7 @@ export function Builder({
     `${strategies.length} ${strategies.length === 1 ? "strategy" : "strategies"}`,
     `${formatNumber(women, 0)} women`,
     psa && "price uncertainty",
-    sensitivity && "scenario analyses",
+    sensitivity && "sensitivity analyses",
   ].filter(Boolean);
 
   return (
@@ -168,9 +179,13 @@ export function Builder({
         />
         <p className="experiment-intro">
           Riskonomix follows the same simulated women under each screening
-          strategy and compares cancers, deaths, quality-adjusted life-years
-          and costs.{" "}
-          <button type="button" className="link-button" onClick={() => setSheet("intro")}>
+          strategy and compares cancers, deaths, quality-adjusted life-years and
+          costs.{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setSheet("intro")}
+          >
             How it works
           </button>
         </p>
@@ -223,22 +238,25 @@ export function Builder({
             <Switch
               label="Price uncertainty"
               checked={psa}
-              onChange={(v) => change((c) => setAnalysis(c, "valuation_psa", v))}
+              onChange={(v) =>
+                change((c) => setAnalysis(c, "valuation_psa", v))
+              }
             />
           </ListRow>
           <ListRow
-            title="Scenario analyses"
+            title="Sensitivity analyses"
             description="Repeats the simulation with changed disease, treatment, quality-of-life and accuracy assumptions, one group at a time"
             below={
               sensitivity && (
                 <Callout tone="warning" compact>
-                  Runs several additional simulations and takes substantially longer.
+                  Runs several additional simulations and takes substantially
+                  longer.
                 </Callout>
               )
             }
           >
             <Switch
-              label="Scenario analyses"
+              label="Sensitivity analyses"
               checked={sensitivity}
               onChange={(v) => change((c) => setAnalysis(c, "sensitivity", v))}
             />
@@ -253,7 +271,8 @@ export function Builder({
             below={
               detailed && (
                 <Callout tone="warning" compact>
-                  Detailed output can use gigabytes of storage in your data folder.
+                  Detailed output can use gigabytes of storage in your data
+                  folder.
                 </Callout>
               )
             }
@@ -276,7 +295,9 @@ export function Builder({
           <ListRow
             title="Scientific inputs"
             description="Disease, detection, survival and cost tables"
-            value={config.inputs.directory === "packaged" ? "Packaged" : "Custom"}
+            value={
+              config.inputs.directory === "packaged" ? "Packaged" : "Custom"
+            }
             onClick={() => setSheet("inputs")}
           />
           <ListRow
@@ -293,7 +314,9 @@ export function Builder({
             {activeRun ? (
               <span>
                 A simulation is running.{" "}
-                <a href={href({ name: "run", id: activeRun.id })}>View progress</a>
+                <a href={href({ name: "run", id: activeRun.id })}>
+                  View progress
+                </a>
               </span>
             ) : (
               <span className="action-bar-summary">{summary.join(" · ")}</span>
@@ -327,7 +350,8 @@ export function Builder({
           save={(model) => {
             change((c) => {
               if (!modelEdit.isNew) saveModel(c, modelEdit.id, model, false);
-              else if (modelEdit.assignTo == null) saveModel(c, modelEdit.id, model, true);
+              else if (modelEdit.assignTo == null)
+                saveModel(c, modelEdit.id, model, true);
               else {
                 addModel(c, modelEdit.id, model);
                 setStrategyModel(c, modelEdit.assignTo, modelEdit.id);
@@ -347,7 +371,13 @@ export function Builder({
             .map((s) => s.label)}
           close={() => setPolicyEdit(null)}
           save={(policy, mode) => {
-            change((c) => void savePolicy(c, policy, { mode, strategyId: policyEdit.strategyId }));
+            change(
+              (c) =>
+                void savePolicy(c, policy, {
+                  mode,
+                  strategyId: policyEdit.strategyId,
+                }),
+            );
             setPolicyEdit(null);
           }}
         />
@@ -364,7 +394,11 @@ export function Builder({
         />
       )}
       {sheet === "population" && (
-        <PopulationSheet config={config} change={change} close={() => setSheet(null)} />
+        <PopulationSheet
+          config={config}
+          change={change}
+          close={() => setSheet(null)}
+        />
       )}
       {sheet === "intro" && (
         <HowItWorksSheet
@@ -386,7 +420,8 @@ function SaveIndicator({ state }: { state: SaveState }) {
         <Loader2 size={12} className="spin" /> Saving
       </span>
     );
-  if (state === "error") return <span className="save-state save-error">Not saved</span>;
+  if (state === "error")
+    return <span className="save-state save-error">Not saved</span>;
   return (
     <span className="save-state">
       <Check size={12} /> Draft saved
@@ -395,7 +430,13 @@ function SaveIndicator({ state }: { state: SaveState }) {
 }
 
 /** Experiment name as a heading-sized field that wraps instead of clipping. */
-function TitleInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function TitleInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;

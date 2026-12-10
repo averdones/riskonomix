@@ -203,7 +203,7 @@ diagnostic_harm_years = 0.09615384615384616 # 5/52
 utility_min = 0.0
 utility_max = 1.0
 # Summary-table thresholds; CEACs also evaluate a dense grid over this range.
-willingness_to_pay = [0.0,25000.0,50000.0,100000.0,150000.0,200000.0]
+willingness_to_pay = [0.0,10000.0,20000.0,30000.0,50000.0,75000.0,100000.0,150000.0,200000.0]
 confidence_level = 0.95
 
 [execution]
@@ -214,7 +214,7 @@ cache_root = ".riskonomix/cache"
 # One current successful bundle per experiment within the explicitly approved
 # package version. Update with an authorized version bump; verification and
 # explicit output-root overrides retain their own destinations.
-output_root = "results/v0.5.2"
+output_root = "results/v0.6.0"
 use_cache = false # Explicitly enable reusable scientific caches; these can be large.
 # Standard retains compact summaries; detailed also retains individual audit ledgers.
 artifacts = "standard"

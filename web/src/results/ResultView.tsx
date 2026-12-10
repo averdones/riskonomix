@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
-import type { Results, Row } from "../api";
+import { api, type Results, type Row } from "../api";
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -30,14 +30,12 @@ import {
   changeSpec,
   nmbSpec,
   planeSpec,
-  psaSpec,
   scenarioSpec,
   stackedSpec,
   type Identity,
 } from "./charts";
 import {
   LABELS,
-  STAGE_NAMES,
   discountSentence,
   formatHealth,
   formatMoney,
@@ -58,6 +56,9 @@ type Context = {
   wtp: number;
   setWtp: (v: number) => void;
   unit: string;
+  /** The experiment's own baseline; sensitivity results are saved against it. */
+  savedReference: string;
+  setReference: (v: string) => void;
 };
 
 const byStrategy = (rows: Row[] | undefined) =>
@@ -129,10 +130,10 @@ function WtpControl({ ctx }: { ctx: Context }) {
   const thresholds = ctx.result.settings.economics.willingness_to_pay;
   const label = (
     <span>
-      {LABELS.wtp} (<Term id="wtp">willingness to pay</Term>)
+      <Term id="wtp">{LABELS.wtp}</Term>
     </span>
   );
-  if (thresholds.length > 8)
+  if (thresholds.length > 10)
     return (
       <label className="inline-select">
         {label}
@@ -167,8 +168,88 @@ function WtpControl({ ctx }: { ctx: Context }) {
   );
 }
 
-export function ResultView({ result }: { result: Results }) {
+function CompareControl({ ctx }: { ctx: Context }) {
+  return (
+    <label className="inline-select">
+      <span>
+        Compare with (<Term id="baseline">baseline</Term>)
+      </span>
+      <select
+        aria-label="Compare with"
+        value={ctx.reference}
+        onChange={(e) => ctx.setReference(e.target.value)}
+      >
+        {ctx.included.map((s) => (
+          <option key={s} value={s}>
+            {ctx.labels[s] ?? s}
+            {s === ctx.savedReference ? " (experiment baseline)" : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Tables that depend on the comparator; recomputed by the engine on request. */
+const COMPARISON_TABLES = [
+  "incremental_outcomes",
+  "nmb",
+  "frontier",
+  "replication_outcomes",
+] as const;
+
+type Comparison = {
+  reference: string;
+  tables: Record<string, Row[]>;
+};
+
+export function ResultView({
+  result: saved,
+  runId,
+  showDetails,
+}: {
+  result: Results;
+  runId: string;
+  showDetails: () => void;
+}) {
+  const [reference, setReference] = useState(saved.reference);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  useEffect(() => {
+    setComparison(null);
+    setCompareError(null);
+    if (reference === saved.reference) return;
+    let current = true;
+    api<Comparison>(
+      `/runs/${runId}/compare?reference=${encodeURIComponent(reference)}`,
+    )
+      .then((data) => current && setComparison(data))
+      .catch((e: Error) => current && setCompareError(e.message));
+    return () => {
+      current = false;
+    };
+  }, [reference, saved.reference, runId]);
+  const result = useMemo<Results>(
+    () =>
+      comparison && comparison.reference === reference
+        ? {
+            ...saved,
+            reference,
+            tables: {
+              ...saved.tables,
+              ...Object.fromEntries(
+                COMPARISON_TABLES.map((name) => [
+                  name,
+                  comparison.tables[name] ?? [],
+                ]),
+              ),
+            },
+          }
+        : saved,
+    [saved, comparison, reference],
+  );
   const thresholds = result.settings.economics.willingness_to_pay;
+
   const [wtp, setWtp] = useState(
     thresholds.find((v) => v === 100000) ??
       thresholds[Math.floor(thresholds.length / 2)] ??
@@ -200,6 +281,8 @@ export function ResultView({ result }: { result: Results }) {
     wtp,
     setWtp,
     unit: priceUnit(result),
+    savedReference: saved.reference,
+    setReference,
   };
   const failed = Object.values(result.statuses).some(
     (s) => s.status === "failed",
@@ -208,8 +291,11 @@ export function ResultView({ result }: { result: Results }) {
     <>
       {failed && (
         <Callout tone="warning" title="Some requested work failed">
-          Completed numerical results are kept. See the run stages under
-          Technical details.
+          Completed numerical results are kept.{" "}
+          <button type="button" className="link-button" onClick={showDetails}>
+            See Run details
+          </button>
+          .
         </Callout>
       )}
       <Tabs.Root value={tab} onValueChange={setTab} className="result-tabs">
@@ -219,15 +305,29 @@ export function ResultView({ result }: { result: Results }) {
             <Tabs.Trigger value="clinical">Health</Tabs.Trigger>
             <Tabs.Trigger value="economics">Costs and value</Tabs.Trigger>
             <Tabs.Trigger value="uncertainty">Uncertainty</Tabs.Trigger>
-            <Tabs.Trigger value="diagnostics">Technical details</Tabs.Trigger>
           </Tabs.List>
-          {ctx.others.length > 0 &&
-            ["overview", "economics", "uncertainty"].includes(tab) && (
-              <WtpControl ctx={ctx} />
-            )}
+          {ctx.included.length > 1 && (
+            <div className="results-controls">
+              {["overview", "clinical", "economics"].includes(tab) && (
+                <CompareControl ctx={ctx} />
+              )}
+              {["overview", "economics", "uncertainty"].includes(tab) && (
+                <WtpControl ctx={ctx} />
+              )}
+            </div>
+          )}
         </div>
-        {tab !== "diagnostics" && (
-          <p className="muted small results-note">{discountSentence(result)}</p>
+        <p className="muted small results-note">{discountSentence(result)}</p>
+        {compareError && (
+          <Callout tone="warning" compact>
+            Could not compare with {ctx.labels[reference] ?? reference}:{" "}
+            {compareError}
+          </Callout>
+        )}
+        {reference !== saved.reference && !comparison && !compareError && (
+          <p className="muted small">
+            Comparing with {ctx.labels[reference] ?? reference}…
+          </p>
         )}
         <Tabs.Content value="overview" className="tab-panel">
           <Overview ctx={ctx} />
@@ -241,12 +341,35 @@ export function ResultView({ result }: { result: Results }) {
         <Tabs.Content value="uncertainty" className="tab-panel">
           <Uncertainty ctx={ctx} />
         </Tabs.Content>
-        <Tabs.Content value="diagnostics" className="tab-panel">
-          <Diagnostics ctx={ctx} />
-        </Tabs.Content>
       </Tabs.Root>
     </>
   );
+}
+
+/** Technical details for the Run details panel: settings, checks, provenance. */
+export function ResultDetails({ result }: { result: Results }) {
+  const included = strategyOrder(result.settings).filter((s) =>
+    result.settings.strategies.includes(s),
+  );
+  const ctx: Context = {
+    result,
+    labels: result.labels,
+    colors: strategyColors(result.settings),
+    identity: {
+      order: strategyOrder(result.settings),
+      labels: result.labels,
+      colors: resolvedStrategyColors(result.settings),
+    },
+    reference: result.reference,
+    included,
+    others: included.filter((s) => s !== result.reference),
+    wtp: 0,
+    setWtp: () => {},
+    unit: priceUnit(result),
+    savedReference: result.reference,
+    setReference: () => {},
+  };
+  return <Diagnostics ctx={ctx} />;
 }
 
 function Stat({
@@ -270,7 +393,7 @@ function Stat({
 function Overview({ ctx }: { ctx: Context }) {
   const { result, labels, colors, reference, wtp, others, identity, unit } =
     ctx;
-  const [view, setView] = useState<"cards" | "table">("cards");
+  const [view, setView] = useState<"cards" | "table">("table");
   const nmb = (result.tables.nmb ?? []).filter(
     (r) => r.wtp === wtp && ctx.included.includes(String(r.strategy)),
   );
@@ -406,8 +529,8 @@ function Overview({ ctx }: { ctx: Context }) {
             value={view}
             onChange={setView}
             options={[
-              { value: "cards", label: "Cards" },
               { value: "table", label: "Table" },
+              { value: "cards", label: "Cards" },
             ]}
           />
         </div>
@@ -471,19 +594,38 @@ function Overview({ ctx }: { ctx: Context }) {
       </section>
 
       <Card
-        title={<Term id="frontier">Cost-effectiveness plane</Term>}
+        title="Extra cost and health gained"
         intro={
           <>
-            Each strategy's extra cost and QALYs gained per woman compared with{" "}
-            {labels[reference]} (◆, at the origin). Small rings are the
-            individual replications. The solid line joins the efficient
-            strategies; below the dashed line a strategy is worth its cost at{" "}
-            {threshold}.
+            The <Term id="plane">cost-effectiveness plane</Term>. Each point is
+            a strategy compared with {labels[reference]} at the centre: further
+            right means more QALYs, higher means more cost. Strategies below the
+            dashed line are worth their cost at {threshold}.
           </>
         }
       >
         {frontier.length ? (
-          <Chart label="Cost-effectiveness plane" spec={planeChart} />
+          <>
+            <Chart label="Cost-effectiveness plane" spec={planeChart} />
+            <ul className="plane-legend" aria-label="Plane legend">
+              <li>
+                <span className="key key-diamond" /> {labels[reference]}{" "}
+                (baseline)
+              </li>
+              <li>
+                <span className="key key-dot" /> Strategy average
+              </li>
+              <li>
+                <span className="key key-ring" /> Each replication
+              </li>
+              <li>
+                <span className="key key-solid" /> Efficient strategies
+              </li>
+              <li>
+                <span className="key key-dashed" /> {threshold}
+              </li>
+            </ul>
+          </>
         ) : (
           <Empty>Cost-effectiveness results were not saved for this run.</Empty>
         )}
@@ -649,7 +791,7 @@ function Clinical({ ctx }: { ctx: Context }) {
         strategy: String(r.strategy),
         part: `Band ${r.band}`,
         value: Number(r.fraction),
-        detail: `Screened every ${formatNumber(r.interval_years, 1)} years`,
+        detail: `Every ${formatNumber(r.interval_years, 1)} years`,
       })),
     };
   }, [result]);
@@ -697,8 +839,11 @@ function Clinical({ ctx }: { ctx: Context }) {
                 stages,
                 STAGES.map(([, p]) => p),
                 identity,
-                "Share of diagnosed cancers",
-                ",.1f",
+                {
+                  measure: "Share of diagnosed cancers",
+                  part: "Stage",
+                  value: "Per 1,000 women",
+                },
               )}
             />
           </Card>
@@ -711,13 +856,11 @@ function Clinical({ ctx }: { ctx: Context }) {
             <Chart
               label="Share of women in each risk band"
               height={120}
-              spec={stackedSpec(
-                bands.rows,
-                bands.parts,
-                identity,
-                "Share of women",
-                ".1%",
-              )}
+              spec={stackedSpec(bands.rows, bands.parts, identity, {
+                measure: "Share of women",
+                part: "Risk band",
+                detail: "Screening",
+              })}
             />
           </Card>
         )}
@@ -827,11 +970,11 @@ function Economics({ ctx }: { ctx: Context }) {
   return (
     <div className="stack">
       <Card
-        title={<Term id="nmb">Net monetary benefit by value of a QALY</Term>}
+        title={<Term id="nmb">Net monetary benefit by willingness to pay</Term>}
         intro={`Health gained valued at each price per QALY, minus extra cost, compared with ${labels[reference]}. Above zero, a strategy is worth its cost at that value. The dashed line marks ${formatCurrency(wtp)} per QALY.`}
       >
         <Chart
-          label="Net monetary benefit by value of a QALY"
+          label="Net monetary benefit by willingness to pay"
           spec={nmbChart}
         />
       </Card>
@@ -945,26 +1088,8 @@ function Uncertainty({ ctx }: { ctx: Context }) {
   const ceac = (result.tables.ceac ?? []).filter((r) =>
     ctx.included.includes(String(r.strategy)),
   );
-  const draws = (result.tables.psa_strategy_outcomes ?? [])
-    .filter(
-      (r) =>
-        r.strategy !== reference &&
-        ctx.included.includes(String(r.strategy)) &&
-        num(r.incremental_qaly) != null &&
-        num(r.incremental_cost) != null,
-    )
-    .map((r) => ({
-      strategy: String(r.strategy),
-      dq: Number(r.incremental_qaly),
-      dc: Number(r.incremental_cost),
-    }));
   const ceacChart = useMemo(
     () => ceacSpec(ceac, identity, wtp, unit),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [result, identity, wtp],
-  );
-  const psaChart = useMemo(
-    () => psaSpec(draws, identity, wtp, unit),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [result, identity, wtp],
   );
@@ -1019,57 +1144,44 @@ function Uncertainty({ ctx }: { ctx: Context }) {
               <Term id="ceac">Cost-effectiveness acceptability curves</Term>
             </h3>
             <p className="muted small chart-intro">
-              For each value of a QALY, the share of price samples in which each
-              strategy gives the most value.
+              For each willingness to pay per QALY, the share of price samples
+              in which each strategy gives the most value.
             </p>
             <Chart
               label="Cost-effectiveness acceptability curves"
               spec={ceacChart}
             />
-            {draws.length > 0 && (
-              <>
-                <h3 className="subheading">Price samples on the plane</h3>
-                <p className="muted small chart-intro">
-                  Each point is one price sample: extra cost and QALYs gained
-                  per woman compared with {labels[reference]}. Below the dashed
-                  line a strategy is worth its cost at {formatCurrency(wtp)} per
-                  QALY.
-                </p>
-                <Chart
-                  label="Price samples on the cost-effectiveness plane"
-                  spec={psaChart}
-                />
-              </>
-            )}
           </>
         )}
       </Card>
       <Card
-        title={<Term id="sensitivity">Scenario analyses</Term>}
+        title={<Term id="sensitivity">Sensitivity analyses</Term>}
         intro={
           scenariosOn
-            ? "Each scenario changes one group of assumptions (disease, treatment, quality of life or model accuracy) and reruns every strategy on the same women. Scenarios are what-if checks, not probabilities."
+            ? `Each analysis changes one group of assumptions (disease, treatment, quality of life or model accuracy) and reruns every strategy on the same women. Results are compared with ${labels[ctx.savedReference]}, the experiment's baseline. These are what-if checks, not probabilities.`
             : undefined
         }
       >
         {!scenariosOn ? (
           <Empty>
-            Scenario analyses were turned off for this run. Turn them on under
-            the experiment's analyses to see how results change when assumptions
-            change.
+            Sensitivity analyses were turned off for this run. Turn them on
+            under the experiment's analyses to see how results change when
+            assumptions change.
           </Empty>
         ) : scenarioNmb.length === 0 ? (
-          <Empty>No scenario results were saved for this run.</Empty>
+          <Empty>
+            No sensitivity analysis results were saved for this run.
+          </Empty>
         ) : (
           <>
             <Chart
-              label="Net monetary benefit by scenario"
+              label="Net monetary benefit in each sensitivity analysis"
               spec={scenarioChart}
             />
             <details className="disclosure">
               <summary>
-                Scenario results table
-                <span>Costs and QALYs per woman in every scenario</span>
+                Sensitivity analysis table
+                <span>Costs and QALYs per woman in every analysis</span>
               </summary>
               <DataTable
                 rows={result.tables.sensitivity ?? []}
@@ -1140,10 +1252,6 @@ function Diagnostics({ ctx }: { ctx: Context }) {
     null,
     2,
   );
-  const stages = Object.entries(result.statuses).filter(
-    ([name, status]) =>
-      !(name === "analysis" && status.status === "not_requested"),
-  );
   const validation = result.tables.validation ?? [];
   return (
     <div className="stack">
@@ -1181,7 +1289,7 @@ function Diagnostics({ ctx }: { ctx: Context }) {
             </dd>
           </div>
           <div>
-            <dt>Scenario analyses</dt>
+            <dt>Sensitivity analyses</dt>
             <dd>{s.analyses.includes("sensitivity") ? "On" : "Off"}</dd>
           </div>
         </dl>
@@ -1192,24 +1300,6 @@ function Diagnostics({ ctx }: { ctx: Context }) {
             <pre>{json}</pre>
           </div>
         </details>
-      </Card>
-      <Card title="Run stages">
-        <ul className="stage-list">
-          {stages.map(([name, status]) => (
-            <li key={name}>
-              <span>{STAGE_NAMES[name] ?? humanize(name)}</span>
-              {status.status === "not_requested" ? (
-                <Badge>Off</Badge>
-              ) : (
-                <StatusPill status={status.status} />
-              )}
-              {status.reason &&
-                ["failed", "interrupted"].includes(status.status) && (
-                  <small className="muted">{status.reason}</small>
-                )}
-            </li>
-          ))}
-        </ul>
       </Card>
       {result.scientific_checks.length > 0 && (
         <Card

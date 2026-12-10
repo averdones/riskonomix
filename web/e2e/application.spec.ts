@@ -164,32 +164,74 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
     .first()
     .click();
   await expect(
-    page.getByRole("heading", { name: "Cost-effectiveness plane" }),
+    page.getByRole("heading", { name: "Extra cost and health gained" }),
   ).toBeVisible({ timeout: 90_000 });
-  await expect(page.locator(".progress-card .mascot")).toHaveAttribute(
+  // A finished run is one line, with the cat, instead of the full stage card.
+  await expect(page.locator(".completed-strip .mascot")).toHaveAttribute(
     "data-pose",
     "done",
   );
+  await expect(page.locator(".progress-card")).toHaveCount(0);
   await expect(page.locator(".results-toolbar .mascot")).toHaveCount(0);
-  // A finished run keeps every stage one click away.
-  await page.locator("summary", { hasText: /^All \d+ stages/ }).click();
   await expect(
-    stages.getByText("Saving results", { exact: true }).locator("../.."),
+    page.getByRole("tab", { name: "Technical details" }),
+  ).toHaveCount(0);
+  // Every stage and the technical checks live in the Run details panel.
+  await page.getByRole("button", { name: "Run details" }).click();
+  const details = page.getByRole("dialog", { name: "Run details" });
+  const allStages = details.getByRole("list", { name: "Simulation stages" });
+  await expect(
+    allStages.getByText("Saving results", { exact: true }).locator("../.."),
   ).toHaveAttribute("data-state", "completed");
   await expect(
-    stages.locator('[data-state="waiting"], [data-state="running"]'),
+    allStages.locator('[data-state="waiting"], [data-state="running"]'),
   ).toHaveCount(0);
+  await expect(
+    details.getByRole("heading", { name: "Run settings" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
   await expect(
     page.getByText(
       "Research simulation. Not clinical advice or a validated reproduction of CISNET Model W.",
       { exact: false },
     ),
   ).toHaveCount(0);
-  await expect(page.locator(".chart svg.marks")).toBeVisible();
-  await page.getByRole("radio", { name: "Table" }).click();
+  await expect(page.locator(".chart svg.marks").first()).toBeVisible();
   await expect(
-    page.getByText("Uploaded ROC · Alternative ages").first(),
+    page.locator(".chart svg").filter({ hasText: "2018" }),
+  ).toHaveCount(0);
+  // The comparison table is the default view.
+  await expect(page.getByRole("radio", { name: "Table" })).toBeChecked();
+  await expect(
+    page
+      .getByRole("table")
+      .getByText("Uploaded ROC · Alternative ages")
+      .first(),
   ).toBeVisible();
+  // Smaller precomputed willingness-to-pay values.
+  await page
+    .getByRole("radiogroup", { name: "Willingness to pay per QALY" })
+    .getByRole("radio", { name: "$20k" })
+    .click();
+  await expect(page.getByText(/\$20,000 per QALY/).first()).toBeVisible();
+  // Compare with another strategy, recomputed from saved results.
+  const compare = page.getByRole("combobox", { name: "Compare with" });
+  const baseline = await compare.inputValue();
+  const options = await compare.locator("option").evaluateAll((nodes) =>
+    nodes.map((n) => ({
+      value: (n as HTMLOptionElement).value,
+      text: n.textContent ?? "",
+    })),
+  );
+  const other = options.find((o) => o.value !== baseline)!;
+  await compare.selectOption(other.value);
+  await expect(
+    page.getByRole("heading", {
+      name: `Each strategy compared with the baseline, ${other.text.trim()}`,
+    }),
+  ).toBeVisible();
+  await compare.selectOption(baseline);
 
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const report = page.waitForEvent("download");
@@ -199,7 +241,7 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await page.getByRole("tab", { name: "Costs and value" }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Net monetary benefit by value of a QALY",
+      name: "Net monetary benefit by willingness to pay",
     }),
   ).toBeVisible();
   await expect(page.locator(".chart svg.marks").first()).toBeVisible();
@@ -228,11 +270,11 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   );
   await sheet.getByRole("button", { name: "Recalculate comparisons" }).click();
   await expect(
-    page.getByRole("heading", { name: "Cost-effectiveness plane" }),
+    page.getByRole("heading", { name: "Extra cost and health gained" }),
   ).toBeVisible({ timeout: 45_000 });
   await expect(
     page
-      .getByRole("radiogroup", { name: "Value of a QALY" })
+      .getByRole("radiogroup", { name: "Willingness to pay per QALY" })
       .getByRole("radio", { name: "$75k" }),
   ).toBeChecked();
   expect(errors).toEqual([]);

@@ -67,7 +67,8 @@ export const GROUPS: Record<string, { title: string; description: string }> = {
   },
   detection_calibration: {
     title: "Mammography calibration",
-    description: "Reference histories for detection calibration and validation.",
+    description:
+      "Reference histories for detection calibration and validation.",
   },
   economics: {
     title: "Costs and utilities",
@@ -76,11 +77,13 @@ export const GROUPS: Record<string, { title: string; description: string }> = {
   },
   psa: {
     title: "Price uncertainty",
-    description: "Random price samples shared by all strategies, and the points of the acceptability curve.",
+    description:
+      "Random price samples shared by all strategies, and the points of the acceptability curve.",
   },
   sensitivity: {
-    title: "Scenario analyses",
-    description: "What-if scenarios run when scenario analyses are turned on.",
+    title: "Sensitivity analyses",
+    description:
+      "What-if scenarios run when sensitivity analyses are turned on.",
   },
   execution: {
     title: "Execution",
@@ -277,7 +280,10 @@ export function Settings({
             </p>
           </details>
           <div className="settings-footer">
-            <Button onClick={() => navigate({ name: "builder" })} icon={ArrowLeft}>
+            <Button
+              onClick={() => navigate({ name: "builder" })}
+              icon={ArrowLeft}
+            >
               Back to simulation
             </Button>
           </div>
@@ -290,7 +296,8 @@ export function Settings({
         confirm="Reset section"
         onCancel={() => setResetting(null)}
         onConfirm={() => {
-          if (resetting) update(resetting, structuredClone(view(resetting).reference));
+          if (resetting)
+            update(resetting, structuredClone(view(resetting).reference));
           setResetting(null);
         }}
       />

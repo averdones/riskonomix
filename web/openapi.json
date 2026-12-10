@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Riskonomix",
-    "version": "0.5.2"
+    "version": "0.6.0"
   },
   "paths": {
     "/api/preparation": {
@@ -468,6 +468,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{identifier}/compare": {
+      "get": {
+        "summary": "Compare",
+        "description": "Differences against another strategy, from saved results only.",
+        "operationId": "compare_api_runs__identifier__compare_get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Reference"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonResponse"
                 }
               }
             }
@@ -1431,6 +1480,33 @@
           "accuracy_changes"
         ],
         "title": "CombinedSensitivity"
+      },
+      "ComparisonResponse": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "tables": {
+            "additionalProperties": {
+              "items": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference",
+          "tables"
+        ],
+        "title": "ComparisonResponse"
       },
       "CovariateEffects": {
         "properties": {

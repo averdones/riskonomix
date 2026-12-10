@@ -4,11 +4,13 @@ import io
 import time
 import zipfile
 
+import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 
 from riskonomix import Study, StudyResults
 from riskonomix.catalog import default_settings
+from riskonomix.economics import analyze_replications
 from riskonomix.web.app import create_app
 from riskonomix.web.store import Store
 
@@ -101,6 +103,55 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         result = client.get(f"/api/runs/{identifier}/results")
         assert result.status_code == 200, result.text
         assert len(result.json()["tables"]["ceac"]) >= 2001 * 2
+        saved = result.json()
+        run_files = sorted((tmp_path / "runs" / identifier).rglob("*"))
+        before = {path: path.read_bytes() for path in run_files if path.is_file()}
+        same = client.get(
+            f"/api/runs/{identifier}/compare",
+            params={"reference": saved["reference"]},
+        ).json()
+        for name in ("incremental_outcomes", "nmb", "frontier", "replication_outcomes"):
+            assert same["tables"][name] == saved["tables"][name]
+        other = next(
+            s for s in saved["settings"]["strategies"] if s != saved["reference"]
+        )
+        switched = client.get(
+            f"/api/runs/{identifier}/compare", params={"reference": other}
+        ).json()
+        expected = analyze_replications(
+            pl.DataFrame(saved["tables"]["replication_outcomes"]),
+            pl.read_parquet(
+                next((tmp_path / "runs" / identifier).rglob("economic_totals.parquet"))
+            ),
+            other,
+            saved["settings"]["economics"]["willingness_to_pay"],
+            saved["settings"]["economics"]["confidence_level"],
+        )
+        assert switched["reference"] == other
+        assert {r["reference"] for r in switched["tables"]["nmb"]} == {other}
+        assert switched["tables"]["nmb"] == expected["nmb"].to_dicts()
+        assert {r["reference"] for r in switched["tables"]["replication_outcomes"]} == {
+            other
+        }
+
+        def best(rows):
+            top = {}
+            for r in rows:
+                if r["wtp"] not in top or r["nmb"] > top[r["wtp"]]["nmb"]:
+                    top[r["wtp"]] = r
+            return {wtp: r["strategy"] for wtp, r in top.items()}
+
+        assert best(switched["tables"]["nmb"]) == best(saved["tables"]["nmb"])
+        assert switched["tables"]["frontier"] == saved["tables"]["frontier"]
+        assert (
+            client.get(
+                f"/api/runs/{identifier}/compare", params={"reference": "missing"}
+            ).status_code
+            == 422
+        )
+        assert {
+            path: path.read_bytes() for path in run_files if path.is_file()
+        } == before
         download = client.get(f"/api/runs/{identifier}/download?kind=bundle")
         destination = tmp_path / "relocated"
         with zipfile.ZipFile(io.BytesIO(download.content)) as archive:

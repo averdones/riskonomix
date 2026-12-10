@@ -18,7 +18,7 @@ export const LABELS = {
   deltaLifeYears: "Life-years gained per woman",
   nmb: "Net monetary benefit per woman",
   icer: "Cost per QALY gained (ICER)",
-  wtp: "Value of a QALY",
+  wtp: "Willingness to pay per QALY",
   probabilityBest: "Chance of giving the most value",
   priceSamples: "Price samples",
 } as const;
@@ -69,13 +69,11 @@ export function formatPer1000(v: unknown, signed = false) {
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${text}`;
 }
 
-/** "2018 USD", from the run's settings rather than a fixed label. */
+/** Currency for axis titles; the price year stays in the run settings. */
 export function priceUnit(result: Results) {
-  const e = result.settings.economics as {
-    currency?: string;
-    price_year?: number;
-  };
-  return `${e.price_year ?? ""} ${e.currency ?? "USD"}`.trim();
+  const currency = (result.settings.economics as { currency?: string })
+    .currency;
+  return !currency || currency === "USD" ? "$" : currency;
 }
 
 /** The one discounting sentence, with the run's own rates. */
@@ -93,22 +91,3 @@ export function discountSentence(result: Results) {
 export function intervalLabel(result: Results) {
   return `${formatPercent(result.settings.economics.confidence_level)} interval across replications`;
 }
-
-/** Plain names for saved run stages. */
-export const STAGE_NAMES: Record<string, string> = {
-  inputs: "Simulation inputs",
-  histories: "Simulated women",
-  models: "Risk models",
-  detection_calibration: "Mammography sensitivity",
-  clinical_calibration: "Treatment cure rates",
-  predictions: "Risk scores",
-  clinical: "Screening simulation",
-  valuation: "Costs, life-years and QALYs",
-  valuation_psa: "Price uncertainty",
-  sensitivity: "Scenario analyses",
-  diagnostics: "Result checks",
-  analysis: "Application analysis",
-  presentation: "Report",
-  finalization: "Saving results",
-  reanalysis: "Reanalysis",
-};
