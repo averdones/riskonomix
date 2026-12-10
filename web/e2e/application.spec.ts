@@ -147,7 +147,7 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   ).toBeVisible();
   // Progress counts stages, so it never jumps back to 0% at a new stage.
   await expect(page.locator(".job-pill")).toContainText(/stage \d+ of \d+/);
-  await expect(page.locator(".progress-percent")).toHaveText(
+  await expect(page.locator(".progress-stage")).toHaveText(
     /^Stage \d+ of \d+$/,
   );
   const stages = page.getByRole("list", { name: "Simulation stages" });

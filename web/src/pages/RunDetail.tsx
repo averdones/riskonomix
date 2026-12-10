@@ -361,10 +361,19 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
             <h2>{String(p.label || "Preparing your simulation")}</h2>
           </div>
         </div>
-        {active && counter && (
-          <span className="progress-percent">
-            Stage {counter.current} of {counter.total}
-          </span>
+        {active && (counter || determinate) && (
+          <div className="progress-figures">
+            {counter && (
+              <span className="progress-stage muted small">
+                Stage {counter.current} of {counter.total}
+              </span>
+            )}
+            {determinate && (
+              <span className="progress-percent">
+                {Math.round(fraction * 100)}%
+              </span>
+            )}
+          </div>
         )}
       </div>
       {active && (
@@ -386,7 +395,7 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
         <div className="progress-footer">
           <span className="muted small">
             {determinate
-              ? `This stage · ${Math.round(fraction * 100)}% · ${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
+              ? `${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
               : "Running locally. You can leave this page and come back later."}
           </span>
           <Button
