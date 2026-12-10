@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Checkbox, RadioGroup } from "radix-ui";
 import { Check, X } from "lucide-react";
-import type { Results } from "../api";
-import { formatCurrency } from "../lib/format";
+import { api, type Catalog, type Results } from "../api";
+import { formatCompactCurrency, formatCurrency } from "../lib/format";
 import { strategyColors, strategyOrder } from "../lib/strategyColors";
 import { Button, ErrorNote, Field, NumberField, Segmented } from "../ui/controls";
 import { StrategyName } from "../ui/data";
@@ -32,6 +32,14 @@ export function ReanalyzeSheet({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState(!LEVELS.includes(confidence));
+  // Thresholds recommended by this version, offered for runs saved with older ones.
+  const [recommended, setRecommended] = useState<number[]>([]);
+  useEffect(() => {
+    api<Catalog>("/catalog")
+      .then((c) => setRecommended(c.defaults.economics.willingness_to_pay))
+      .catch(() => setRecommended([]));
+  }, []);
+  const missing = recommended.filter((v) => !thresholds.includes(v));
   const addThreshold = () => {
     const n = Number(draft.replace(/[$,\s]/g, ""));
     if (!draft.trim()) return;
@@ -165,6 +173,19 @@ export function ReanalyzeSheet({
             Add
           </Button>
         </div>
+        {missing.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              setThresholds(
+                [...new Set([...thresholds, ...recommended])].sort((a, b) => a - b),
+              )
+            }
+          >
+            Add recommended values ({missing.map((v) => formatCompactCurrency(v)).join(", ")})
+          </Button>
+        )}
         <p className="muted small">
           Summary tables use these values. Acceptability curves keep every value they were saved with.
         </p>

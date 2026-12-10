@@ -145,6 +145,11 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await expect(
     page.getByRole("button", { name: "Cancel simulation" }),
   ).toBeVisible();
+  // Progress counts stages, so it never jumps back to 0% at a new stage.
+  await expect(page.locator(".job-pill")).toContainText(/stage \d+ of \d+/);
+  await expect(page.locator(".progress-percent")).toHaveText(
+    /^Stage \d+ of \d+$/,
+  );
   const stages = page.getByRole("list", { name: "Simulation stages" });
   await expect(
     stages.getByText("Simulating the women who are screened", { exact: true }),
@@ -232,6 +237,29 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
     }),
   ).toBeVisible();
   await compare.selectOption(baseline);
+  // Both controls keep the same place on every tab; where they don't apply
+  // they stay visible but disabled. The tab list never scrolls vertically.
+  const wtpGroup = page.getByRole("radiogroup", {
+    name: "Willingness to pay per QALY",
+  });
+  const places = async () => [
+    await compare.boundingBox(),
+    await wtpGroup.boundingBox(),
+  ];
+  const home = await places();
+  for (const tab of ["Health", "Costs and value", "Uncertainty", "Summary"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    expect(await places()).toEqual(home);
+    const list = page.getByRole("tablist", { name: "Result sections" });
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(
+      0,
+    );
+    const firstWtp = wtpGroup.getByRole("radio").first();
+    if (tab === "Health") await expect(firstWtp).toBeDisabled();
+    else await expect(firstWtp).toBeEnabled();
+    if (tab === "Uncertainty") await expect(compare).toBeDisabled();
+    else await expect(compare).toBeEnabled();
+  }
 
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const report = page.waitForEvent("download");
@@ -268,6 +296,9 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await expect(sheet.getByRole("button", { name: /^Remove \$/ })).toHaveCount(
     2,
   );
+  await expect(
+    sheet.getByRole("button", { name: /^Add recommended values .*\$10k/ }),
+  ).toBeVisible();
   await sheet.getByRole("button", { name: "Recalculate comparisons" }).click();
   await expect(
     page.getByRole("heading", { name: "Extra cost and health gained" }),

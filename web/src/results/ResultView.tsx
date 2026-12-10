@@ -126,7 +126,38 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="empty-note muted">{children}</p>;
 }
 
-function WtpControl({ ctx }: { ctx: Context }) {
+/**
+ * A control that keeps its place on every tab. Where it does not affect the
+ * tab it stays visible but disabled, with the reason.
+ */
+function ControlSlot({
+  disabledReason,
+  children,
+}: {
+  disabledReason?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="control-slot"
+      data-disabled={disabledReason ? "" : undefined}
+      title={disabledReason}
+    >
+      {children}
+      {disabledReason && (
+        <span className="visually-hidden">{disabledReason}</span>
+      )}
+    </div>
+  );
+}
+
+function WtpControl({
+  ctx,
+  disabled = false,
+}: {
+  ctx: Context;
+  disabled?: boolean;
+}) {
   const thresholds = ctx.result.settings.economics.willingness_to_pay;
   const label = (
     <span>
@@ -139,6 +170,7 @@ function WtpControl({ ctx }: { ctx: Context }) {
         {label}
         <select
           aria-label={LABELS.wtp}
+          disabled={disabled}
           value={ctx.wtp}
           onChange={(e) => ctx.setWtp(Number(e.target.value))}
         >
@@ -155,6 +187,7 @@ function WtpControl({ ctx }: { ctx: Context }) {
       {label}
       <Segmented
         size="sm"
+        disabled={disabled}
         label={LABELS.wtp}
         value={String(ctx.wtp)}
         onChange={(v) => ctx.setWtp(Number(v))}
@@ -168,7 +201,13 @@ function WtpControl({ ctx }: { ctx: Context }) {
   );
 }
 
-function CompareControl({ ctx }: { ctx: Context }) {
+function CompareControl({
+  ctx,
+  disabled = false,
+}: {
+  ctx: Context;
+  disabled?: boolean;
+}) {
   return (
     <label className="inline-select">
       <span>
@@ -176,6 +215,7 @@ function CompareControl({ ctx }: { ctx: Context }) {
       </span>
       <select
         aria-label="Compare with"
+        disabled={disabled}
         value={ctx.reference}
         onChange={(e) => ctx.setReference(e.target.value)}
       >
@@ -308,12 +348,24 @@ export function ResultView({
           </Tabs.List>
           {ctx.included.length > 1 && (
             <div className="results-controls">
-              {["overview", "clinical", "economics"].includes(tab) && (
-                <CompareControl ctx={ctx} />
-              )}
-              {["overview", "economics", "uncertainty"].includes(tab) && (
-                <WtpControl ctx={ctx} />
-              )}
+              <ControlSlot
+                disabledReason={
+                  tab === "uncertainty"
+                    ? "Acceptability curves don't depend on the baseline; sensitivity analyses use the experiment's baseline."
+                    : undefined
+                }
+              >
+                <CompareControl ctx={ctx} disabled={tab === "uncertainty"} />
+              </ControlSlot>
+              <ControlSlot
+                disabledReason={
+                  tab === "clinical"
+                    ? "Health results don't depend on willingness to pay."
+                    : undefined
+                }
+              >
+                <WtpControl ctx={ctx} disabled={tab === "clinical"} />
+              </ControlSlot>
             </div>
           )}
         </div>

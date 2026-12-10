@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen, HardDrive, Moon, Sun } from "lucide-react";
+import { stageCounter } from "./lib/progress";
 import {
   api,
   explicitConfiguration,
@@ -182,12 +183,9 @@ function Header({
 }) {
   const [theme, setTheme] = useTheme();
   const progress = activeRun?.progress as
-    | { completed?: number; total?: number; label?: string }
+    | { label?: string; steps?: { state: string }[] }
     | undefined;
-  const percent =
-    progress?.total && typeof progress.completed === "number"
-      ? Math.round((progress.completed / progress.total) * 100)
-      : null;
+  const counter = stageCounter(progress?.steps);
   const nav = [
     { id: "builder", label: "Experiment", to: href({ name: "builder" }), match: ["builder", "settings"] },
     { id: "runs", label: "Results", to: href({ name: "runs" }), match: ["runs", "run"] },
@@ -221,7 +219,11 @@ function Header({
                 <span className="job-pill-label">
                   {activeRun.status === "cancelling" ? "Stopping" : "Running"}
                 </span>
-                {percent != null && <span className="job-pill-percent">{percent}%</span>}
+                {counter && (
+                  <span className="job-pill-percent">
+                    stage {counter.current} of {counter.total}
+                  </span>
+                )}
               </a>
             </Tooltip>
           )}

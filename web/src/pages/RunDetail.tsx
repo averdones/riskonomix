@@ -14,6 +14,7 @@ import { api, send, type Run, type Results } from "../api";
 import { Mascot, poseFor } from "../assets/mascot/Mascot";
 import { isActive } from "../App";
 import { formatDateTime, formatDuration, formatNumber } from "../lib/format";
+import { stageCounter } from "../lib/progress";
 import { href, navigate } from "../lib/router";
 import {
   Button,
@@ -334,6 +335,7 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
   const determinate = typeof p.total === "number" && p.total > 0;
   const fraction = determinate ? Math.min(1, (p.completed ?? 0) / p.total!) : 0;
   const pose = poseFor(run.status, p.steps ?? []);
+  const counter = stageCounter(p.steps);
   return (
     <section className="card progress-card" aria-live="polite">
       <div className="progress-heading">
@@ -359,9 +361,9 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
             <h2>{String(p.label || "Preparing your simulation")}</h2>
           </div>
         </div>
-        {active && determinate && (
+        {active && counter && (
           <span className="progress-percent">
-            {Math.round(fraction * 100)}%
+            Stage {counter.current} of {counter.total}
           </span>
         )}
       </div>
@@ -372,7 +374,7 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
           aria-valuemin={0}
           aria-valuemax={determinate ? p.total! : undefined}
           aria-valuenow={determinate ? (p.completed ?? 0) : undefined}
-          aria-label="Simulation progress"
+          aria-label="Progress of this stage"
         >
           <span
             style={determinate ? { width: `${fraction * 100}%` } : undefined}
@@ -384,7 +386,7 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
         <div className="progress-footer">
           <span className="muted small">
             {determinate
-              ? `${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
+              ? `This stage · ${Math.round(fraction * 100)}% · ${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
               : "Running locally. You can leave this page and come back later."}
           </span>
           <Button

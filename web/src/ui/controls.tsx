@@ -198,6 +198,7 @@ export function Segmented<T extends string>({
   label,
   size = "md",
   full = false,
+  disabled = false,
 }: {
   value: T;
   options: { value: T; label: ReactNode; title?: string }[];
@@ -205,10 +206,12 @@ export function Segmented<T extends string>({
   label: string;
   size?: "sm" | "md";
   full?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <ToggleGroup.Root
       type="single"
+      disabled={disabled}
       className={`segmented segmented-${size} ${full ? "segmented-full" : ""}`}
       value={value}
       aria-label={label}
