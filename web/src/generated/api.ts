@@ -4,6 +4,34 @@
  */
 
 export interface paths {
+  "/api/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Session
+     * @description POST opens or resumes a workspace. GET never creates one.
+     */
+    get: operations["session_api_session_get"];
+    put?: never;
+    /**
+     * Session
+     * @description POST opens or resumes a workspace. GET never creates one.
+     */
+    post: operations["session_api_session_post"];
+    /**
+     * End Session
+     * @description End the current demo session, stop its job and delete its workspace.
+     */
+    delete: operations["end_session_api_session_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/preparation": {
     parameters: {
       query?: never;
@@ -536,6 +564,7 @@ export interface components {
       };
       /** Input Tables */
       input_tables: string[];
+      demo?: components["schemas"]["Limits"] | null;
     };
     /** ClinicalCalibration */
     ClinicalCalibration: {
@@ -960,6 +989,114 @@ export interface components {
       case_weight: number;
     };
     JsonValue: unknown;
+    /** Limits */
+    Limits: {
+      /**
+       * Idle Minutes
+       * @default 30
+       */
+      idle_minutes: number;
+      /**
+       * Sessions
+       * @default 32
+       */
+      sessions: number;
+      /**
+       * Runs
+       * @default 6
+       */
+      runs: number;
+      /**
+       * Session Mib
+       * @default 64
+       */
+      session_mib: number;
+      /**
+       * Total Mib
+       * @default 512
+       */
+      total_mib: number;
+      /**
+       * Runtime Seconds
+       * @default 180
+       */
+      runtime_seconds: number;
+      /**
+       * Request Kib
+       * @default 128
+       */
+      request_kib: number;
+      /**
+       * Requests Per Minute
+       * @default 90
+       */
+      requests_per_minute: number;
+      /**
+       * Ip Per Minute
+       * @default 240
+       */
+      ip_per_minute: number;
+      /**
+       * Global Per Minute
+       * @default 1200
+       */
+      global_per_minute: number;
+      /**
+       * New Sessions Per Minute
+       * @default 10
+       */
+      new_sessions_per_minute: number;
+      /**
+       * Evaluation
+       * @default 2000
+       */
+      evaluation: number;
+      /**
+       * Replications
+       * @default 10
+       */
+      replications: number;
+      /**
+       * Preparation
+       * @default 1000
+       */
+      preparation: number;
+      /**
+       * Models
+       * @default 3
+       */
+      models: number;
+      /**
+       * Strategies
+       * @default 4
+       */
+      strategies: number;
+      /**
+       * Bootstrap
+       * @default 100
+       */
+      bootstrap: number;
+      /**
+       * Draws
+       * @default 1000
+       */
+      draws: number;
+      /**
+       * Ceac Points
+       * @default 2001
+       */
+      ceac_points: number;
+      /**
+       * Thresholds
+       * @default 20
+       */
+      thresholds: number;
+      /**
+       * Figure Dpi
+       * @default 140
+       */
+      figure_dpi: number;
+    };
     /** LogNormalScoreScale */
     LogNormalScoreScale: {
       /**
@@ -1569,6 +1706,21 @@ export interface components {
       )[];
       combined: components["schemas"]["CombinedSensitivity"];
     };
+    /** SessionStatus */
+    SessionStatus: {
+      /** Workspace */
+      workspace?: string | null;
+      /**
+       * Replaced
+       * @default false
+       */
+      replaced: boolean;
+      /**
+       * Busy
+       * @default false
+       */
+      busy: boolean;
+    };
     /** Settings */
     "Settings-Input": {
       /** Study Name */
@@ -1786,6 +1938,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  session_api_session_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionStatus"];
+        };
+      };
+    };
+  };
+  session_api_session_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionStatus"];
+        };
+      };
+    };
+  };
+  end_session_api_session_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: boolean;
+          };
+        };
+      };
+    };
+  };
   preparation_api_preparation_post: {
     parameters: {
       query?: never;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { send, type Configuration } from "../api";
+import { send, type Configuration, type Demo } from "../api";
 import type { components } from "../generated/api";
 import {
   POPULATION_PRESETS,
@@ -14,10 +14,12 @@ import { Sheet } from "../ui/overlays";
 /** Population size. Edits apply to the draft immediately. */
 export function PopulationSheet({
   config,
+  demo,
   change,
   close,
 }: {
   config: Configuration;
+  demo?: Demo | null;
   change: (fn: (c: Configuration) => void) => void;
   close: () => void;
 }) {
@@ -68,7 +70,12 @@ export function PopulationSheet({
           });
         }}
         options={[
-          ...POPULATION_PRESETS.map((x) => ({
+          ...POPULATION_PRESETS.filter(
+            (x) =>
+              !demo ||
+              (x.cohort_n * x.replications <= demo.evaluation &&
+                x.replications <= demo.replications),
+          ).map((x) => ({
             value: x.id as string,
             label: (
               <span className="preset-option">
@@ -85,7 +92,9 @@ export function PopulationSheet({
                 <small>
                   {preset === "custom"
                     ? formatNumber(evaluationWomen(config), 0)
-                    : "Any size"}
+                    : demo
+                      ? `Up to ${formatNumber(demo.evaluation, 0)}`
+                      : "Any size"}
                 </small>
               </span>
             ),
@@ -102,6 +111,7 @@ export function PopulationSheet({
             <NumberField
               integer
               min={1}
+              max={demo?.replications}
               value={p.replications}
               onChange={(v) =>
                 v != null && change((c) => void (c.population.replications = v))
@@ -112,6 +122,7 @@ export function PopulationSheet({
             <NumberField
               integer
               min={1}
+              max={demo?.evaluation}
               value={p.cohort_n}
               onChange={(v) =>
                 v != null && change((c) => void (c.population.cohort_n = v))
@@ -122,6 +133,8 @@ export function PopulationSheet({
         <p className="population-total">
           <strong>{formatNumber(evaluationWomen(config), 0)}</strong> women in
           total, followed under every strategy.
+          {demo &&
+            ` The demo allows up to ${formatNumber(demo.evaluation, 0)} women across all groups.`}
         </p>
       </section>
       <section className="sheet-section">

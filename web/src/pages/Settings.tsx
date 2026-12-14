@@ -121,7 +121,10 @@ export function Settings({
   const c = catalog.capabilities as Capabilities;
   const record = config as unknown as Record<string, unknown>;
   const defaults = catalog.defaults as unknown as Record<string, unknown>;
-  const active = GROUPS[group] ? group : "population";
+  const groups = Object.keys(GROUPS).filter(
+    (g) => !catalog.demo || g !== "sensitivity",
+  );
+  const active = groups.includes(group) ? group : "population";
 
   function view(name: string) {
     let schema = c.schema.properties[name];
@@ -133,6 +136,10 @@ export function Settings({
         ...(definition.properties as Record<string, unknown>),
       };
       for (const key of HIDDEN_EXECUTION) delete properties[key];
+      if (catalog.demo) {
+        for (const key of ["artifacts", "use_cache", "workers", "chunk_size"])
+          delete properties[key];
+      }
       schema = { ...definition, properties };
       const visible = (v: unknown) =>
         Object.fromEntries(
@@ -167,7 +174,7 @@ export function Settings({
   );
   const term = search.trim().toLowerCase();
   const shown = term
-    ? Object.keys(GROUPS).filter((g) =>
+    ? groups.filter((g) =>
         [GROUPS[g].title, ...leafPaths(view(g).value, g)].some((p) =>
           `${p} ${metaFor(p).label ?? ""} ${c.notes[p] ?? ""} ${humanize(p.split(".").pop() ?? "")}`
             .toLowerCase()
@@ -202,7 +209,9 @@ export function Settings({
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          {CATEGORIES.map((category) => (
+          {CATEGORIES.filter((category) =>
+            category.groups.some((g) => groups.includes(g)),
+          ).map((category) => (
             <div className="settings-nav-group" key={category.label}>
               <span className="settings-nav-label">{category.label}</span>
               {category.groups.map((g) => (
@@ -238,7 +247,11 @@ export function Settings({
                 <div className="settings-section-heading">
                   <div>
                     <h2>{GROUPS[g].title}</h2>
-                    <p>{GROUPS[g].description}</p>
+                    <p>
+                      {catalog.demo && g === "execution"
+                        ? "Random seed for this demo."
+                        : GROUPS[g].description}
+                    </p>
                   </div>
                   <div className="inline-actions">
                     {counts[g] > 0 && (

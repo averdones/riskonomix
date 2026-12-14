@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { Download, FileUp, RotateCcw } from "lucide-react";
 import { api, type Catalog, type Configuration, type Row } from "../api";
 import { formatNumber, humanize } from "../lib/format";
-import { Badge, Button, CopyButton, ErrorNote, LinkButton } from "../ui/controls";
+import {
+  Badge,
+  Button,
+  CopyButton,
+  ErrorNote,
+  LinkButton,
+} from "../ui/controls";
 import { DataTable } from "../ui/data";
 import { Sheet } from "../ui/overlays";
 
@@ -58,7 +64,10 @@ export function InputsSheet({
   }
   const packaged = directory === "packaged";
   const provenance = JSON.stringify(
-    { original_source: preview?.provenance, replacements: preview?.replacements },
+    {
+      original_source: preview?.provenance,
+      replacements: preview?.replacements,
+    },
     null,
     2,
   );
@@ -68,33 +77,41 @@ export function InputsSheet({
       close={close}
       width="lg"
       title="Scientific inputs"
-      description="Packaged processed tables are the defaults. Replacements must keep their schemas and internal consistency."
+      description={
+        catalog.demo
+          ? "The demo uses the packaged tables shown here."
+          : "Packaged processed tables are the defaults. Replacements must keep their schemas and internal consistency."
+      }
       footer={
-        <>
-          <Button
-            variant="ghost"
-            icon={RotateCcw}
-            disabled={packaged}
-            onClick={() => setDirectory("packaged")}
-          >
-            Restore packaged inputs
-          </Button>
-          <span className="spacer" />
-          <Button variant="ghost" onClick={close}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() =>
-              save({
-                ...configuration,
-                inputs: { ...configuration.inputs, directory },
-              })
-            }
-          >
-            Use these inputs
-          </Button>
-        </>
+        catalog.demo ? (
+          <Button onClick={close}>Done</Button>
+        ) : (
+          <>
+            <Button
+              variant="ghost"
+              icon={RotateCcw}
+              disabled={packaged}
+              onClick={() => setDirectory("packaged")}
+            >
+              Restore packaged inputs
+            </Button>
+            <span className="spacer" />
+            <Button variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() =>
+                save({
+                  ...configuration,
+                  inputs: { ...configuration.inputs, directory },
+                })
+              }
+            >
+              Use these inputs
+            </Button>
+          </>
+        )
       }
     >
       <div className="inputs-layout">
@@ -153,22 +170,28 @@ export function InputsSheet({
               </details>
             </>
           )}
-          <label className="dropzone dropzone-inline">
-            <FileUp size={20} />
-            <strong>{uploading ? "Checking files…" : "Replace tables with CSV files"}</strong>
-            <span>
-              Use the original filenames and upload related tables together.
-              Schema checks do not establish scientific validity.
-            </span>
-            <input
-              type="file"
-              multiple
-              className="visually-hidden"
-              accept=".csv"
-              disabled={uploading}
-              onChange={(e) => void upload(e.target.files)}
-            />
-          </label>
+          {!catalog.demo && (
+            <label className="dropzone dropzone-inline">
+              <FileUp size={20} />
+              <strong>
+                {uploading
+                  ? "Checking files…"
+                  : "Replace tables with CSV files"}
+              </strong>
+              <span>
+                Use the original filenames and upload related tables together.
+                Schema checks do not establish scientific validity.
+              </span>
+              <input
+                type="file"
+                multiple
+                className="visually-hidden"
+                accept=".csv"
+                disabled={uploading}
+                onChange={(e) => void upload(e.target.files)}
+              />
+            </label>
+          )}
           <ErrorNote message={error} />
         </div>
       </div>

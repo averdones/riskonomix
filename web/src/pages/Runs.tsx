@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { CornerDownRight, Download, ExternalLink, FlaskConical, Plus, RotateCw, Trash2 } from "lucide-react";
-import { api, type Configuration, type Run } from "../api";
+import {
+  CornerDownRight,
+  Download,
+  ExternalLink,
+  FlaskConical,
+  Plus,
+  RotateCw,
+  Trash2,
+} from "lucide-react";
+import { api, exportAction, type Configuration, type Run } from "../api";
 import { isActive } from "../App";
 import { evaluationWomen } from "../lib/configuration";
 import {
@@ -10,11 +18,19 @@ import {
   relativeTime,
 } from "../lib/format";
 import { href, navigate } from "../lib/router";
-import { EmptyState, LinkButton, Menu, StatusPill, Tooltip } from "../ui/controls";
+import {
+  EmptyState,
+  LinkButton,
+  Menu,
+  StatusPill,
+  Tooltip,
+} from "../ui/controls";
 import { ConfirmDialog } from "../ui/overlays";
 
 export const runTitle = (r: Run) =>
-  String((r.config as Configuration).presentation?.title || "Untitled simulation");
+  String(
+    (r.config as Configuration).presentation?.title || "Untitled simulation",
+  );
 
 const KIND: Record<string, string> = {
   reanalysis: "Reanalysis",
@@ -22,12 +38,14 @@ const KIND: Record<string, string> = {
 };
 
 export function Runs({
+  demo,
   runs,
   refresh,
   reuseSettings: reuse,
   setError,
 }: {
   runs: Run[];
+  demo: boolean;
   refresh: () => void;
   reuseSettings: (r: Run) => void;
   setError: (message: string) => void;
@@ -48,11 +66,16 @@ export function Runs({
         <div>
           <h1>Results</h1>
           <p className="page-subtitle">
-            Every simulation you run, with its results and settings. Everything
-            stays on this computer until you delete it.
+            {demo
+              ? "These results are temporary. Download any you want to keep."
+              : "Every simulation you run, with its results and settings. Everything stays on this computer until you delete it."}
           </p>
         </div>
-        <LinkButton variant="primary" icon={Plus} href={href({ name: "builder" })}>
+        <LinkButton
+          variant="primary"
+          icon={Plus}
+          href={href({ name: "builder" })}
+        >
           New experiment
         </LinkButton>
       </header>
@@ -62,7 +85,11 @@ export function Runs({
             icon={FlaskConical}
             title="No results yet"
             action={
-              <LinkButton variant="primary" icon={Plus} href={href({ name: "builder" })}>
+              <LinkButton
+                variant="primary"
+                icon={Plus}
+                href={href({ name: "builder" })}
+              >
                 Set up an experiment
               </LinkButton>
             }
@@ -95,7 +122,8 @@ export function Runs({
                       key={r.id}
                       className="clickable"
                       onClick={(e) => {
-                        if ((e.target as HTMLElement).closest("button, a")) return;
+                        if ((e.target as HTMLElement).closest("button, a"))
+                          return;
                         navigate({ name: "run", id: r.id });
                       }}
                     >
@@ -109,7 +137,10 @@ export function Runs({
                           <span>
                             <strong>{runTitle(r)}</strong>
                             {KIND[r.kind] && (
-                              <span className="muted small"> · {KIND[r.kind]}</span>
+                              <span className="muted small">
+                                {" "}
+                                · {KIND[r.kind]}
+                              </span>
                             )}
                           </span>
                         </a>
@@ -119,11 +150,15 @@ export function Runs({
                       </td>
                       <td className="num">{c.strategies?.length ?? "—"}</td>
                       <td className="num">
-                        {c.population ? formatNumber(evaluationWomen(c), 0) : "—"}
+                        {c.population
+                          ? formatNumber(evaluationWomen(c), 0)
+                          : "—"}
                       </td>
                       <td>
                         <Tooltip content={formatDateTime(r.created_at)}>
-                          <span className="muted">{relativeTime(r.created_at)}</span>
+                          <span className="muted">
+                            {relativeTime(r.created_at)}
+                          </span>
                         </Tooltip>
                       </td>
                       <td className="num muted">{formatBytes(r.bytes)}</td>
@@ -146,7 +181,7 @@ export function Runs({
                                   {
                                     label: "Download report",
                                     icon: Download,
-                                    href: `/api/runs/${r.id}/download?kind=report`,
+                                    ...exportAction(r.id, "report", setError),
                                   },
                                 ]
                               : []),
@@ -171,13 +206,15 @@ export function Runs({
       )}
       {active && (
         <p className="muted small">
-          One job runs at a time. Closing the browser does not stop it.
+          {demo
+            ? "Keep this page open to see when your results are ready. Download them before the session ends."
+            : "One job runs at a time. Closing the browser does not stop it."}
         </p>
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
         title="Delete this run?"
-        description="Its saved results, report and any reanalyses derived from it are removed from this computer. Downloaded copies are unaffected."
+        description="This removes the saved run and its report. Independent reanalyses and downloaded copies are unaffected."
         confirm="Delete run"
         cancel="Keep run"
         danger

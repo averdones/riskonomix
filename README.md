@@ -16,9 +16,22 @@ Choose prediction models, configure shared or individual screening policies, and
 
 Runs and settings persist in **`./riskonomix-data`** next to `compose.yaml`. The Storage page shows its absolute path on your computer, usage, downloads and deletion controls. Closing the browser leaves the simulation running; stopping the container interrupts it. Only one job runs at a time. See [.env.example](.env.example) for an optional storage folder, port and Linux file ownership settings.
 
+## Optional public demo
+
+To preview demo mode locally, use a separate container without a data mount. Open **http://localhost:8000** and select **Demo** for limits and session controls.
+
+```sh
+docker buildx build --platform linux/amd64 --load -t riskonomix:demo-amd64 .
+docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 -e RISKONOMIX_DEMO=1 riskonomix:demo-amd64
+```
+
+Visitors have separate temporary workspaces. One job runs at a time with no queue. The example starts with 1,000 evaluation women and price uncertainty. Uploads, Detailed output, general sensitivity analyses and scientific caching require the unrestricted local application. Download results before leaving. Idle expiry, restarts and scaling to zero delete session data.
+
+See [demo limits and API behavior](docs/developer.html#public-demo). The sibling `riskonomix-infra` README covers manual Docker publication, Azure deployment, rollback and removal from the Mac.
+
 ## Python and CLI
 
-Version **0.3.1** uses Python **3.15.2** and `uv`, with one package and application version. The Python API runs independently of the web server. The CLI uses the same engine:
+Riskonomix uses Python **3.15.2** and `uv`, with one package and application version. The Python API runs independently of the web server. The CLI uses the same engine.
 
 ```sh
 uv sync --locked

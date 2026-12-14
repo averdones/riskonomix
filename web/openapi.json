@@ -2,9 +2,67 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Riskonomix",
+    "description": "POST /api/session before opening the demo. Preserve its HttpOnly cookie and send the returned workspace as X-Riskonomix-Workspace on subsequent requests (required for mutations). GET /api/health is public. A null workspace means unrestricted local mode. Demo responses include 409 for a busy job slot, 410 for an expired workspace, 413 for excessive body size, 422 for invalid settings or quota limits, and 429 with Retry-After for request throttling.",
     "version": "0.6.1"
   },
   "paths": {
+    "/api/session": {
+      "get": {
+        "summary": "Session",
+        "description": "POST opens or resumes a workspace. GET never creates one.",
+        "operationId": "session_api_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Session",
+        "description": "POST opens or resumes a workspace. GET never creates one.",
+        "operationId": "session_api_session_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "End Session",
+        "description": "End the current demo session, stop its job and delete its workspace.",
+        "operationId": "end_session_api_session_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response End Session Api Session Delete"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/preparation": {
       "post": {
         "summary": "Preparation",
@@ -1331,6 +1389,16 @@
             },
             "type": "array",
             "title": "Input Tables"
+          },
+          "demo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2530,6 +2598,139 @@
         "title": "InterpolatedOccultScores"
       },
       "JsonValue": {},
+      "Limits": {
+        "properties": {
+          "idle_minutes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Idle Minutes",
+            "default": 30
+          },
+          "sessions": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sessions",
+            "default": 32
+          },
+          "runs": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Runs",
+            "default": 6
+          },
+          "session_mib": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Session Mib",
+            "default": 64
+          },
+          "total_mib": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Total Mib",
+            "default": 512
+          },
+          "runtime_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Runtime Seconds",
+            "default": 180
+          },
+          "request_kib": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Request Kib",
+            "default": 128
+          },
+          "requests_per_minute": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Requests Per Minute",
+            "default": 90
+          },
+          "ip_per_minute": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Ip Per Minute",
+            "default": 240
+          },
+          "global_per_minute": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Global Per Minute",
+            "default": 1200
+          },
+          "new_sessions_per_minute": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "New Sessions Per Minute",
+            "default": 10
+          },
+          "evaluation": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Evaluation",
+            "default": 2000
+          },
+          "replications": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Replications",
+            "default": 10
+          },
+          "preparation": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Preparation",
+            "default": 1000
+          },
+          "models": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Models",
+            "default": 3
+          },
+          "strategies": {
+            "type": "integer",
+            "minimum": 2.0,
+            "title": "Strategies",
+            "default": 4
+          },
+          "bootstrap": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bootstrap",
+            "default": 100
+          },
+          "draws": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Draws",
+            "default": 1000
+          },
+          "ceac_points": {
+            "type": "integer",
+            "minimum": 2.0,
+            "title": "Ceac Points",
+            "default": 2001
+          },
+          "thresholds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Thresholds",
+            "default": 20
+          },
+          "figure_dpi": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Figure Dpi",
+            "default": 140
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Limits"
+      },
       "LogNormalScoreScale": {
         "properties": {
           "kind": {
@@ -4169,6 +4370,33 @@
         ],
         "title": "Sensitivity"
       },
+      "SessionStatus": {
+        "properties": {
+          "workspace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace"
+          },
+          "replaced": {
+            "type": "boolean",
+            "title": "Replaced",
+            "default": false
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "SessionStatus"
+      },
       "Settings-Input": {
         "properties": {
           "study_name": {
@@ -4573,7 +4801,7 @@
           "policy_id"
         ],
         "title": "StrategySpec",
-        "description": "An explicit model–policy pairing. No model means conventional screening."
+        "description": "An explicit model\u2013policy pairing. No model means conventional screening."
       },
       "SurvivalPreparation": {
         "properties": {

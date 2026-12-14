@@ -161,4 +161,12 @@ class Store:
 
 
 def directory_bytes(path: Path) -> int:
-    return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
+    total = 0
+    for item in path.rglob("*"):
+        try:
+            if item.is_file():
+                total += item.stat().st_size
+        except FileNotFoundError:
+            # SQLite sidecars and atomic writes can disappear during a scan.
+            continue
+    return total

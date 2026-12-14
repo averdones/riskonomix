@@ -5,6 +5,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -13,7 +14,7 @@ from riskonomix import StageError, Study, StudyResults, progress
 from riskonomix.web.store import Store, directory_bytes
 
 
-def execute(root: Path, identifier: str) -> None:
+def execute(root: Path, identifier: str, manager_root: Path) -> None:
     store = Store(root)
     run_dir = root / "runs" / identifier
     request = json.loads((run_dir / "request.json").read_text())
@@ -60,7 +61,7 @@ def execute(root: Path, identifier: str) -> None:
             store.update(identifier, progress=saved_progress)
             last = timestamp
 
-    with (root / ".worker.lock").open("a+") as lock:
+    with (manager_root / ".worker.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
             with (
@@ -80,7 +81,13 @@ def execute(root: Path, identifier: str) -> None:
                         else "presentation"
                     )
                     parent = store.get(request["parent_id"])
-                    source = StudyResults.load(parent["bundle"])
+                    source_path = Path(parent["bundle"])
+                    # A timeout must never interrupt a write to a previous demo result.
+                    if request["copy_report"]:
+                        source_path = shutil.copytree(
+                            source_path, run_dir / "results" / source_path.name
+                        )
+                    source = StudyResults.load(source_path)
                     if request["kind"] == "reanalysis":
                         result = source.reanalyze(
                             request["overrides"], output_root=run_dir / "results"
@@ -123,4 +130,4 @@ def execute(root: Path, identifier: str) -> None:
 
 
 if __name__ == "__main__":
-    execute(Path(sys.argv[1]).resolve(), sys.argv[2])
+    execute(Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve())

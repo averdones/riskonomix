@@ -2,6 +2,8 @@ import type { components } from "./generated/api";
 
 export type Configuration = components["schemas"]["Settings-Output"];
 export type Catalog = components["schemas"]["CatalogResponse"];
+export type Session = components["schemas"]["SessionStatus"];
+export type Demo = components["schemas"]["Limits"];
 export type Run = components["schemas"]["RunResponse"];
 export type Input = components["schemas"]["InputResponse"];
 export type Model = Configuration["models"][string];
@@ -12,20 +14,43 @@ export type Row = Results["tables"][string][number];
 export type Storage = components["schemas"]["StorageResponse"];
 export type Screening = Policy["screening"];
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+let workspace: string | null | undefined;
+let opening: Promise<Session> | undefined;
+
+// Open once, before any parallel reads, including in React StrictMode.
+export function openSession() {
+  return (opening ??= send<Session>("/session", {}).then((session) => {
+    workspace = session.workspace;
+    return session;
+  }));
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfter: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request(path: string, init: RequestInit = {}) {
   const response = await fetch(`/api${path}`, {
     ...init,
     headers: {
       ...(init.body instanceof FormData
         ? {}
         : { "Content-Type": "application/json" }),
+      ...(workspace ? { "X-Riskonomix-Workspace": workspace } : {}),
       ...init.headers,
     },
   });
-  const data = await response.json();
+  if (response.status === 410) window.dispatchEvent(new Event("demo-ended"));
   if (!response.ok) {
-    const detail = data.detail;
-    throw new Error(
+    const data = await response.json().catch(() => null);
+    const detail = data?.detail;
+    throw new ApiError(
       Array.isArray(detail)
         ? detail
             .map(
@@ -34,9 +59,43 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
             )
             .join("\n")
         : String(detail ?? "The request could not be completed."),
+      response.status,
+      Number(response.headers.get("Retry-After")),
     );
   }
-  return data as T;
+  return response;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await request(path, init)).json();
+}
+
+// Stream unrestricted local exports directly. Demo downloads use the same
+// session and expiry handling as the rest of the application.
+export function exportAction(
+  id: string,
+  kind: "report" | "tables" | "bundle",
+  setError: (message: string) => void,
+) {
+  const path = `/runs/${id}/download?kind=${kind}`;
+  if (!workspace) return { href: "/api" + path };
+  return {
+    onSelect: async () => {
+      try {
+        const response = await request(path);
+        const link = document.createElement("a");
+        link.download =
+          kind === "report"
+            ? "riskonomix-report.html"
+            : `riskonomix-${kind}.zip`;
+        link.href = URL.createObjectURL(await response.blob());
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      } catch (error) {
+        setError((error as Error).message);
+      }
+    },
+  };
 }
 export function send<T>(path: string, body: unknown, method = "POST") {
   return api<T>(path, { method, body: JSON.stringify(body) });

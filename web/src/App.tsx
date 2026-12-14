@@ -3,6 +3,10 @@ import { BookOpen, HardDrive, Moon, Sun } from "lucide-react";
 import { stageCounter } from "./lib/progress";
 import {
   api,
+  ApiError,
+  openSession,
+  type Demo,
+  type Session,
   explicitConfiguration,
   send,
   type Catalog,
@@ -11,14 +15,22 @@ import {
 } from "./api";
 import { href, navigate, useRoute } from "./lib/router";
 import { useTheme } from "./lib/theme";
-import { ErrorNote, IconButton, Tooltip, TooltipProvider } from "./ui/controls";
+import {
+  Button,
+  ErrorNote,
+  IconButton,
+  Tooltip,
+  TooltipProvider,
+} from "./ui/controls";
+import { ConfirmDialog, Sheet } from "./ui/overlays";
 import { Builder } from "./pages/Builder";
 import { Settings } from "./pages/Settings";
 import { Runs } from "./pages/Runs";
 import { RunDetail } from "./pages/RunDetail";
 import { StoragePage } from "./pages/Storage";
 
-export const isActive = (r: Run) => ["running", "cancelling"].includes(r.status);
+export const isActive = (r: Run) =>
+  ["running", "cancelling"].includes(r.status);
 export type SaveState = "idle" | "saving" | "saved" | "error";
 
 export default function App() {
@@ -29,6 +41,13 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const loaded = useRef(false);
+  const [ended, setEnded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const updateRun = useCallback((run: Run) => {
+    setBusy(false);
+    setRuns((all) => [run, ...all.filter((r) => r.id !== run.id)]);
+  }, []);
 
   const refreshRuns = useCallback(
     () =>
@@ -38,19 +57,48 @@ export default function App() {
     [],
   );
   useEffect(() => {
-    void Promise.all([
-      api<Catalog>("/catalog"),
-      api<{ configuration: Configuration | null }>("/draft"),
-    ])
-      .then(([cat, draft]) => {
+    let disposed = false;
+    const expire = () => {
+      setConfig(null);
+      setRuns([]);
+      setEnded(true);
+    };
+    window.addEventListener("demo-ended", expire);
+    void openSession()
+      .then(async (session) => {
+        if (disposed) return;
+        if (session.workspace && typeof BroadcastChannel !== "undefined") {
+          channel.current = new BroadcastChannel(
+            "riskonomix-" + session.workspace,
+          );
+          channel.current.onmessage = expire;
+        }
+        const [cat, draft, saved] = await Promise.all([
+          api<Catalog>("/catalog"),
+          api<{ configuration: Configuration | null }>("/draft"),
+          api<Run[]>("/runs"),
+        ]);
+        if (disposed) return;
+        if (session.replaced) {
+          navigate({ name: "builder" });
+          setError(
+            "The previous demo session expired or the service restarted. A fresh session is ready.",
+          );
+        }
+        setBusy(session.busy);
         setCatalog(cat);
         setConfig(explicitConfiguration(draft.configuration ?? cat.defaults));
+        setRuns(saved);
       })
       .catch((e) => setError(e.message));
-    void refreshRuns();
-  }, [refreshRuns]);
+    return () => {
+      disposed = true;
+      channel.current?.close();
+      window.removeEventListener("demo-ended", expire);
+    };
+  }, []);
   useEffect(() => {
-    if (!config) return;
+    if (!config || ended) return;
     if (!loaded.current) {
       loaded.current = true;
       return;
@@ -65,16 +113,50 @@ export default function App() {
         });
     }, 650);
     return () => clearTimeout(timer);
-  }, [config]);
+  }, [config, ended]);
   const activeRun = runs.find(isActive);
   useEffect(() => {
-    if (!activeRun) return;
-    const timer = setInterval(() => void refreshRuns(), 2000);
-    return () => clearInterval(timer);
-  }, [activeRun?.id, refreshRuns]);
+    if (!activeRun || ended) return;
+    const id = activeRun.id;
+    let stopped = false;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      let delay = 2000;
+      try {
+        const current = await api<Run>(`/runs/${id}`);
+        if (stopped) return;
+        updateRun(current);
+        if (!isActive(current)) {
+          void refreshRuns();
+          return;
+        }
+        failures = 0;
+      } catch (e) {
+        if (stopped) return;
+        if (
+          (e instanceof ApiError && e.status < 500 && e.status !== 429) ||
+          ++failures >= 3
+        ) {
+          setError(`${(e as Error).message} Reload the page to refresh.`);
+          return;
+        }
+        delay =
+          e instanceof ApiError && e.retryAfter
+            ? 1000 * e.retryAfter
+            : 2000 * (failures + 1);
+      }
+      timer = setTimeout(poll, delay);
+    };
+    timer = setTimeout(poll, 2000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [activeRun?.id, ended, refreshRuns, updateRun]);
   useEffect(() => {
-    if (route.name === "runs") void refreshRuns();
-  }, [route.name, refreshRuns]);
+    if (!ended && catalog && route.name === "runs") void refreshRuns();
+  }, [route.name, catalog, ended, refreshRuns]);
 
   const change = useCallback(
     (fn: (c: Configuration) => void) =>
@@ -97,12 +179,32 @@ export default function App() {
     }
   }
 
+  if (ended)
+    return (
+      <div className="loading-shell" role="status">
+        <Brand />
+        <p>Your demo session has ended. Downloaded files are still yours.</p>
+        <Button
+          variant="primary"
+          onClick={() => {
+            navigate({ name: "builder" });
+            window.location.reload();
+          }}
+        >
+          Start a new session
+        </Button>
+      </div>
+    );
+
   if (!catalog || !config)
     return (
       <div className="loading-shell">
         <Brand />
         {error ? (
-          <ErrorNote message={error} />
+          <>
+            <ErrorNote message={error} />
+            <Button onClick={() => window.location.reload()}>Try again</Button>
+          </>
         ) : (
           <p className="muted">Opening your workspace…</p>
         )}
@@ -110,9 +212,34 @@ export default function App() {
     );
   return (
     <TooltipProvider>
-      <Header route={route.name} activeRun={activeRun} />
+      <Header
+        route={route.name}
+        activeRun={activeRun}
+        demo={catalog.demo}
+        onEnded={() => {
+          channel.current?.postMessage("ended");
+          window.dispatchEvent(new Event("demo-ended"));
+        }}
+      />
       <main className="workspace">
         <ErrorNote message={error} onDismiss={() => setError(null)} />
+        {busy && !activeRun && (
+          <p className="muted small" role="status">
+            Another visitor is running a job. You can edit your experiment and
+            try running it shortly.{" "}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void api<Session>("/session")
+                  .then((session) => setBusy(session.busy))
+                  .catch((e) => setError(e.message));
+              }}
+            >
+              Check availability
+            </Button>
+          </p>
+        )}
         {route.name === "builder" && (
           <Builder
             catalog={catalog}
@@ -121,7 +248,7 @@ export default function App() {
             setConfig={setConfig}
             saveState={saveState}
             activeRun={activeRun}
-            onStarted={() => void refreshRuns()}
+            onStarted={updateRun}
           />
         )}
         {route.name === "settings" && (
@@ -134,6 +261,7 @@ export default function App() {
         )}
         {route.name === "runs" && (
           <Runs
+            demo={!!catalog.demo}
             runs={runs}
             refresh={refreshRuns}
             reuseSettings={reuseSettings}
@@ -142,15 +270,20 @@ export default function App() {
         )}
         {route.name === "run" && (
           <RunDetail
+            updateRun={updateRun}
+            demo={!!catalog.demo}
             key={route.id}
             id={route.id}
             runs={runs}
-            refreshRuns={refreshRuns}
             reuseSettings={reuseSettings}
           />
         )}
         {route.name === "storage" && (
-          <StoragePage version={catalog.version} refreshRuns={refreshRuns} />
+          <StoragePage
+            demo={!!catalog.demo}
+            version={catalog.version}
+            refreshRuns={refreshRuns}
+          />
         )}
       </main>
     </TooltipProvider>
@@ -177,23 +310,40 @@ function Brand() {
 function Header({
   route,
   activeRun,
+  demo,
+  onEnded,
 }: {
+  onEnded: () => void;
+  demo?: Demo | null;
   route: string;
   activeRun?: Run;
 }) {
   const [theme, setTheme] = useTheme();
   const progress = activeRun?.progress as
-    | { label?: string; steps?: { state: string }[] }
-    | undefined;
+    { label?: string; steps?: { state: string }[] } | undefined;
   const counter = stageCounter(progress?.steps);
   const nav = [
-    { id: "builder", label: "Experiment", to: href({ name: "builder" }), match: ["builder", "settings"] },
-    { id: "runs", label: "Results", to: href({ name: "runs" }), match: ["runs", "run"] },
+    {
+      id: "builder",
+      label: "Experiment",
+      to: href({ name: "builder" }),
+      match: ["builder", "settings"],
+    },
+    {
+      id: "runs",
+      label: "Results",
+      to: href({ name: "runs" }),
+      match: ["runs", "run"],
+    },
   ];
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <a href={href({ name: "builder" })} className="brand-link" aria-label="Riskonomix home">
+        <a
+          href={href({ name: "builder" })}
+          className="brand-link"
+          aria-label="Riskonomix home"
+        >
           <Brand />
         </a>
         <nav aria-label="Main navigation" className="main-nav">
@@ -209,6 +359,7 @@ function Header({
           ))}
         </nav>
         <div className="header-actions">
+          {demo && <DemoBadge demo={demo} onEnded={onEnded} />}
           {activeRun && (
             <Tooltip content={String(progress?.label ?? "Simulation running")}>
               <a
@@ -249,11 +400,91 @@ function Header({
           </Tooltip>
           <IconButton
             icon={theme === "dark" ? Sun : Moon}
-            label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            label={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           />
         </div>
       </div>
     </header>
+  );
+}
+
+function DemoBadge({ demo, onEnded }: { demo: Demo; onEnded: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function endSession() {
+    try {
+      await api("/session", { method: "DELETE" });
+      onEnded();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="demo-badge"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+      >
+        Demo
+      </button>
+      <Sheet
+        open={open}
+        close={() => setOpen(false)}
+        title="Public demo"
+        description="Your temporary workspace is shared between tabs in this browser."
+        footer={
+          <Button onClick={() => setConfirming(true)}>End session</Button>
+        }
+      >
+        <div className="stack">
+          <p>
+            Download results you want to keep. This session is deleted after{" "}
+            {demo.idle_minutes} minutes of inactivity, or sooner if the service
+            restarts or shuts down when idle.
+          </p>
+          <p>
+            One visitor can run a job at a time. Each job has{" "}
+            {demo.runtime_seconds} seconds. You can compare up to{" "}
+            {demo.strategies} strategies and {demo.models} models across{" "}
+            {demo.evaluation.toLocaleString()} women, with room for {demo.runs}{" "}
+            runs in {demo.session_mib} MiB.
+          </p>
+          <p className="muted small">
+            This example uses smaller samples for speed, so estimates are less
+            precise. It uses packaged data and Standard output. Price
+            uncertainty is available. Uploads, general sensitivity analyses,
+            Detailed output and scientific caching require the local
+            application.
+          </p>
+          <p>
+            If you have the source, run <code>docker compose up</code> in the
+            Riskonomix folder.{" "}
+            <a
+              href="https://github.com/averdones/riskonomix#open-the-application"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Run the unrestricted application locally ↗
+            </a>
+          </p>
+          <ErrorNote message={error} />
+        </div>
+      </Sheet>
+      <ConfirmDialog
+        open={confirming}
+        title="End this session?"
+        description="This will stop your job and delete your draft and results from the demo, including in other tabs. Downloaded files are unaffected."
+        confirm="End session"
+        danger
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => void endSession()}
+      />
+    </>
   );
 }

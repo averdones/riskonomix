@@ -3,14 +3,22 @@ import { Eraser, FolderOpen } from "lucide-react";
 import { api, send, type Storage } from "../api";
 import { formatBytes } from "../lib/format";
 import { href } from "../lib/router";
-import { Button, Callout, CopyButton, ErrorNote, LinkButton } from "../ui/controls";
+import {
+  Button,
+  Callout,
+  CopyButton,
+  ErrorNote,
+  LinkButton,
+} from "../ui/controls";
 import { ConfirmDialog } from "../ui/overlays";
 
 export function StoragePage({
   version,
+  demo,
   refreshRuns,
 }: {
   version: string;
+  demo: boolean;
   refreshRuns: () => void;
 }) {
   const [storage, setStorage] = useState<Storage | null>(null);
@@ -31,18 +39,31 @@ export function StoragePage({
   const total = storage ? storage.bytes + storage.free_bytes : 1;
   const segments = storage
     ? [
-        { label: "Runs", bytes: runsBytes, className: "usage-runs" },
-        { label: "Uploaded inputs", bytes: storage.input_bytes, className: "usage-inputs" },
-        { label: "Scientific cache", bytes: storage.cache_bytes, className: "usage-cache" },
-      ]
+        {
+          label: demo ? "Workspace" : "Runs",
+          bytes: runsBytes,
+          className: "usage-runs",
+        },
+        {
+          label: "Uploaded inputs",
+          bytes: storage.input_bytes,
+          className: "usage-inputs",
+        },
+        {
+          label: "Scientific cache",
+          bytes: storage.cache_bytes,
+          className: "usage-cache",
+        },
+      ].slice(0, demo ? 1 : undefined)
     : [];
   return (
     <div className="storage-page">
       <header className="page-header">
         <h1>Storage</h1>
         <p className="page-subtitle">
-          Runs, drafts and uploaded inputs live in a folder on your computer,
-          outside the browser.
+          {demo
+            ? "Only your temporary workspace is shown."
+            : "Runs, drafts and uploaded inputs live in a folder on your computer, outside the browser."}
         </p>
       </header>
       <ErrorNote message={error} />
@@ -50,29 +71,32 @@ export function StoragePage({
         <p className="muted">Reading storage information…</p>
       ) : (
         <>
-          <section className="card">
-            <div className="card-heading">
-              <FolderOpen size={18} aria-hidden />
-              <h2>Data folder</h2>
-            </div>
-            <div className="path-field">
-              <code>{storage.host_path}</code>
-              <CopyButton text={storage.host_path} label="Copy path" />
-            </div>
-            {storage.host_path_resolved ? (
-              <p className="muted small">
-                Mounted in the container at <code>{storage.container_path}</code>.
-                To use another folder, set <code>RISKONOMIX_DATA_DIR</code> before
-                starting Compose; existing runs are not moved.
-              </p>
-            ) : (
-              <Callout tone="info" compact>
-                This path is relative to the folder containing compose.yaml. Start
-                Compose from a shell that provides its working directory to see
-                the absolute path.
-              </Callout>
-            )}
-          </section>
+          {!demo && (
+            <section className="card">
+              <div className="card-heading">
+                <FolderOpen size={18} aria-hidden />
+                <h2>Data folder</h2>
+              </div>
+              <div className="path-field">
+                <code>{storage.host_path}</code>
+                <CopyButton text={storage.host_path} label="Copy path" />
+              </div>
+              {storage.host_path_resolved ? (
+                <p className="muted small">
+                  Mounted in the container at{" "}
+                  <code>{storage.container_path}</code>. To use another folder,
+                  set <code>RISKONOMIX_DATA_DIR</code> before starting Compose;
+                  existing runs are not moved.
+                </p>
+              ) : (
+                <Callout tone="info" compact>
+                  This path is relative to the folder containing compose.yaml.
+                  Start Compose from a shell that provides its working directory
+                  to see the absolute path.
+                </Callout>
+              )}
+            </section>
+          )}
           <section className="card">
             <div className="card-heading">
               <h2>Usage</h2>
@@ -86,7 +110,9 @@ export function StoragePage({
                 <span
                   key={s.label}
                   className={s.className}
-                  style={{ width: `${Math.max((s.bytes / total) * 100, s.bytes ? 0.6 : 0)}%` }}
+                  style={{
+                    width: `${Math.max((s.bytes / total) * 100, s.bytes ? 0.6 : 0)}%`,
+                  }}
                 />
               ))}
             </div>
@@ -113,9 +139,16 @@ export function StoragePage({
               <LinkButton href={href({ name: "runs" })} size="sm">
                 Manage saved runs
               </LinkButton>
-              <Button size="sm" variant="ghost" icon={Eraser} onClick={() => setConfirming(true)}>
-                Clear unused inputs and cache
-              </Button>
+              {!demo && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={Eraser}
+                  onClick={() => setConfirming(true)}
+                >
+                  Clear unused inputs and cache
+                </Button>
+              )}
             </div>
             {freed != null && (
               <Callout tone="success" compact>
@@ -124,8 +157,8 @@ export function StoragePage({
             )}
           </section>
           <p className="muted small about-line">
-            Riskonomix {version} · Research simulation · Computation stays on
-            this computer.
+            Riskonomix {version} · Research simulation ·{" "}
+            {demo ? "Temporary session" : "Computation stays on this computer."}
           </p>
         </>
       )}

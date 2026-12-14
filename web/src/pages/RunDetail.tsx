@@ -10,7 +10,7 @@ import {
   Square,
   Table2,
 } from "lucide-react";
-import { api, send, type Run, type Results } from "../api";
+import { api, exportAction, send, type Run, type Results } from "../api";
 import { Mascot, poseFor } from "../assets/mascot/Mascot";
 import { isActive } from "../App";
 import { formatDateTime, formatDuration, formatNumber } from "../lib/format";
@@ -31,56 +31,45 @@ import { runTitle } from "./Runs";
 
 export function RunDetail({
   id,
+  demo,
+  updateRun,
   runs,
-  refreshRuns,
   reuseSettings: reuse,
 }: {
   id: string;
+  demo: boolean;
+  updateRun: (run: Run) => void;
   runs: Run[];
-  refreshRuns: () => void;
   reuseSettings: (r: Run) => void;
 }) {
-  const [run, setRun] = useState<Run | null>(
-    runs.find((r) => r.id === id) ?? null,
-  );
+  const run = runs.find((r) => r.id === id);
   const [result, setResult] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [details, setDetails] = useState(false);
   const active = run ? isActive(run) : true;
-  const done = Boolean(run && !active && (result || !run.has_results));
+  const ready = run?.has_results && !active;
   useEffect(() => {
-    if (done) return;
+    if (!ready) return;
     let disposed = false;
-    const poll = async () => {
-      try {
-        const current = await api<Run>(`/runs/${id}`);
-        if (disposed) return;
-        setRun(current);
-        if (!isActive(current)) {
-          refreshRuns();
-          if (current.has_results) {
-            const data = await api<Results>(`/runs/${id}/results`);
-            if (!disposed) setResult(data);
-          }
-        }
-      } catch (e) {
-        if (!disposed) setError((e as Error).message);
-      }
-    };
-    void poll();
-    const timer = setInterval(() => void poll(), 1500);
+    void api<Results>(`/runs/${id}/results`)
+      .then((data) => {
+        if (!disposed) setResult(data);
+      })
+      .catch((e) => {
+        if (!disposed) setError(e.message);
+      });
     return () => {
       disposed = true;
-      clearInterval(timer);
     };
-  }, [id, done, refreshRuns]);
+  }, [id, ready]);
 
   if (!run)
-    return error ? (
-      <ErrorNote message={error} />
-    ) : (
-      <p className="muted">Loading run…</p>
+    return (
+      <div className="card">
+        <p>This run is unavailable in the current workspace.</p>
+        <a href={href({ name: "runs" })}>Back to Results</a>
+      </div>
     );
   const parent = run.parent_id
     ? runs.find((r) => r.id === run.parent_id)
@@ -88,7 +77,7 @@ export function RunDetail({
   const start = async (path: string) => {
     try {
       const next = await send<Run>(path, {});
-      refreshRuns();
+      updateRun(next);
       navigate({ name: "run", id: next.id });
     } catch (e) {
       setError((e as Error).message);
@@ -148,7 +137,7 @@ export function RunDetail({
                   ? {
                       label: "Download report",
                       icon: FileText,
-                      href: `/api/runs/${run.id}/download?kind=report`,
+                      ...exportAction(run.id, "report", setError),
                     }
                   : {
                       label: "Generate report",
@@ -158,12 +147,12 @@ export function RunDetail({
                 {
                   label: "Result tables",
                   icon: Table2,
-                  href: `/api/runs/${run.id}/download?kind=tables`,
+                  ...exportAction(run.id, "tables", setError),
                 },
                 {
                   label: "Reproducibility bundle",
                   icon: FileArchive,
-                  href: `/api/runs/${run.id}/download?kind=bundle`,
+                  ...exportAction(run.id, "bundle", setError),
                 },
               ]}
             />
@@ -192,9 +181,10 @@ export function RunDetail({
       {active ? (
         <Progress
           run={run}
+          demo={demo}
           cancel={() =>
             void send<Run>(`/runs/${run.id}/cancel`, {})
-              .then(setRun)
+              .then(updateRun)
               .catch((e) => setError(e.message))
           }
         />
@@ -254,7 +244,7 @@ export function RunDetail({
               overrides,
             });
             setReanalyzing(false);
-            refreshRuns();
+            updateRun(next);
             navigate({ name: "run", id: next.id });
           }}
         />
@@ -324,7 +314,15 @@ function CompletedStrip({ run }: { run: Run }) {
   );
 }
 
-function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
+function Progress({
+  run,
+  cancel,
+  demo,
+}: {
+  run: Run;
+  cancel: () => void;
+  demo?: boolean;
+}) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -396,7 +394,9 @@ function Progress({ run, cancel }: { run: Run; cancel: () => void }) {
           <span className="muted small">
             {determinate
               ? `${formatNumber(p.completed, 0)} of ${formatNumber(p.total, 0)} ${p.unit ?? ""}`
-              : "Running locally. You can leave this page and come back later."}
+              : demo
+                ? "Running in your temporary session."
+                : "Running locally. You can leave this page and come back later."}
           </span>
           <Button
             icon={Square}

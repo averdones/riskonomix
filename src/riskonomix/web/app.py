@@ -1,7 +1,8 @@
-"""Same-origin local HTTP adapter. No simulation or economic logic lives here."""
+"""Same-origin HTTP adapter for the local application and optional public demo."""
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import hashlib
 import io
@@ -17,7 +18,7 @@ from importlib.metadata import version
 from pathlib import Path, PureWindowsPath
 from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, JsonValue
@@ -36,8 +37,24 @@ from riskonomix.empirical import validate_empirical_file
 from riskonomix.inputs import TABLES, input_snapshot, load_inputs
 from riskonomix.result_views import comparison_payload, result_payload
 from riskonomix.roc import load_roc
+from riskonomix.web.demo import (
+    COOKIE,
+    DemoMiddleware,
+    Limits,
+    Sessions,
+    SessionStatus,
+    policy_from_env,
+)
 from riskonomix.web.jobs import JobManager
 from riskonomix.web.store import ACTIVE, Store, directory_bytes
+
+
+def current_store(request: Request) -> Store:
+    workspace = getattr(request.state, "workspace", None)
+    return workspace.store if workspace else request.app.state.store
+
+
+CurrentStore = Annotated[Store, Depends(current_store)]
 
 
 class RequestModel(BaseModel):
@@ -62,6 +79,7 @@ class CatalogResponse(BaseModel):
     model_templates: dict[str, ModelSpec]
     capabilities: dict[str, Any]
     input_tables: list[str]
+    demo: Limits | None = None
 
 
 class ProgressStep(RequestModel):
@@ -196,33 +214,78 @@ def finite_json(value):
 
 
 def create_app(data_dir: Path | str) -> FastAPI:
-    root = Path(data_dir).resolve()
+    data_root = Path(data_dir).resolve()
+    policy = policy_from_env()
+
+    async def sweep(sessions: Sessions):
+        while True:
+            await asyncio.sleep(15)
+            await asyncio.to_thread(sessions.sweep)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.store = Store(root)
-        app.state.manager = JobManager(app.state.store)
+        manager = JobManager(
+            data_root / ".demo" if policy else data_root,
+            policy.limits if policy else None,
+        )
+        app.state.manager = manager
+        task = None
         try:
+            if policy:
+                app.state.sessions = Sessions(manager, policy)
+                task = asyncio.create_task(sweep(app.state.sessions))
+            else:
+                app.state.store = Store(data_root)
+                manager.recover(app.state.store)
             yield
         finally:
-            app.state.manager.close()
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+                app.state.sessions.sweep(shutdown=True)
+            manager.close()
 
-    app = FastAPI(title="Riskonomix", version=version("riskonomix"), lifespan=lifespan)
-    app.add_middleware(
-        TrustedHostMiddleware,
-        allowed_hosts=[
-            "localhost",
-            "127.0.0.1",
-            "[::1]",
-            "testserver",
-            *filter(None, os.getenv("RISKONOMIX_ALLOWED_HOSTS", "").split(",")),
-        ],
+    app = FastAPI(
+        title="Riskonomix",
+        version=version("riskonomix"),
+        description=(
+            "POST /api/session before opening the demo. Preserve its HttpOnly cookie "
+            "and send the returned workspace as X-Riskonomix-Workspace on subsequent "
+            "requests (required for mutations). GET /api/health is public. "
+            "A null workspace means unrestricted local mode. Demo responses include "
+            "409 for a busy job slot, 410 for an expired workspace, 413 for excessive "
+            "body size, 422 for invalid settings or quota limits, and 429 with "
+            "Retry-After for request throttling."
+        ),
+        lifespan=lifespan,
     )
+    if policy:
+        app.add_middleware(DemoMiddleware)
+
+    @app.post("/api/session")
+    @app.get("/api/session")
+    def session(request: Request, response: Response) -> SessionStatus:
+        """POST opens or resumes a workspace. GET never creates one."""
+        return (
+            app.state.sessions.status(request, response) if policy else SessionStatus()
+        )
+
+    @app.delete("/api/session")
+    def end_session(request: Request, response: Response) -> dict[str, bool]:
+        """End the current demo session, stop its job and delete its workspace."""
+        if not policy:
+            raise KeyError("Session termination is only available in demo mode")
+        with app.state.manager.mutex:
+            request.state.workspace.closing = True
+        response.delete_cookie(COOKIE, secure=True, httponly=True, samesite="strict")
+        return {"ended": True}
 
     @app.post("/api/preparation", response_model=PreparationResponse)
     def preparation(request: RunRequest):
         from riskonomix.preparation import prediction_preparation
 
+        if policy:
+            policy.check(request.configuration)
         return prediction_preparation(request.configuration).to_dict()
 
     @app.middleware("http")
@@ -237,9 +300,22 @@ def create_app(data_dir: Path | str) -> FastAPI:
                     status_code=403,
                 )
         response = await call_next(request)
+        if policy and request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
         return response
+
+    app.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=[
+            "localhost",
+            "127.0.0.1",
+            "[::1]",
+            "testserver",
+            *filter(None, os.getenv("RISKONOMIX_ALLOWED_HOSTS", "").split(",")),
+        ],
+    )
 
     @app.exception_handler(ValueError)
     async def invalid_value(request, exc):
@@ -253,9 +329,6 @@ def create_app(data_dir: Path | str) -> FastAPI:
     async def busy(request, exc):
         return JSONResponse({"detail": str(exc)}, status_code=409)
 
-    def store() -> Store:
-        return app.state.store
-
     def inside(path: str | Path, roots: tuple[Path, ...]) -> Path:
         resolved = Path(path).resolve()
         if not any(resolved.is_relative_to(p.resolve()) for p in roots):
@@ -264,9 +337,15 @@ def create_app(data_dir: Path | str) -> FastAPI:
             )
         return resolved
 
-    def validated(config: Settings) -> Settings:
+    def validated(config: Settings, store: Store) -> Settings:
+        if policy:
+            policy.check(config)
         # The web adapter accepts only managed inputs, never arbitrary host paths.
-        allowed = (root / "inputs", root / "runs", configuration_directory())
+        allowed = (
+            store.root / "inputs",
+            store.root / "runs",
+            configuration_directory(),
+        )
         if config.inputs.directory != "packaged":
             inside(config.inputs.directory, allowed)
         for _, model in config.models.root:
@@ -277,11 +356,11 @@ def create_app(data_dir: Path | str) -> FastAPI:
                 inside(definition.scores_path, allowed)
         return Study.from_config(config).validate()
 
-    def bundle(identifier: str) -> Path:
-        record = store().get(identifier)
+    def bundle(store: Store, identifier: str) -> Path:
+        record = store.get(identifier)
         if not record["bundle"]:
             raise KeyError("This run has no saved numerical result yet")
-        return inside(record["bundle"], (root / "runs",))
+        return inside(record["bundle"], (store.root / "runs",))
 
     def public_run(record: dict) -> RunResponse:
         path = Path(record["bundle"]) if record["bundle"] else None
@@ -299,49 +378,58 @@ def create_app(data_dir: Path | str) -> FastAPI:
     def catalog():
         return CatalogResponse(
             version=version("riskonomix"),
-            defaults=default_settings(),
-            model_templates=model_templates(),
+            defaults=policy.defaults if policy else default_settings(),
+            model_templates=policy.templates if policy else model_templates(),
+            demo=policy.limits if policy else None,
             capabilities=capability_catalog(),
             input_tables=list(TABLES),
         )
 
     @app.post("/api/validate", response_model=Settings)
-    def validate(request: RunRequest):
-        return validated(request.configuration)
+    def validate(store: CurrentStore, request: RunRequest):
+        return validated(request.configuration, store)
 
     @app.get("/api/draft")
-    def get_draft() -> dict[str, Any]:
-        return {"configuration": store().draft()}
+    def get_draft(store: CurrentStore) -> dict[str, Any]:
+        return {"configuration": store.draft()}
 
     @app.put("/api/draft")
-    def save_draft(request: DraftRequest) -> dict[str, bool]:
+    def save_draft(store: CurrentStore, request: DraftRequest) -> dict[str, bool]:
         # Drafts may be incomplete; only submitted runs must pass full validation.
-        store().save_draft(request.configuration)
+        with app.state.manager.mutex:
+            if policy:
+                policy.check_draft(request.configuration)
+                policy.limits.check_storage(
+                    store, reserve=policy.limits.request_kib * 1024
+                )
+            store.save_draft(request.configuration)
         return {"saved": True}
 
     @app.get("/api/runs", response_model=list[RunResponse])
-    def runs():
-        return [public_run(r) for r in store().list_runs()]
+    def runs(store: CurrentStore):
+        return [public_run(r) for r in store.list_runs()]
 
     @app.post("/api/runs", response_model=RunResponse, status_code=201)
-    def start_run(request: RunRequest):
-        settings = validated(request.configuration)
-        return public_run(app.state.manager.start(settings.model_dump(mode="json")))
+    def start_run(store: CurrentStore, request: RunRequest):
+        settings = validated(request.configuration, store)
+        return public_run(
+            app.state.manager.start(store, settings.model_dump(mode="json"))
+        )
 
     @app.get("/api/runs/{identifier}", response_model=RunResponse)
-    def run(identifier: str):
-        return public_run(store().get(identifier))
+    def run(store: CurrentStore, identifier: str):
+        return public_run(store.get(identifier))
 
     @app.post("/api/runs/{identifier}/cancel", response_model=RunResponse)
-    def cancel(identifier: str):
-        app.state.manager.cancel(identifier)
-        return public_run(store().get(identifier))
+    def cancel(store: CurrentStore, identifier: str):
+        app.state.manager.cancel(store, identifier)
+        return public_run(store.get(identifier))
 
     @app.post(
         "/api/runs/{identifier}/reanalyze", response_model=RunResponse, status_code=201
     )
-    def reanalyze(identifier: str, request: ReanalysisRequest):
-        source = StudyResults.load(bundle(identifier))
+    def reanalyze(store: CurrentStore, identifier: str, request: ReanalysisRequest):
+        source = StudyResults.load(bundle(store, identifier))
         allowed = {
             "reference",
             "strategies",
@@ -355,9 +443,21 @@ def create_app(data_dir: Path | str) -> FastAPI:
             raise ValueError(
                 "These settings require a new simulation; reanalysis changes comparisons and presentation only"
             )
+        config = source.configuration()
+        if policy:
+            config = policy.reusable(config)
+            policy.check(config)
+            from riskonomix.config import expand_overrides, merge_checked
+
+            policy.check_draft(
+                merge_checked(
+                    config.model_dump(mode="json"), expand_overrides(request.overrides)
+                )
+            )
         return public_run(
             app.state.manager.start(
-                source.configuration().model_dump(mode="json"),
+                store,
+                config.model_dump(mode="json"),
                 kind="reanalysis",
                 parent_id=identifier,
                 overrides=request.overrides,
@@ -367,32 +467,43 @@ def create_app(data_dir: Path | str) -> FastAPI:
     @app.post(
         "/api/runs/{identifier}/report", response_model=RunResponse, status_code=201
     )
-    def regenerate_report(identifier: str):
-        source = StudyResults.load(bundle(identifier))
+    def regenerate_report(store: CurrentStore, identifier: str):
+        source = StudyResults.load(bundle(store, identifier))
+        config = source.configuration()
+        if policy:
+            config = policy.reusable(config)
+            policy.check(config)
         return public_run(
             app.state.manager.start(
-                source.configuration().model_dump(mode="json"),
+                store,
+                config.model_dump(mode="json"),
                 kind="report",
                 parent_id=identifier,
             )
         )
 
     @app.get("/api/runs/{identifier}/results", response_model=ResultResponse)
-    def results(identifier: str) -> dict[str, Any]:
-        return finite_json(result_payload(StudyResults.load(bundle(identifier))))
+    def results(store: CurrentStore, identifier: str) -> dict[str, Any]:
+        payload = result_payload(StudyResults.load(bundle(store, identifier)))
+        if policy:
+            payload["settings"] = policy.reusable(
+                Settings.model_validate(payload["settings"])
+            ).model_dump(mode="json")
+        return finite_json(payload)
 
     @app.get("/api/runs/{identifier}/compare", response_model=ComparisonResponse)
-    def compare(identifier: str, reference: str) -> dict[str, Any]:
+    def compare(store: CurrentStore, identifier: str, reference: str) -> dict[str, Any]:
         """Differences against another strategy, from saved results only."""
-        source = StudyResults.load(bundle(identifier))
+        source = StudyResults.load(bundle(store, identifier))
         return finite_json(comparison_payload(source, reference))
 
     @app.get("/api/runs/{identifier}/configuration", response_model=Settings)
-    def run_configuration(identifier: str):
-        record = store().get(identifier)
+    def run_configuration(store: CurrentStore, identifier: str):
+        record = store.get(identifier)
         if record["bundle"]:
             try:
-                return StudyResults.load(bundle(identifier)).configuration()
+                config = StudyResults.load(bundle(store, identifier)).configuration()
+                return policy.reusable(config) if policy else config
             except ValueError, OSError, KeyError:
                 # A killed writer can leave an incomplete manifest. The submitted
                 # settings remain independently usable for cancellation/rerun.
@@ -400,23 +511,23 @@ def create_app(data_dir: Path | str) -> FastAPI:
         return Settings.model_validate(record["config"])
 
     @app.delete("/api/runs/{identifier}")
-    def delete_run(identifier: str) -> dict[str, bool]:
+    def delete_run(store: CurrentStore, identifier: str) -> dict[str, bool]:
         with app.state.manager.mutex:
-            record = store().get(identifier)
+            record = store.get(identifier)
             if record["status"] in ACTIVE:
                 raise RuntimeError("Cancel this run before deleting it")
             if any(
                 r["parent_id"] == identifier and r["status"] in ACTIVE
-                for r in store().list_runs()
+                for r in store.list_runs()
             ):
                 raise RuntimeError("A job is using this result")
             if identifier in app.state.manager.processes:
                 raise RuntimeError("This worker is finishing; try again shortly")
             # Report jobs share the parent's bundle. Remove their metadata with it.
-            removed_root = root / "runs" / identifier
+            removed_root = store.root / "runs" / identifier
             dependents = [
                 r
-                for r in store().list_runs()
+                for r in store.list_runs()
                 if r["id"] != identifier
                 and r["bundle"]
                 and Path(r["bundle"]).is_relative_to(removed_root)
@@ -424,9 +535,9 @@ def create_app(data_dir: Path | str) -> FastAPI:
             if any(r["status"] in ACTIVE for r in dependents):
                 raise RuntimeError("A job is using this result")
             for record in dependents:
-                shutil.rmtree(root / "runs" / record["id"])
-            shutil.rmtree(root / "runs" / identifier)
-            with store().connect() as db:
+                shutil.rmtree(store.root / "runs" / record["id"])
+            shutil.rmtree(store.root / "runs" / identifier)
+            with store.connect() as db:
                 db.executemany(
                     "DELETE FROM runs WHERE id=?",
                     [(identifier,), *[(r["id"],) for r in dependents]],
@@ -434,36 +545,48 @@ def create_app(data_dir: Path | str) -> FastAPI:
         return {"deleted": True}
 
     @app.get("/api/storage")
-    def storage() -> StorageResponse:
+    def storage(store: CurrentStore) -> StorageResponse:
+        if policy:
+            used = directory_bytes(store.root)
+            return StorageResponse(
+                container_path="",
+                host_path="",
+                host_path_resolved=False,
+                bytes=used,
+                free_bytes=max(0, policy.limits.session_mib * 1024**2 - used),
+                cache_bytes=0,
+                input_bytes=0,
+                retention=f"Deleted after {policy.limits.idle_minutes} idle minutes or sooner if the demo turns off.",
+            )
         host_path, resolved = host_data_path(
             os.getenv("RISKONOMIX_HOST_DATA_DIR"),
             os.getenv("RISKONOMIX_HOST_WORKDIR"),
             os.getenv("RISKONOMIX_HOST_HOME"),
-            str(root),
+            str(store.root),
         )
         return StorageResponse(
-            container_path=str(root),
+            container_path=str(store.root),
             host_path=host_path,
             host_path_resolved=resolved,
-            bytes=directory_bytes(root),
-            input_bytes=directory_bytes(root / "inputs"),
-            cache_bytes=directory_bytes(root / "scientific-cache"),
-            free_bytes=shutil.disk_usage(root).free,
+            bytes=directory_bytes(store.root),
+            input_bytes=directory_bytes(store.root / "inputs"),
+            cache_bytes=directory_bytes(store.root / "scientific-cache"),
+            free_bytes=shutil.disk_usage(store.root).free,
             retention="Saved runs remain until you delete them. Downloads are separate copies.",
         )
 
     @app.post("/api/storage/cleanup")
-    def cleanup() -> dict[str, int]:
+    def cleanup(store: CurrentStore) -> dict[str, int]:
         with app.state.manager.mutex:
             if (
-                any(r["status"] in ACTIVE for r in store().list_runs())
+                any(r["status"] in ACTIVE for r in store.list_runs())
                 or app.state.manager.processes
             ):
                 raise RuntimeError(
                     "Wait for the current job to finish before clearing unused files"
                 )
-            configurations = [r["config"] for r in store().list_runs()]
-            configurations.append(store().draft() or {})
+            configurations = [r["config"] for r in store.list_runs()]
+            configurations.append(store.draft() or {})
 
             def strings(value):
                 if isinstance(value, str):
@@ -478,16 +601,16 @@ def create_app(data_dir: Path | str) -> FastAPI:
             referenced = {
                 Path(value).resolve()
                 for value in strings(configurations)
-                if value.startswith(str(root / "inputs"))
+                if value.startswith(str(store.root / "inputs"))
             }
             freed = 0
-            for directory in (root / "inputs").iterdir():
+            for directory in (store.root / "inputs").iterdir():
                 if directory.is_dir() and not any(
                     p.is_relative_to(directory) for p in referenced
                 ):
                     freed += directory_bytes(directory)
                     shutil.rmtree(directory)
-            cache = root / "scientific-cache"
+            cache = store.root / "scientific-cache"
             if cache.exists():
                 freed += directory_bytes(cache)
                 shutil.rmtree(cache)
@@ -495,10 +618,11 @@ def create_app(data_dir: Path | str) -> FastAPI:
 
     @app.get("/api/runs/{identifier}/download")
     def download(
+        store: CurrentStore,
         identifier: str,
         kind: Literal["report", "bundle", "tables", "configuration"] = "report",
     ):
-        source = StudyResults.load(bundle(identifier))
+        source = StudyResults.load(bundle(store, identifier))
         if kind == "report":
             path = source.output_dir / "report.html"
             if not path.exists():
@@ -515,7 +639,15 @@ def create_app(data_dir: Path | str) -> FastAPI:
                     "Content-Disposition": 'attachment; filename="riskonomix.json"'
                 },
             )
-        temporary = tempfile.TemporaryFile()
+        if policy:
+            policy.limits.check_storage(
+                store, reserve=directory_bytes(source.output_dir)
+            )
+        temporary = (
+            tempfile.NamedTemporaryFile(dir=store.root)
+            if policy
+            else tempfile.TemporaryFile()
+        )
         try:
             with zipfile.ZipFile(
                 temporary, "w", compression=zipfile.ZIP_DEFLATED
@@ -546,6 +678,9 @@ def create_app(data_dir: Path | str) -> FastAPI:
                             archive.writestr(
                                 f"{name}.csv", source.table(name).write_csv()
                             )
+            if policy:
+                temporary.flush()
+                policy.limits.check_storage(store)
             temporary.seek(0)
         except Exception:
             temporary.close()
@@ -574,7 +709,11 @@ def create_app(data_dir: Path | str) -> FastAPI:
         return content
 
     @app.post("/api/inputs", response_model=InputResponse, status_code=201)
-    def upload(kind: Literal["roc", "empirical"], file: Annotated[UploadFile, File()]):
+    def upload(
+        store: CurrentStore,
+        kind: Literal["roc", "empirical"],
+        file: Annotated[UploadFile, File()],
+    ):
         content = upload_bytes(file)
         templates = model_templates()
         definition = templates[kind]["definition"]
@@ -587,7 +726,7 @@ def create_app(data_dir: Path | str) -> FastAPI:
         else:
             validate_empirical_file(content)
         identifier = hashlib.sha256(content).hexdigest()
-        target = root / "inputs" / identifier
+        target = store.root / "inputs" / identifier
         target.mkdir(exist_ok=True)
         (target / "source.csv").write_bytes(content)
         rows = csv.DictReader(io.StringIO(content.decode("utf-8-sig")))
@@ -606,10 +745,10 @@ def create_app(data_dir: Path | str) -> FastAPI:
         return record
 
     @app.get("/api/inputs")
-    def inputs() -> list[dict[str, Any]]:
+    def inputs(store: CurrentStore) -> list[dict[str, Any]]:
         return [
             json.loads(path.read_text())
-            for path in (root / "inputs").glob("*/metadata.json")
+            for path in (store.root / "inputs").glob("*/metadata.json")
         ]
 
     @app.get("/api/input-templates/{name}")
@@ -621,11 +760,18 @@ def create_app(data_dir: Path | str) -> FastAPI:
         return FileResponse(path, media_type="text/csv", filename=f"{name}.csv")
 
     @app.get("/api/input-tables/{name}")
-    def input_table(name: str, directory: str = "packaged", download: bool = False):
+    def input_table(
+        store: CurrentStore,
+        name: str,
+        directory: str = "packaged",
+        download: bool = False,
+    ):
         if name not in TABLES:
             raise KeyError("Unknown scientific input table")
+        if policy and directory != "packaged":
+            raise ValueError("The demo uses packaged inputs only.")
         if directory != "packaged":
-            inside(directory, (root / "inputs", root / "runs"))
+            inside(directory, (store.root / "inputs", store.root / "runs"))
         snapshots = dict(input_snapshot(directory))
         content = snapshots[f"{name}.csv"]
         if download:
@@ -648,10 +794,14 @@ def create_app(data_dir: Path | str) -> FastAPI:
 
     @app.post("/api/input-tables")
     def replace_tables(
-        files: Annotated[list[UploadFile], File()], directory: str = "packaged"
+        store: CurrentStore,
+        files: Annotated[list[UploadFile], File()],
+        directory: str = "packaged",
     ) -> dict[str, str]:
+        if policy and directory != "packaged":
+            raise ValueError("The demo uses packaged inputs only.")
         if directory != "packaged":
-            inside(directory, (root / "inputs", root / "runs"))
+            inside(directory, (store.root / "inputs", store.root / "runs"))
         snapshots = dict(input_snapshot(directory))
         manifest = json.loads(snapshots["input_manifest.json"])
         changes = []
@@ -682,9 +832,9 @@ def create_app(data_dir: Path | str) -> FastAPI:
         identifier = hashlib.sha256(
             b"".join(name.encode() + data for name, data in sorted(snapshots.items()))
         ).hexdigest()
-        target = root / "inputs" / identifier
+        target = store.root / "inputs" / identifier
         if not target.exists():
-            with tempfile.TemporaryDirectory(dir=root / "inputs") as staging:
+            with tempfile.TemporaryDirectory(dir=store.root / "inputs") as staging:
                 for name, data in snapshots.items():
                     (Path(staging) / name).write_bytes(data)
                 load_inputs(staging)

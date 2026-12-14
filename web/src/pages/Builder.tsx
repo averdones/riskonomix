@@ -82,7 +82,7 @@ export function Builder({
   setConfig: (c: Configuration) => void;
   saveState: SaveState;
   activeRun?: Run;
-  onStarted: () => void;
+  onStarted: (run: Run) => void;
 }) {
   const [modelEdit, setModelEdit] = useState<ModelEdit | null>(null);
   const [policyEdit, setPolicyEdit] = useState<PolicyEdit | null>(null);
@@ -93,7 +93,7 @@ export function Builder({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (localStorage.getItem(INTRO_KEY)) return;
+    if (catalog.demo || localStorage.getItem(INTRO_KEY)) return;
     localStorage.setItem(INTRO_KEY, "1");
     setSheet("intro");
   }, []);
@@ -149,7 +149,7 @@ export function Builder({
       const configuration = pruneUnused(config);
       await send("/validate", { configuration });
       const run = await send<Run>("/runs", { configuration });
-      onStarted();
+      onStarted(run);
       navigate({ name: "run", id: run.id });
     } catch (e) {
       setError((e as Error).message);
@@ -189,6 +189,12 @@ export function Builder({
             How it works
           </button>
         </p>
+        {catalog.demo && (
+          <p className="muted small">
+            This demo runs one job at a time. Download results before leaving.
+            Select <strong>Demo</strong> for limits and session controls.
+          </p>
+        )}
       </header>
 
       <section className="block" aria-labelledby="strategies-heading">
@@ -243,55 +249,61 @@ export function Builder({
               }
             />
           </ListRow>
-          <ListRow
-            title="Sensitivity analyses"
-            description="Repeats the simulation with changed disease, treatment, quality-of-life and accuracy assumptions, one group at a time"
-            below={
-              sensitivity && (
-                <Callout tone="warning" compact>
-                  Runs several additional simulations and takes substantially
-                  longer.
-                </Callout>
-              )
-            }
-          >
-            <Switch
-              label="Sensitivity analyses"
-              checked={sensitivity}
-              onChange={(v) => change((c) => setAnalysis(c, "sensitivity", v))}
-            />
-          </ListRow>
-          <ListRow
-            title="Saved output"
-            description={
-              detailed
-                ? "Results plus every woman's history and ledger"
-                : "Results and the data needed to reanalyze them"
-            }
-            below={
-              detailed && (
-                <Callout tone="warning" compact>
-                  Detailed output can use gigabytes of storage in your data
-                  folder.
-                </Callout>
-              )
-            }
-          >
-            <Segmented
-              size="sm"
-              label="Saved output"
-              value={detailed ? "detailed" : "standard"}
-              onChange={(v) =>
-                change((c) => {
-                  c.execution.artifacts = v;
-                })
-              }
-              options={[
-                { value: "standard", label: "Standard" },
-                { value: "detailed", label: "Detailed" },
-              ]}
-            />
-          </ListRow>
+          {!catalog.demo && (
+            <>
+              <ListRow
+                title="Sensitivity analyses"
+                description="Repeats the simulation with changed disease, treatment, quality-of-life and accuracy assumptions, one group at a time"
+                below={
+                  sensitivity && (
+                    <Callout tone="warning" compact>
+                      Runs several additional simulations and takes
+                      substantially longer.
+                    </Callout>
+                  )
+                }
+              >
+                <Switch
+                  label="Sensitivity analyses"
+                  checked={sensitivity}
+                  onChange={(v) =>
+                    change((c) => setAnalysis(c, "sensitivity", v))
+                  }
+                />
+              </ListRow>
+              <ListRow
+                title="Saved output"
+                description={
+                  detailed
+                    ? "Results plus every woman's history and ledger"
+                    : "Results and the data needed to reanalyze them"
+                }
+                below={
+                  detailed && (
+                    <Callout tone="warning" compact>
+                      Detailed output can use gigabytes of storage in your data
+                      folder.
+                    </Callout>
+                  )
+                }
+              >
+                <Segmented
+                  size="sm"
+                  label="Saved output"
+                  value={detailed ? "detailed" : "standard"}
+                  onChange={(v) =>
+                    change((c) => {
+                      c.execution.artifacts = v;
+                    })
+                  }
+                  options={[
+                    { value: "standard", label: "Standard" },
+                    { value: "detailed", label: "Detailed" },
+                  ]}
+                />
+              </ListRow>
+            </>
+          )}
           <ListRow
             title="Scientific inputs"
             description="Disease, detection, survival and cost tables"
@@ -302,7 +314,7 @@ export function Builder({
           />
           <ListRow
             title="Advanced settings"
-            description="Every parameter: costs, quality of life, disease, detection, treatment"
+            description="Costs, quality of life, disease, detection and treatment"
             href={href({ name: "settings", group: "population" })}
           />
         </ListGroup>
@@ -396,6 +408,7 @@ export function Builder({
       {sheet === "population" && (
         <PopulationSheet
           config={config}
+          demo={catalog.demo}
           change={change}
           close={() => setSheet(null)}
         />

@@ -48,6 +48,7 @@ packages = ["src/riskonomix"]
 [tool.hatch.build.targets.wheel.force-include]
 "config/baseline.toml" = "riskonomix/resources/config/baseline.toml"
 "config/browser.toml" = "riskonomix/resources/config/browser.toml"
+"config/demo.toml" = "riskonomix/resources/config/demo.toml"
 "config/models" = "riskonomix/resources/config/models"
 "docs" = "riskonomix/resources/docs"
 

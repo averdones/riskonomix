@@ -141,9 +141,9 @@ export function ModelSheet({
       }
     >
       <p className="muted small">
-        Strategies that use the same model share identical scores. For
-        separate scores with the same accuracy, use an independent copy from
-        the model menu.
+        Strategies that use the same model share identical scores. For separate
+        scores with the same accuracy, use an independent copy from the model
+        menu.
       </p>
       <Field label="Model name">
         <input
@@ -166,10 +166,14 @@ export function ModelSheet({
           label="Score construction"
           value={method}
           onChange={switchMethod}
-          options={METHODS.map((m) => ({ value: m.value, label: m.label }))}
+          options={METHODS.filter(
+            (m) => m.value in catalog.model_templates,
+          ).map((m) => ({ value: m.value, label: m.label }))}
         />
         <p className="muted small">
-          {METHODS.find((m) => m.value === method)?.help}
+          {catalog.demo && method === "roc"
+            ? "Uses the packaged illustrative ROC curve."
+            : METHODS.find((m) => m.value === method)?.help}
         </p>
       </section>
       {"target" in value.definition ? (
@@ -212,7 +216,7 @@ export function ModelSheet({
             validity.
           </p>
         </section>
-      ) : (
+      ) : catalog.demo ? null : (
         <section className="sheet-section">
           <div className="sheet-section-heading">
             <h3>{method === "roc" ? "ROC curve" : "Score distributions"}</h3>
