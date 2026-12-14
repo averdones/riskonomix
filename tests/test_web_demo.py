@@ -10,8 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from riskonomix import StudyResults
+from riskonomix.catalog import default_settings
 from riskonomix.web.app import create_app
-from riskonomix.web.demo import COOKIE
+from riskonomix.web.demo import COOKIE, Policy
 
 HOST = "https://localhost"
 HEADER = "X-Riskonomix-Workspace"
@@ -123,6 +124,46 @@ def test_restart_and_local_mode(monkeypatch, tmp_path):
         assert marker.read_text() == "keep"
 
 
+def test_local_and_demo_share_the_scenario_but_use_different_workloads():
+    local = default_settings()
+    demo = Policy().defaults
+    workload = {
+        "population": {"cohort_n", "replications", "calibration_n", "validation_n"},
+        "clinical_calibration": {"reference_tumors"},
+        "detection_calibration": {"reference_histories", "validation_histories"},
+        "prediction": {"bootstrap_samples"},
+        "execution": {"workers"},
+    }
+    assert local.model_dump(exclude=workload) == demo.model_dump(exclude=workload)
+    assert local.population.replications * local.population.cohort_n == 10000
+    assert demo.population.replications * demo.population.cohort_n == 2000
+
+
+def test_demo_screening_comparison():
+    settings = Policy().defaults
+    assert settings.reference == "conventional"
+    assert settings.strategy_model(settings.reference) is None
+    assert settings.strategy_policy(settings.reference).conventional_interval_years == 2
+    assert settings.population.cohort_n * settings.population.replications == 2000
+    assert settings.analyses == ("valuation_psa",)
+    assert (
+        settings.models["model_a"].noise_identity
+        != settings.models["model_b"].noise_identity
+    )
+    for strategy, auc, price, cutoffs in (
+        ("model_a", 0.65, 25, (0.20, 0.50, 0.85)),
+        ("model_b", 0.75, 150, (0.25, 0.50, 0.75)),
+    ):
+        model = settings.models[strategy]
+        assert model.definition.generator == "gaussian_auc"
+        assert model.definition.target == auc
+        assert model.prediction_cost == price
+        policy = settings.strategy_policy(strategy)
+        assert policy.cutoff_mode == "percentile"
+        assert policy.percentiles == cutoffs
+        assert policy.intervals_years == (4, 3, 2, 1)
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -177,7 +218,7 @@ def test_upload_and_path_rejections(visitors):
     settings["models"][next(iter(settings["models"]))] = catalog["model_templates"][
         "roc"
     ]
-    settings["method"] = "roc"
+    settings["method"] = "mixed"
     assert (
         client.post("/api/validate", json={"configuration": settings}).status_code
         == 200
@@ -208,15 +249,28 @@ def test_upload_and_path_rejections(visitors):
     )
 
 
-def test_smaller_limits_adjust_only_the_demo_preset(tmp_path, monkeypatch):
+@pytest.mark.parametrize("limit", [{"models": 1}, {"strategies": 2}])
+def test_smaller_limits_adjust_only_the_demo_preset(tmp_path, monkeypatch, limit):
     monkeypatch.setenv("RISKONOMIX_DEMO", "1")
     monkeypatch.setenv(
         "RISKONOMIX_DEMO_LIMITS",
-        '{"evaluation":400,"preparation":300,"replications":1,"draws":50,"thresholds":3}',
+        json.dumps(
+            dict(
+                limit,
+                evaluation=400,
+                preparation=300,
+                replications=1,
+                draws=50,
+                thresholds=3,
+            )
+        ),
     )
     with TestClient(create_app(tmp_path), base_url=HOST) as client:
         open_session(client)
         config = client.get("/api/catalog").json()["defaults"]
+        assert config["strategies"] == ["conventional", "model_a"]
+        assert set(config["models"]) == {"model_a"}
+        assert {p["id"] for p in config["policies"]} == {"usual", "shared"}
         assert config["population"]["replications"] == 1
         assert config["population"]["cohort_n"] == 400
         assert config["population"]["calibration_n"] == 300
@@ -366,9 +420,25 @@ def test_demo_example_downloads_and_derived_jobs(visitors, tmp_path):
     assert record["status"] == "completed" and record["has_report"], record["error"]
     assert other.get(base + "/download?kind=report").status_code == 404
     result = client.get(base + "/results").json()
-    ceac = [r for r in result["tables"]["ceac"] if r["strategy"] == "conventional"]
-    assert len(ceac) == 2001 and {r["draws"] for r in ceac} == {500}
-    assert ceac[0]["probability_best"] > 0.5 > ceac[-1]["probability_best"]
+    assert result["labels"] == {
+        "conventional": "Standard of care",
+        "model_a": "Model A",
+        "model_b": "Model B",
+    }
+    ceac = result["tables"]["ceac"]
+    assert {r["draws"] for r in ceac} == {500}
+    for strategy, threshold in (
+        ("model_a", 50000),
+        ("conventional", 75000),
+        ("model_b", 150000),
+    ):
+        curve = {
+            r["wtp"]: r["probability_best"] for r in ceac if r["strategy"] == strategy
+        }
+        assert len(curve) == 2001
+        assert curve[threshold] > 0.5
+    reference = [r["probability_best"] for r in ceac if r["strategy"] == "conventional"]
+    assert reference[0] < 0.5 and reference[-1] < 0.5
     assert not (
         state.sessions.active[client.cookies[COOKIE]].store.root / "scientific-cache"
     ).exists()
@@ -380,7 +450,8 @@ def test_demo_example_downloads_and_derived_jobs(visitors, tmp_path):
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         assert not any("histories.parquet" in n for n in archive.namelist())
         archive.extractall(relocated)
-    assert StudyResults.load(relocated).summary().height == 2
+    assert StudyResults.load(relocated).summary().height == 3
+    assert "Standard of care" in (relocated / "report.html").read_text()
     assert (
         client.post(
             base + "/reanalyze", json={"overrides": {"psa.ceac_points": 100000}}

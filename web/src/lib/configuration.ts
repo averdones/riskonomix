@@ -419,7 +419,9 @@ export function applyTemplate(c: Configuration, catalog: Catalog, template: Temp
     if (base) {
       const yearly = newPolicy(c, base);
       yearly.label = "More frequent for higher risk";
-      yearly.screening.intervals_years = [2, 1, 1];
+      yearly.screening.intervals_years = base.screening.intervals_years.map(
+        (_, i) => (i === 0 ? 2 : 1),
+      );
       policies(c).push(yearly);
       addStrategy(c, m, yearly.id);
     }

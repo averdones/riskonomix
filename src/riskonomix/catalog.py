@@ -23,9 +23,11 @@ def configuration_directory() -> Path:
     return checkout
 
 
-def default_settings() -> Settings:
-    """The checked browser/CLI quick-start preset; never performs preparation."""
-    return load_settings(configuration_directory() / "browser.toml")[0]
+def default_settings(*, demo: bool = False) -> Settings:
+    """Use one browser experiment, optionally with the public demo workload."""
+    root = configuration_directory()
+    overrides = tomllib.loads((root / "demo.toml").read_text()) if demo else None
+    return load_settings(root / "browser.toml", overrides)[0]
 
 
 def model_templates() -> dict[str, dict[str, Any]]:

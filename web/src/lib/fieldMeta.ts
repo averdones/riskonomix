@@ -274,7 +274,7 @@ const OPTION_LABELS: Record<string, string> = {
   quantile_interpolation: "At a chosen position between controls and cases",
   fit: "Fit to simulated women",
   analytic: "Analytic",
-  illustrative: "Illustrative example",
+  illustrative: "Simulation assumption",
   published: "Published study",
   author_supplied: "Supplied by me",
   incident_onset: "Cancer onset",

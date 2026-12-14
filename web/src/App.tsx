@@ -87,7 +87,9 @@ export default function App() {
         }
         setBusy(session.busy);
         setCatalog(cat);
-        setConfig(explicitConfiguration(draft.configuration ?? cat.defaults));
+        setConfig(
+          explicitConfiguration(draft.configuration ?? cat.defaults, cat.defaults),
+        );
         setRuns(saved);
       })
       .catch((e) => setError(e.message));
@@ -171,7 +173,7 @@ export default function App() {
   async function reuseSettings(run: Run) {
     try {
       const c = await api<Configuration>(`/runs/${run.id}/configuration`);
-      setConfig(explicitConfiguration(c));
+      setConfig(explicitConfiguration(c, catalog?.defaults));
       setError(null);
       navigate({ name: "builder" });
     } catch (e) {
@@ -456,8 +458,9 @@ function DemoBadge({ demo, onEnded }: { demo: Demo; onEnded: () => void }) {
             runs in {demo.session_mib} MiB.
           </p>
           <p className="muted small">
-            This example uses smaller samples for speed, so estimates are less
-            precise. It uses packaged data and Standard output. Price
+            Model accuracy, prices and screening schedules are assumptions for
+            this simulation. Small samples make estimates less precise.
+            The demo uses packaged data and Standard output. Price
             uncertainty is available. Uploads, general sensitivity analyses,
             Detailed output and scientific caching require the local
             application.

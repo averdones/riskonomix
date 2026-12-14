@@ -3,7 +3,7 @@
   "info": {
     "title": "Riskonomix",
     "description": "POST /api/session before opening the demo. Preserve its HttpOnly cookie and send the returned workspace as X-Riskonomix-Workspace on subsequent requests (required for mutations). GET /api/health is public. A null workspace means unrestricted local mode. Demo responses include 409 for a busy job slot, 410 for an expired workspace, 413 for excessive body size, 422 for invalid settings or quota limits, and 429 with Retry-After for request throttling.",
-    "version": "0.6.1"
+    "version": "0.7.0"
   },
   "paths": {
     "/api/session": {

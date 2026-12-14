@@ -21,6 +21,7 @@ def paired_study(tmp_path_factory):
     model_id = next(iter(raw["models"]))
     screening = raw["screening"]
     raw.update(
+        models={model_id: raw["models"][model_id]},
         policies=[
             {"id": "shared", "label": "Shared", "screening": screening},
             {

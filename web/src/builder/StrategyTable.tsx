@@ -15,6 +15,7 @@ import {
   policiesFor,
   strategyPolicy,
 } from "../lib/configuration";
+import { formatNumber, formatYears } from "../lib/format";
 import { strategyColors } from "../lib/strategyColors";
 import { methodLabel } from "../models";
 import { Badge, Menu, Swatch, Term, type MenuItem } from "../ui/controls";
@@ -109,6 +110,19 @@ export function StrategyTable({
   );
 }
 
+function scheduleLines({ screening: s }: Policy, ageOnly: boolean) {
+  const ages = `Ages ${s.start_age}–${s.stop_age}`;
+  if (ageOnly) return [`${ages} · every ${formatYears(s.conventional_interval_years)}`];
+  const cutoffs = s.cutoff_mode === "percentile"
+    ? `Percentiles ${s.percentiles.map((p) => formatNumber(p * 100)).join(" / ")}`
+    : `Scores ${s.hard_cutoffs.join(" / ")}`;
+  return [
+    `${ages} · ${s.intervals_years.length} risk bands`,
+    cutoffs,
+    `Intervals ${s.intervals_years.join(" / ")} yr`,
+  ];
+}
+
 function StrategyRow({
   strategy: s,
   config,
@@ -129,6 +143,12 @@ function StrategyRow({
   const baseline = !single && s.id === config.reference;
   const models = Object.entries(config.models);
   const policies = policiesFor(config, ageOnly);
+  const modelDetails = [model ? methodLabel(model) : "Age only"];
+  if (model) {
+    const price = model.prediction_cost ?? config.economics.prediction_cost;
+    modelDetails.push(`$${formatNumber(price)} per assessment`);
+  }
+  const scheduleDetails = policy ? scheduleLines(policy, ageOnly) : [];
 
   const modelItems: MenuItem[] = [
     { heading: "Risk model" },
@@ -230,10 +250,11 @@ function StrategyRow({
               type="button"
               className="cell-button"
               aria-label={`Risk model for ${s.label}: ${model ? model.definition.label : "none, age only"}`}
+              aria-description={modelDetails.join(", ")}
             >
               <span className="cell-button-text">
                 <span>{model ? model.definition.label : "None"}</span>
-                <small>{model ? methodLabel(model) : "Age only"}</small>
+                {modelDetails.map((line) => <small key={line}>{line}</small>)}
               </span>
               <ChevronDown size={15} aria-hidden />
             </button>
@@ -254,10 +275,11 @@ function StrategyRow({
               type="button"
               className="cell-button"
               aria-label={`Screening schedule for ${s.label}: ${policy?.label ?? "none"}`}
+              aria-description={scheduleDetails.join(", ")}
             >
               <span className="cell-button-text">
                 <span>{policy?.label ?? "Choose a schedule"}</span>
-                <small>{policy ? describeSchedule(policy, ageOnly) : ""}</small>
+                {scheduleDetails.map((line) => <small key={line}>{line}</small>)}
               </span>
               <ChevronDown size={15} aria-hidden />
             </button>

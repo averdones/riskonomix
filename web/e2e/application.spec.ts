@@ -36,11 +36,25 @@ const horizontalOverflow = (page: Page) =>
       );
   });
 
-test.beforeEach(async ({ page }, info) => {
-  if (!info.title.includes("first visit"))
-    await page.addInitScript(() =>
-      localStorage.setItem("riskonomix-intro-seen", "1"),
-    );
+test("local and demo open on the same experiment with different limits", async ({
+  page,
+  browser,
+}) => {
+  const demo = await browser.newPage();
+  await page.goto("/");
+  await demo.goto("http://127.0.0.1:8011/");
+  const strategies = (p: Page) => p.getByRole("table", { name: "Strategies" });
+  const name = (p: Page) => p.getByRole("textbox", { name: "Experiment name" });
+  await expect(strategies(page)).toBeVisible();
+  await expect(strategies(demo)).toBeVisible();
+  await expect(name(page)).toHaveValue(await name(demo).inputValue());
+  expect(await strategies(page).innerText()).toBe(await strategies(demo).innerText());
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Population/ })).toContainText("10,000 women");
+  await expect(demo.getByRole("button", { name: /^Population/ })).toContainText("2,000 women");
+  await expect(page.getByRole("radio", { name: "Detailed" })).toBeVisible();
+  await expect(demo.getByRole("radio", { name: "Detailed" })).toHaveCount(0);
+  await demo.close();
 });
 
 test("mixed models, schedule variants, real simulation, results and reanalysis", async ({
@@ -95,7 +109,7 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
     .getByRole("button", { name: /^Screening schedule for Uploaded ROC/ })
     .click();
   await page
-    .getByRole("menuitem", { name: /^Edit Risk-based schedule/ })
+    .getByRole("menuitem", { name: /^Edit Schedule A/ })
     .click();
   const scheduleSheet = page.getByRole("dialog", {
     name: "Screening schedule",
@@ -107,14 +121,13 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
   await scheduleSheet.getByRole("textbox", { name: "Start age" }).fill("55");
   await scheduleSheet.getByRole("textbox", { name: "Start age" }).blur();
   await scheduleSheet.getByRole("button", { name: "Add a risk band" }).click();
-  await expect(scheduleSheet.getByText("4 bands")).toBeVisible();
+  await expect(scheduleSheet.getByText("5 bands")).toBeVisible();
   await scheduleSheet
     .getByRole("button", { name: "Only this strategy" })
     .click();
-  await expect(table.getByText(/Ages 55–74 · 4 risk bands/)).toHaveCount(1);
-  await expect(
-    table.getByText(/Ages 50–74 · 3 risk bands · every 3/),
-  ).toHaveCount(1);
+  await expect(table.getByText(/Ages 55–74 · 5 risk bands/)).toHaveCount(1);
+  await expect(table.getByText(/Ages 50–74 · 4 risk bands/)).toHaveCount(2);
+  await expect(table.getByText("Intervals 4 / 3 / 2 / 1 yr")).toHaveCount(2);
 
   // The same scores under a second schedule.
   await table.getByRole("button", { name: "Actions for Uploaded ROC" }).click();
@@ -124,9 +137,9 @@ test("mixed models, schedule variants, real simulation, results and reanalysis",
       name: /^Screening schedule for Uploaded ROC.*\(2\)/,
     })
     .click();
-  await page.getByRole("menuitem", { name: /^Risk-based schedule/ }).click();
+  await page.getByRole("menuitem", { name: /^Schedule A/ }).click();
   await expect(
-    table.getByText("Uploaded ROC · Risk-based schedule", { exact: true }),
+    table.getByText("Uploaded ROC · Schedule A", { exact: true }),
   ).toBeVisible();
   await expect(
     table.getByText("Uploaded ROC · Alternative ages", { exact: true }),
@@ -322,10 +335,10 @@ test("a single strategy runs and reports its own outcomes", async ({
   });
   await page.goto("/");
   const table = page.getByRole("table", { name: "Strategies" });
-  await table
-    .getByRole("button", { name: "Actions for Conventional screening" })
-    .click();
-  await page.getByRole("menuitem", { name: "Remove strategy" }).click();
+  for (const label of ["Standard of care", "Model B"]) {
+    await table.getByRole("button", { name: `Actions for ${label}` }).click();
+    await page.getByRole("menuitem", { name: "Remove strategy" }).click();
+  }
   await expect(table.getByRole("row")).toHaveCount(2); // header and one strategy
   await expect(table.getByText("Baseline")).toHaveCount(0);
   await page.getByRole("button", { name: "Run simulation" }).click();
@@ -336,11 +349,12 @@ test("a single strategy runs and reports its own outcomes", async ({
   expect(errors).toEqual([]);
 });
 
-test("the guide opens on the first visit only and offers starting points", async ({
+test("How it works opens on demand and offers starting points", async ({
   page,
 }) => {
   await page.goto("/");
   const guide = page.getByRole("dialog", { name: "How Riskonomix works" });
+  await page.getByRole("button", { name: "How it works" }).click();
   await expect(guide).toBeVisible();
   await guide
     .getByRole("button", { name: /^One model, two schedules/ })

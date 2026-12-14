@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING, Any
 from fastapi import HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, TypeAdapter
 
-from riskonomix.catalog import configuration_directory, model_templates
-from riskonomix.config import Settings, load_settings
+from riskonomix.catalog import default_settings, model_templates
+from riskonomix.config import Settings
 from riskonomix.web.store import Store, directory_bytes
 
 if TYPE_CHECKING:
@@ -77,8 +77,20 @@ class Policy:
     def preset(self) -> Settings:
         """Keep the opening example usable when the operator reduces the limits."""
         limits = self.limits
-        settings, _ = load_settings(configuration_directory() / "demo.toml")
-        raw = settings.model_dump(mode="json")
+        raw = default_settings(demo=True).model_dump(mode="json")
+        # The reference is first, followed by one strategy per risk model.
+        count = min(limits.strategies, 1 + limits.models)
+        if count < len(raw["strategies"]):
+            specs = raw["strategy_specs"][:count]
+            raw["strategy_specs"] = specs
+            raw["strategies"] = [s["id"] for s in specs]
+            raw["models"] = {
+                s["model_id"]: raw["models"][s["model_id"]]
+                for s in specs
+                if s["model_id"] is not None
+            }
+            used = {s["policy_id"] for s in specs}
+            raw["policies"] = [p for p in raw["policies"] if p["id"] in used]
         population = raw["population"]
         reps = min(population["replications"], limits.replications, limits.evaluation)
         population["replications"] = reps

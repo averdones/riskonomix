@@ -102,7 +102,7 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         assert set(steps.values()) <= {"completed", "reused", "not_needed"}
         result = client.get(f"/api/runs/{identifier}/results")
         assert result.status_code == 200, result.text
-        assert len(result.json()["tables"]["ceac"]) >= 2001 * 2
+        assert len(result.json()["tables"]["ceac"]) == 2001 * 3
         saved = result.json()
         run_files = sorted((tmp_path / "runs" / identifier).rglob("*"))
         before = {path: path.read_bytes() for path in run_files if path.is_file()}
@@ -156,7 +156,7 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         destination = tmp_path / "relocated"
         with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
             archive.extractall(destination)
-        assert StudyResults.load(destination).summary().height == 2
+        assert StudyResults.load(destination).summary().height == 3
         rerun = Study.from_config(
             __import__("json").loads((destination / "riskonomix.json").read_text()),
             base_dir=destination,

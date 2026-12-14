@@ -81,6 +81,16 @@ describe("builder configuration edits", () => {
     expect(c.policies?.map((p) => p.id)).toEqual(["shared", "usual"]);
   });
 
+  it("restores the demo's age-based label after reusing a model-only run", () => {
+    const defaults = draft();
+    defaults.policies!.find((p) => p.id === "usual")!.label = "Standard of care";
+    const c = draft();
+    removeStrategy(c, CONVENTIONAL);
+    const reused = explicitConfiguration(pruneUnused(c), defaults);
+    addStrategy(reused, null);
+    expect(reused.strategy_specs!.at(-1)!.label).toBe("Standard of care");
+  });
+
   it("removes a model with its strategies and keeps a valid reference", () => {
     const c = draft();
     c.reference = "a";
@@ -232,8 +242,12 @@ describe("builder configuration edits", () => {
         s.model_id ? (c.models[s.model_id].definition as { target: number }).target : null,
       ),
     ).toEqual([null, 0.65, 0.75]);
+    const shared = c.policies!.find((p) => p.id === "shared")!.screening;
+    shared.percentiles = [0.2, 0.5, 0.85];
+    shared.intervals_years = [4, 3, 2, 1];
     applyTemplate(c, catalog, "schedules");
     expect(new Set(c.strategy_specs!.map((s) => s.policy_id)).size).toBe(3);
+    expect(c.policies!.at(-1)!.screening.intervals_years).toEqual([2, 1, 1, 1]);
   });
 
   it("removes one strategy and moves the reference when needed", () => {

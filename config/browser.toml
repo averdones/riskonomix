@@ -1,17 +1,98 @@
+# Shared opening experiment for local and public browser sessions.
 id = "screening_comparison"
-title = "Untitled experiment"
+title = "Risk-based screening vs. standard of care"
 defaults = "baseline.toml"
-method = "auc"
-model_cards = ["models/illustrative_auc_070/model.toml"]
 reference = "conventional"
-comparators = ["conventional"]
+
+# Two independent scores from one reusable AUC specification. The accuracy
+# targets and one-time assessment prices are assumptions for this example.
+[[conditions]]
+id = "model_a"
+label = "Model A"
+card = "models/illustrative_auc_070/model.toml"
+method = "auc"
+prediction_cost = 25.0
+
+[[conditions]]
+id = "model_b"
+label = "Model B"
+card = "models/illustrative_auc_070/model.toml"
+method = "auc"
+prediction_cost = 150.0
+
+[[strategy_specs]]
+id = "conventional"
+label = "Standard of care"
+policy_id = "usual"
+
+[[strategy_specs]]
+id = "model_a"
+label = "Model A"
+model_id = "model_a"
+policy_id = "shared"
+
+[[strategy_specs]]
+id = "model_b"
+label = "Model B"
+model_id = "model_b"
+policy_id = "schedule_b"
+
+# Only the age-based interval applies to the reference strategy.
+[[policies]]
+id = "usual"
+label = "Standard of care"
+[policies.screening]
+start_age = 50.0
+stop_age = 74.0
+conventional_interval_years = 2.0
+cutoff_mode = "percentile"
+percentiles = [0.80, 0.95]
+hard_cutoffs = [0.017, 0.030]
+intervals_years = [3.0, 2.0, 1.0]
+fixed_baseline_predictions = true
+freeze_calibration_thresholds = true
+
+[[policies]]
+id = "shared"
+label = "Schedule A"
+[policies.screening]
+start_age = 50.0
+stop_age = 74.0
+conventional_interval_years = 2.0
+cutoff_mode = "percentile"
+percentiles = [0.20, 0.50, 0.85]
+hard_cutoffs = [0.010, 0.017, 0.030]
+intervals_years = [4.0, 3.0, 2.0, 1.0]
+fixed_baseline_predictions = true
+freeze_calibration_thresholds = true
+
+[[policies]]
+id = "schedule_b"
+label = "Schedule B"
+[policies.screening]
+start_age = 50.0
+stop_age = 74.0
+conventional_interval_years = 2.0
+cutoff_mode = "percentile"
+percentiles = [0.25, 0.50, 0.75]
+hard_cutoffs = [0.010, 0.017, 0.030]
+intervals_years = [4.0, 3.0, 2.0, 1.0]
+fixed_baseline_predictions = true
+freeze_calibration_thresholds = true
 
 [overrides]
 analyses = ["valuation_psa"]
+[overrides.models.model_a.definition]
+target = 0.65
+[overrides.models.model_b.definition]
+target = 0.75
 [overrides.population]
-# An initial browser run uses 10,000 evaluation women. Prediction preparation populations are generated only when needed.
+# The public demo reduces this workload through config/demo.toml.
 cohort_n = 1000
 replications = 10
+[overrides.psa]
+draws = 500
+ceac_points = 2001
 [overrides.execution]
 use_cache = false
 artifacts = "standard"

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Loader2, Play } from "lucide-react";
 import {
   send,
@@ -51,8 +51,6 @@ import { InputsSheet } from "../editors/InputsSheet";
 import { PopulationSheet } from "../editors/PopulationSheet";
 import { HowItWorksSheet } from "../editors/HowItWorksSheet";
 
-const INTRO_KEY = "riskonomix-intro-seen";
-
 type ModelEdit = {
   id: string;
   model: Model;
@@ -91,12 +89,6 @@ export function Builder({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (catalog.demo || localStorage.getItem(INTRO_KEY)) return;
-    localStorage.setItem(INTRO_KEY, "1");
-    setSheet("intro");
-  }, []);
 
   const strategies = config.strategy_specs ?? [];
   const women = evaluationWomen(config);

@@ -89,6 +89,12 @@ def test_demo_container(workload):
                 )
                 settings["prediction"]["bootstrap_samples"] = limits["bootstrap"]
                 settings["psa"]["draws"] = limits["draws"]
+                # Retain the original stress workload of one AUC model, two
+                # fitted C-index models and annual age-based screening.
+                settings["policies"] = []
+                settings["strategy_specs"] = []
+                settings["models"] = {"model_a": settings["models"]["model_a"]}
+                settings["strategies"] = ["model_a", "conventional"]
                 settings["method"] = "mixed"
                 for index in range(limits["models"] - 1):
                     key = f"cindex_{index}"
@@ -120,14 +126,18 @@ def test_demo_container(workload):
                 client.get(url + "/results").raise_for_status().json()["tables"]["ceac"]
             )
             if workload == "default":
-                probabilities = [
-                    r["probability_best"]
-                    for r in curves
-                    if r["strategy"] == "conventional"
-                ]
-                assert len(probabilities) == 2001 and min(probabilities) < 0.5 < max(
-                    probabilities
-                )
+                assert len(curves) == 3 * 2001
+                for threshold, leader in (
+                    (50000, "model_a"),
+                    (75000, "conventional"),
+                    (150000, "model_b"),
+                ):
+                    assert any(
+                        r["strategy"] == leader
+                        and r["wtp"] == threshold
+                        and r["probability_best"] > 0.5
+                        for r in curves
+                    )
             download = client.get(url + "/download?kind=bundle").raise_for_status()
             peak = int(docker("exec", container, "cat", "/sys/fs/cgroup/memory.peak"))
             print(

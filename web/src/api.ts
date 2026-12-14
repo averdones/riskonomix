@@ -102,8 +102,14 @@ export function send<T>(path: string, body: unknown, method = "POST") {
 }
 export const uid = (prefix: string) =>
   `${prefix}_${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
-export function explicitConfiguration(config: Configuration): Configuration {
+export function explicitConfiguration(
+  config: Configuration,
+  defaults?: Configuration,
+): Configuration {
   const next = structuredClone(config);
+  const usual =
+    defaults?.policies?.find((p) => p.id === "usual")?.label ??
+    "Conventional screening";
   if (!next.strategy_specs?.length) {
     next.policies = [
       {
@@ -113,16 +119,13 @@ export function explicitConfiguration(config: Configuration): Configuration {
       },
       {
         id: "usual",
-        label: "Conventional screening",
+        label: usual,
         screening: { ...next.screening },
       },
     ];
     next.strategy_specs = next.strategies.map((id) => ({
       id,
-      label:
-        id === "conventional"
-          ? "Conventional screening"
-          : next.models[id].definition.label,
+      label: id === "conventional" ? usual : next.models[id].definition.label,
       model_id: id === "conventional" ? null : id,
       policy_id: id === "conventional" ? "usual" : "shared",
     }));
@@ -130,7 +133,7 @@ export function explicitConfiguration(config: Configuration): Configuration {
   next.policies ??= [];
   for (const [id, label] of [
     ["shared", "Risk-based schedule"],
-    ["usual", "Conventional screening"],
+    ["usual", usual],
   ]) {
     if (!next.policies.some((p) => p.id === id))
       next.policies.push({

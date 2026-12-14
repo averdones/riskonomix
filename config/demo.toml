@@ -1,33 +1,15 @@
-# Illustrative policy comparison for the ephemeral browser demo only.
-id = "demo_comparison"
-title = "Four-year screening vs. risk-based screening"
-defaults = "baseline.toml"
-method = "auc"
-model_cards = ["models/illustrative_auc_070/model.toml"]
-reference = "conventional"
-comparators = ["conventional"]
-
-[overrides]
-analyses = ["valuation_psa"]
-[overrides.population]
+# Workload overrides for the shared browser.toml experiment in demo mode.
+[population]
 cohort_n = 500
-replications = 2
+replications = 4
 calibration_n = 500
 validation_n = 500
-[overrides.clinical_calibration]
+[clinical_calibration]
 reference_tumors = 400
-[overrides.detection_calibration]
+[detection_calibration]
 reference_histories = 1000
 validation_histories = 1000
-[overrides.prediction]
+[prediction]
 bootstrap_samples = 50
-[overrides.screening]
-conventional_interval_years = 4.0
-intervals_years = [4.0, 3.0, 2.0]
-[overrides.psa]
-draws = 500
-ceac_points = 2001
-[overrides.execution]
+[execution]
 workers = 1
-artifacts = "standard"
-use_cache = false

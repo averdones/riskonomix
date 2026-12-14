@@ -68,6 +68,7 @@ export function ModelSheet({
     const m = structuredClone(catalog.model_templates[next]) as Model;
     m.definition.label = value.definition.label;
     m.noise_identity = value.noise_identity;
+    m.prediction_cost = value.prediction_cost;
     m.definition.prediction_horizon_years =
       value.definition.prediction_horizon_years;
     m.definition.evaluation_horizon_years =
@@ -172,7 +173,7 @@ export function ModelSheet({
         />
         <p className="muted small">
           {catalog.demo && method === "roc"
-            ? "Uses the packaged illustrative ROC curve."
+            ? "Uses the packaged ROC curve."
             : METHODS.find((m) => m.value === method)?.help}
         </p>
       </section>

@@ -2,14 +2,22 @@
 
 import pytest
 
-from riskonomix.config import load_settings
+from riskonomix.config import Settings, load_settings
 from riskonomix.persistence import fingerprints
 from riskonomix.preparation import prediction_preparation, run_steps
 
 
+def with_cutoff(source, mode):
+    settings, _ = load_settings(source, {"screening.cutoff_mode": mode})
+    # Named schedules each own their cutoff mode, independent of the fallback.
+    raw = settings.model_dump(mode="json")
+    for policy in raw["policies"]:
+        policy["screening"]["cutoff_mode"] = mode
+    return Settings.model_validate(raw)
+
+
 def test_mixed_methods_use_only_their_required_populations():
     from riskonomix.catalog import default_settings, model_templates
-    from riskonomix.config import Settings
 
     raw = default_settings().model_dump(mode="json")
     templates = model_templates()
@@ -65,7 +73,7 @@ def test_mixed_methods_use_only_their_required_populations():
     ],
 )
 def test_required_population_matrix(source, cutoff, calibration, validation):
-    settings, _ = load_settings(source, {"screening.cutoff_mode": cutoff})
+    settings = with_cutoff(source, cutoff)
     plan = prediction_preparation(settings)
     assert plan.calibration_n == (2000 if calibration else 0)
     assert plan.validation_n == (2000 if validation else 0)
@@ -104,9 +112,7 @@ def test_reanalysis_removes_populations_unused_by_retained_models(tmp_path):
 
     from riskonomix.reanalysis import _selected
 
-    settings, _ = load_settings(
-        "config/browser.toml", {"screening.cutoff_mode": "hard"}
-    )
+    settings = with_cutoff("config/browser.toml", "hard")
     key = next(iter(settings.models))
     path = tmp_path / "predictions.parquet"
     pl.DataFrame(

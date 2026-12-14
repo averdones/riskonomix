@@ -10,9 +10,9 @@ With Docker installed, run from this checkout:
 docker compose up
 ```
 
-Open **http://localhost:8000**. The first start builds the local image if needed; it contains the engine, scientific inputs and built frontend. No host Python or Node setup is needed. There is no container image publishing workflow.
+Open **http://localhost:8000**. Compose builds the local image if needed. After changing the code, run `docker compose up --build` to refresh the image. Your saved draft still opens first. No host Python or Node setup is needed.
 
-Choose prediction models, configure shared or individual screening policies, and simulate. Start with **10,000 evaluation women**, price uncertainty enabled and compact output. Advanced settings expose the supported scientific controls and source tables. Detailed research artifacts are optional and can generate gigabytes.
+The [opening experiment](config/browser.toml) compares **Standard of care** (screening every two years), **Model A** and **Model B** from ages 50 to 74. It starts with 10,000 simulated women, price uncertainty and Standard output. Select **How it works** for other examples. Detailed output can generate gigabytes.
 
 Runs and settings persist in **`./riskonomix-data`** next to `compose.yaml`. The Storage page shows its absolute path on your computer, usage, downloads and deletion controls. Closing the browser leaves the simulation running; stopping the container interrupts it. Only one job runs at a time. See [.env.example](.env.example) for an optional storage folder, port and Linux file ownership settings.
 
@@ -25,7 +25,9 @@ docker buildx build --platform linux/amd64 --load -t riskonomix:demo-amd64 .
 docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 -e RISKONOMIX_DEMO=1 riskonomix:demo-amd64
 ```
 
-Visitors have separate temporary workspaces. One job runs at a time with no queue. The example starts with 1,000 evaluation women and price uncertainty. Uploads, Detailed output, general sensitivity analyses and scientific caching require the unrestricted local application. Download results before leaving. Idle expiry, restarts and scaling to zero delete session data.
+The demo opens the same experiment with a [smaller workload](config/demo.toml) of 2,000 women. Run it and open **Uncertainty** to see how the most likely cost-effective strategy changes with willingness to pay. The different sample sizes can produce different curves.
+
+Visitors have separate temporary workspaces. One job runs at a time with no queue. Uploads, Detailed output, general sensitivity analyses and scientific caching require the unrestricted local application. Download results before leaving. Idle expiry, restarts and scaling to zero delete session data.
 
 See [demo limits and API behavior](docs/developer.html#public-demo). The sibling `riskonomix-infra` README covers manual Docker publication, Azure deployment, rollback and removal from the Mac.
 
