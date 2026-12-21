@@ -392,7 +392,7 @@ function Header({
           <Tooltip content="Methods and limitations">
             <a
               className="icon-btn"
-              href="/api/guides/methods"
+              href="/methods.html"
               target="_blank"
               rel="noreferrer"
               aria-label="Scientific methods"

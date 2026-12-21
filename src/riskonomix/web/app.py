@@ -841,14 +841,6 @@ def create_app(data_dir: Path | str) -> FastAPI:
                 shutil.copytree(staging, target)
         return {"directory": str(target), "id": identifier}
 
-    @app.get("/api/guides/{guide}")
-    def guide(guide: Literal["methods", "developer"]):
-        packaged = configuration_directory().parent / "docs" / f"{guide}.html"
-        checkout = Path(__file__).resolve().parents[3] / "docs" / f"{guide}.html"
-        return FileResponse(
-            packaged if packaged.exists() else checkout, media_type="text/html"
-        )
-
     static = Path(__file__).parent / "static"
     if static.is_dir():
         app.mount("/", StaticFiles(directory=static, html=True), name="frontend")

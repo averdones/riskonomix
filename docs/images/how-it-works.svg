@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="how-title how-desc">
+  <title id="how-title">How Riskonomix compares screening strategies</title>
+  <desc id="how-desc">One simulated woman has one cancer history. Each strategy applies its own risk score and screening schedule to that same history, giving its own diagnosis, treatment, health and costs. Differences between strategies are averaged over all women.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5b6472"/></marker></defs>
+  <rect width="960" height="330" rx="12" fill="#ffffff"/>
+  <g fill="none" stroke="#5b6472" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M200 165H222V80H246"/><path d="M200 165H222V250H246"/>
+    <path d="M440 80H466"/><path d="M440 250H466"/>
+    <path d="M680 80H706V143H740"/><path d="M680 250H706V187H740"/>
+  </g>
+  <g stroke-width="1.5">
+    <rect x="20" y="115" width="180" height="100" rx="10" fill="#eef2f7" stroke="#9aa7b8"/>
+    <rect x="250" y="40" width="190" height="80" rx="10" fill="#e6f0fb" stroke="#6ea3da"/>
+    <rect x="470" y="40" width="210" height="80" rx="10" fill="#e6f0fb" stroke="#6ea3da"/>
+    <rect x="250" y="210" width="190" height="80" rx="10" fill="#fdeee3" stroke="#dc9a68"/>
+    <rect x="470" y="210" width="210" height="80" rx="10" fill="#fdeee3" stroke="#dc9a68"/>
+    <rect x="744" y="115" width="196" height="100" rx="10" fill="#eef2f7" stroke="#9aa7b8"/>
+  </g>
+  <g font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" fill="#1f2937" text-anchor="middle">
+    <g font-weight="600"><text x="110" y="150">One woman</text><text x="345" y="73">Strategy A</text><text x="575" y="73">Outcomes under A</text><text x="345" y="243">Strategy B</text><text x="575" y="243">Outcomes under B</text><text x="842" y="150">Compare</text></g>
+    <g font-size="13.5" fill="#46505e"><text x="110" y="174">same tumors, same other</text><text x="110" y="193">causes of death</text><text x="345" y="97">risk score + schedule</text><text x="575" y="97">diagnosis, health, costs</text><text x="345" y="267">risk score + schedule</text><text x="575" y="267">diagnosis, health, costs</text><text x="842" y="174">subtract within woman,</text><text x="842" y="193">average over everyone</text></g>
+  </g>
+</svg>

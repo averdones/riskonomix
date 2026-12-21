@@ -261,7 +261,7 @@
     "mechanism": "prediction",
     "statement": "A complete horizon-specific ordered ROC polyline defines two native piecewise-uniform class-conditional ranking distributions. Boundaries c_j=1-(FPR_j+TPR_j)/2 assign interval control/case masses equal to coordinate increments. The equal-class-mixture score scale is uniform on [0,1], without assuming 50% incidence or absolute-risk calibration. Within each class, scores are independent of exact event time and covariates. Binary eligibility uses incident onset before competing death; completed non-events and competing deaths are controls. Occult, incomplete and explicitly resolved statuses receive outcome-independent Uniform(0,1) native scores. A selected non-case scale applies the same nondecreasing transformation to every status and percentile-derived cutoffs; hard cutoffs are already in selected-score units. Vertical segments become deliberate case-score atoms and also collapse the corresponding excluded-status uniform mass. Native secondary C-index need not equal concordance after rescaling. For occult disease this is an illustrative equal-class-mixture assumption on the ranking scale. All three statuses are excluded from ROC/AUC validation but contribute to screening percentiles. Source endpoint/control/censoring transport requires explicit acknowledgement for known mismatches, with unknowns recorded. Construction is deterministic; independent empirical AUC and untargeted Harrell C-index do not fit the curve. The two supplied three-vertex paths both have theoretical AUC 0.70 and are illustrative, not evidence for external prediction models or full simulator validation.",
     "source_url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_curve.html",
-    "source_location": "ROC axis/threshold terminology only; interval construction and excluded-status law are explicit Riskonomix modelling assumptions, verified analytically in tests. See docs/methods.html#roc-construction."
+    "source_location": "ROC axis/threshold terminology only; interval construction and excluded-status law are explicit Riskonomix modelling assumptions, verified analytically in tests. See docs/methods.md#supplied-roc-curve."
   },
   {
     "id": "occult_score_policy",
@@ -333,7 +333,7 @@
     "mechanism": "prediction",
     "statement": "Optional uniform, normal, lognormal, logitnormal and one-to-four-component logitnormal mixture non-case laws transform native scores using S=F0_inverse(G0(Z)). Mixture components require positive weights, finite logit means and positive finite logit standard deviations. Weight totals from 0.999999 through 1.000001 are normalized for calculation; supplied and effective weights are retained separately. A single component uses the analytical logitnormal map; multiple components use deterministic bracketed inversion with stable signed tail calculations, independent of batching and without component sampling. Distribution parameters are explicit synthetic assumptions, not absolute-risk calibration. All statuses receive the same nondecreasing transformation; native fitting, allocation, metric tie conventions and random keys remain unchanged. Percentile mode transforms frozen native calibration quantiles and preserves outcomes under strictly increasing mappings. Hard cutoffs compare final scores directly, so scale changes can change outcomes. Exact vertical ROC segments create deliberate score atoms; they are not smoothed. Equal final scores stay together at screening cutoffs, possibly changing percentile group sizes or leaving the middle band empty. Legitimate finite boundary atoms are allowed; infinite generated atoms, accidental numerical collapse and nonconvergent mixture inversion fail without clipping, jitter or resampling. The specified control law precedes allocation; C-index allocation may change final conditional distributions.",
     "source_url": null,
-    "source_location": "docs/methods.html#score-scales; user-specified distribution construction"
+    "source_location": "docs/methods.md#score-scales; user-specified distribution construction"
   },
   {
     "id": "exploratory_sensitivity_ranges",
@@ -341,7 +341,7 @@
     "mechanism": "sensitivity",
     "statement": "Scenario settings are relative to each experiment baseline: growth mean, growth variance and LMP fraction separately x0.8/1/1.2; LMP duration x0.5/1/1.5; four treatment multipliers separately and together x0.8/1/1.2; screening/workup losses separately x0/0.5/1; four cancer/treatment losses together x0.8/1/1.2; screening/workup losses both zero; selected nonreference accuracy -0.05/0/+0.05. Lower treatment multipliers mean stronger treatment. Durations of harms stay fixed. Optional grouped accuracy and named cross-area stress scenarios are disabled by default. These configurable choices are not published confidence intervals, implementation bounds or probability distributions. Baseline mechanisms and source evidence are unchanged; unavailable settings are not clipped or rounded. Disease changes can change entry eligibility. Price uncertainty is conditional on each scenario, not a full joint probabilistic analysis.",
     "source_url": null,
-    "source_location": "User-specified exploratory design; docs/methods.html#general-sensitivity"
+    "source_location": "User-specified exploratory design; docs/methods.md#sensitivity-scenarios"
   },
   {
     "id": "hypothetical_roc_sensitivity",
@@ -349,7 +349,7 @@
     "mechanism": "prediction",
     "statement": "Nonzero theoretical-AUC changes insert exact original-segment midpoints and transform FPR to FPR^p and TPR to 1-(1-TPR)^p. Deterministic logarithmic bisection over p in [1/64,64] targets AUC within 1e-8; existing ROC validation applies. Zero change retains original bytes and curve. Derived curves retain original SHA-256 and source evidence separately from requested/achieved AUC and transformation metadata. Unreachable targets remain unavailable. Synthetic derived curves are hypothetical scenarios, not evidence about real-world model performance or occult-cancer discrimination.",
     "source_url": null,
-    "source_location": "User-specified exploratory transformation; docs/methods.html#general-sensitivity"
+    "source_location": "User-specified exploratory transformation; docs/methods.md#sensitivity-scenarios"
   },
   {
     "id": "empirical_scores",
@@ -365,7 +365,7 @@
     "mechanism": "prediction",
     "statement": "Default equal-binormal population AUC construction uses equal-variance Gaussian means separated by sqrt(2) times noise SD times the inverse standard-normal CDF of the requested AUC. Theoretical AUC and finite-sample diagnostic measurements remain separate.",
     "source_url": null,
-    "source_location": "docs/methods.html#prediction-endpoints-and-synthetic-scores-reference"
+    "source_location": "docs/methods.md#prediction-scores"
   },
   {
     "id": "covariate_empirical_sampling",
@@ -373,7 +373,7 @@
     "mechanism": "prediction",
     "statement": "Complete-adult empirical exams are sampled within outcome and density using Gaussian age weights with configured bandwidth and recorded exam frequencies. Occult and excluded endpoints use equal conditional case/control mixtures. Pooled source AUC need not equal achieved conditioned AUC. Empty required groups fail preparation; extrapolation and effective support remain visible.",
     "source_url": null,
-    "source_location": "docs/methods.html#empirical-sampling; supplied model input snapshots"
+    "source_location": "docs/methods.md#empirical-scores; supplied model input snapshots"
   },
   {
     "id": "external_covariate_reconstruction",
@@ -381,7 +381,7 @@
     "mechanism": "prediction",
     "statement": "Fixed external, outcome-specific normal-rank linear equations are normalized to residual SD one and centered at age 50. Intercepts cancel from within-class ordering. ROC/AUC score pools and pooled discrimination remain unchanged; residual draws are shared within family and separate from pool draws. Coefficient bootstrap uncertainty is retained in provenance but not propagated by price PSA. These descriptive relationships and endpoint transfers are not validated causal effects.",
     "source_url": null,
-    "source_location": "docs/methods.html#empirical-sampling; supplied model input snapshots"
+    "source_location": "docs/methods.md#empirical-scores; supplied model input snapshots"
   },
   {
     "id": "auc_roc_families",
@@ -389,6 +389,6 @@
     "mechanism": "prediction",
     "statement": "A scalar AUC constrains area. The equal or unequal binormal, either Lehmann orientation, equal-scale bilogistic, concave beta and proper likelihood-ratio binormal represent alternative population shapes. Controls share a Gaussian ranking coordinate. Case quantiles use the inverse of the selected ROC and the control quantile function. All shaped alternatives target population area. Shape and occult settings are explicit scenario assumptions.",
     "source_url": null,
-    "source_location": "docs/methods.html#auc-roc-families. Hillis, Statistics in Medicine, doi:10.1002/sim.6816. Gneiting and Vogel, Machine Learning, doi:10.1007/s10994-021-06115-2. Sewak and Hothorn, arXiv:2208.03679."
+    "source_location": "docs/methods.md#roc-families. Hillis, Statistics in Medicine, doi:10.1002/sim.6816. Gneiting and Vogel, Machine Learning, doi:10.1007/s10994-021-06115-2. Sewak and Hothorn, arXiv:2208.03679."
   }
 ]

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "riskonomix"
-version = "0.7.0"
+version = "0.7.1"
 description = "Risk generation and screening cost-effectiveness simulation"
 readme = "README.md"
 requires-python = ">=3.15.2,<3.16"
@@ -50,7 +50,6 @@ packages = ["src/riskonomix"]
 "config/browser.toml" = "riskonomix/resources/config/browser.toml"
 "config/demo.toml" = "riskonomix/resources/config/demo.toml"
 "config/models" = "riskonomix/resources/config/models"
-"docs" = "riskonomix/resources/docs"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

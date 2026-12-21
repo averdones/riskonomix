@@ -4,6 +4,8 @@ WORKDIR /build/web
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY web/ ./
+# The build renders docs/methods.md as the app's offline methods page.
+COPY docs/ /build/docs/
 RUN npm run build
 
 FROM python:3.15.2-slim AS engine
@@ -14,7 +16,6 @@ WORKDIR /build
 COPY pyproject.toml uv.lock README.md ./
 COPY src/ src/
 COPY config/ config/
-COPY docs/ docs/
 COPY --from=frontend /build/src/riskonomix/web/static/ src/riskonomix/web/static/
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --extra web --no-editable
 

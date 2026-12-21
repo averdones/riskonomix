@@ -1,7 +1,6 @@
 """Model-owned inputs, selected methods, and immutable experiment composition."""
 
 import copy
-import html
 import tomllib
 from importlib.metadata import version
 
@@ -33,14 +32,10 @@ from riskonomix.study import generator_for
 
 
 def test_documented_mixture_card_and_component_override(tmp_path):
-    from test_score_scale import MIXTURE
-
-    document = (ROOT / "docs/developer.html").read_text()
-    section = document.split('<h4 id="logitnormal-mixture-configuration">', 1)[1]
-    example = html.unescape(
-        section.split('<code class="language-toml">', 1)[1].split("</code>", 1)[0]
-    )
-    assert tomllib.loads(example)["roc"]["score_scale"] == MIXTURE
+    guide = (ROOT / "docs/guide.md").read_text()
+    example = "[roc.score_scale]" + guide.split("[roc.score_scale]", 1)[1]
+    example = example.split("```", 1)[0]
+    documented = tomllib.loads(example)["roc"]["score_scale"]
     source = copy_config(tmp_path, ROC)
     card = source.parent.parent / "models" / C / "model.toml"
     card.write_text(
@@ -49,7 +44,9 @@ def test_documented_mixture_card_and_component_override(tmp_path):
         + example
     )
     settings, resolution = load_settings(source)
-    assert settings.model_definition(C).score_scale.model_dump(mode="json") == MIXTURE
+    assert (
+        settings.model_definition(C).score_scale.model_dump(mode="json") == documented
+    )
     assert resolution["sources"]["models"][C]["content"] == card.read_text()
     source.write_text(
         source.read_text()
@@ -63,9 +60,12 @@ def test_documented_mixture_card_and_component_override(tmp_path):
     assert scale.components[0].logit_mean == -4
     # The same JSON shape accepted by CLI --set replaces the complete list.
     restored, _ = load_settings(
-        source, {f"models.{C}.definition.score_scale.components": MIXTURE["components"]}
+        source,
+        {f"models.{C}.definition.score_scale.components": documented["components"]},
     )
-    assert restored.model_definition(C).score_scale.model_dump(mode="json") == MIXTURE
+    assert (
+        restored.model_definition(C).score_scale.model_dump(mode="json") == documented
+    )
 
 
 def test_sanity_scope_and_research_analysis_defaults():

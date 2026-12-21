@@ -89,7 +89,7 @@ export function HowItWorksSheet({
       <p className="muted small">
         A research simulation, not clinical advice or a validated reproduction
         of CISNET Model W.{" "}
-        <a href="/api/guides/methods" target="_blank" rel="noreferrer">
+        <a href="/methods.html" target="_blank" rel="noreferrer">
           Methods and limitations
         </a>
       </p>
