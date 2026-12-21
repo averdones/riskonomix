@@ -2,7 +2,7 @@
 
 Suppose a woman develops a tumor at 51. With screening every two years from age 50, her next mammogram is due at 52. With a three-year interval it is due at 53. In the meantime, symptoms might lead to a diagnosis. The extra year can change the size and stage at detection, the treatment she receives and the cost of her care.
 
-Riskonomix simulates both schedules for the same woman, then repeats the comparison across a population. The disease model draws primarily on the 2018 description of CISNET Model W [[1]](#references). The July 2013 Wisconsin profile [[2]](#references) supplies additional equations and historical parameters. The [input tables](#input-data) identify which release supplies each series.
+Riskonomix uses discrete-event microsimulation to follow each woman under both schedules. The disease model draws primarily on the 2018 description of CISNET Model W [[1]](#references). The July 2013 Wisconsin profile [[2]](#references) supplies additional equations and historical parameters. The [input tables](#input-data) identify which release supplies each series.
 
 - [Population and timing](#overview) · [Tumor onset](#tumor-onset) · [Growth and spread](#tumor-growth-and-spread)
 - [Prediction scores](#prediction-scores) · [Screening schedules](#from-score-to-screening) · [Detection](#detection) · [Treatment and survival](#treatment-and-survival)
@@ -172,7 +172,9 @@ Many curves share the same AUC but differ in sensitivity at the false-positive r
 | Beta | Beta CDF with $`\alpha = (1-A)c`$, $`\beta = Ac`$ | Concentration $`c`$, default 2, with $`1/A \le c \le 1/(1-A)`$ |
 | Proper binormal | Likelihood-ratio ranking with controls $`\chi^2_1(\theta)`$ and cases $`\lambda\chi^2_1(\lambda\theta)`$, solved for $`\lambda`$ | Noncentrality $`\theta`$ (default 1) and wider or narrower cases |
 
-The choice matters. At AUC 0.75, the two proper binormal branches have sensitivities of about 0.376 and 0.123 at a 5% false-positive rate. Beta and proper binormal need an AUC of at least 0.5. The unequal binormal can dip below the chance line near one end. See Hillis [[17]](#references), Gneiting and Vogel [[18]](#references), and Sewak and Hothorn [[19]](#references).
+For example, take the two proper binormal curves with AUC 0.75 and $`\theta = 1`$. Set each score cutoff so that 5% of controls fall above it. The proportion of cases above the cutoff is about 12.3% for the narrower case distribution and 37.6% for the wider one. These percentages describe the risk scores before screening. Mammography has its own [sensitivity and specificity](#mammography).
+
+Beta and proper binormal need an AUC of at least 0.5. The unequal binormal can dip below the chance line near one end. See Hillis [[17]](#references), Gneiting and Vogel [[18]](#references), and Sewak and Hothorn [[19]](#references).
 
 All families share the same control distribution, a normal with mean $`\mu - b/2`$ and SD $`\sigma`$, where $`\mu`$ is the noise mean and $`b`$ is the equal-binormal separation. With $`Q_0`$ the control quantile function, case quantiles are
 
