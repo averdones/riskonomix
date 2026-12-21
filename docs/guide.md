@@ -145,7 +145,7 @@ uv run --locked riskonomix run --config my_study.toml --set 'execution.workers=4
 
 ### Saved results
 
-Open `results/v0.7.2/my_study/report.html` in a browser. The folder also holds
+Open `results/v0.8.0/my_study/report.html` in a browser. The folder also holds
 Parquet files in `tables/` and the settings, inputs and run history in `metadata/`.
 The standard report embeds its figures. Detailed output also saves individual
 histories and event records, which can take gigabytes of disk space.
@@ -159,15 +159,15 @@ partial results and `metadata/stage_statuses.json` explains which step failed.
 offline report from those files.
 
 ```sh
-uv run --locked riskonomix inspect results/v0.7.2/my_study
-uv run --locked riskonomix report results/v0.7.2/my_study
+uv run --locked riskonomix inspect results/v0.8.0/my_study
+uv run --locked riskonomix report results/v0.8.0/my_study
 ```
 
 To make the risk-based schedule the reference, use `reanalyze`. This command
 writes a new comparison to `reanalysis/my_study/` and preserves the original.
 
 ```sh
-uv run --locked riskonomix reanalyze results/v0.7.2/my_study \
+uv run --locked riskonomix reanalyze results/v0.8.0/my_study \
   --output reanalysis --set 'reference="illustrative_auc_070"'
 ```
 
@@ -305,7 +305,7 @@ again. The tables are [Polars](https://pola.rs/) data frames.
 ```python
 from riskonomix import StudyResults
 
-results = StudyResults.load("results/v0.7.2/screening_comparison")
+results = StudyResults.load("results/v0.8.0/screening_comparison")
 print(results.summary().select("strategy", "cost", "qaly"))
 print(results.table("incremental_outcomes"))
 print(results.table("ceac"))
