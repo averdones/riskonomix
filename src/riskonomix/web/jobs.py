@@ -169,19 +169,25 @@ class JobManager:
                         self.limits.check_storage(store)
                     except ValueError as error:
                         failure = str(error)
-                if failure or current["status"] in ACTIVE:
-                    status = (
-                        "cancelled" if current["status"] == "cancelling" else "failed"
+                # Publish completion under the same lock that admits the next job.
+                # A worker can still be exiting after it has saved its results.
+                failure = failure or current["error"]
+                if current["status"] == "cancelling":
+                    status = "cancelled"
+                elif code or failure or not current["bundle"]:
+                    status = "failed"
+                    failure = failure or (
+                        f"Worker exited with status {code}; completed artifacts and settings were retained."
                     )
+                else:
+                    status = "completed"
+                if status != "completed":
                     self.stop_progress(store, identifier, status)
-                    store.update(
-                        identifier,
-                        status=status,
-                        error=failure
-                        or f"Worker exited with status {code}; completed artifacts and settings were retained.",
-                    )
                 store.update(
-                    identifier, bytes=directory_bytes(store.root / "runs" / identifier)
+                    identifier,
+                    status=status,
+                    error=failure,
+                    bytes=directory_bytes(store.root / "runs" / identifier),
                 )
             finally:
                 self.processes.pop(identifier, None)
@@ -221,14 +227,15 @@ class JobManager:
             if self.owner is not store:
                 return
             for identifier, process in self.processes.items():
+                (store.root / "runs" / identifier / "cancel").touch()
+                self.stop_group(process, grace=0 if self.limits else 10)
                 self.stop_progress(store, identifier, "interrupted")
                 store.finish(
                     identifier,
                     "interrupted",
                     error="Application stopped. Rerun the saved settings to start again.",
+                    bytes=directory_bytes(store.root / "runs" / identifier),
                 )
-                (store.root / "runs" / identifier / "cancel").touch()
-                self.stop_group(process, grace=0 if self.limits else 10)
             self.processes.clear()
             self.owner = None
 

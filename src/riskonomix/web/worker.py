@@ -11,10 +11,10 @@ import time
 from pathlib import Path
 
 from riskonomix import StageError, Study, StudyResults, progress
-from riskonomix.web.store import Store, directory_bytes
+from riskonomix.web.store import Store
 
 
-def execute(root: Path, identifier: str, manager_root: Path) -> None:
+def execute(root: Path, identifier: str, manager_root: Path) -> int:
     store = Store(root)
     run_dir = root / "runs" / identifier
     request = json.loads((run_dir / "request.json").read_text())
@@ -105,29 +105,24 @@ def execute(root: Path, identifier: str, manager_root: Path) -> None:
                     if v["status"] == "failed" and s != "presentation"
                 ]
                 progress.finish_step()
-                store.finish(
+                # The manager publishes the terminal status after process exit.
+                store.update(
                     identifier,
-                    "failed" if numerical_failures else "completed",
                     bundle=str(result.output_dir),
                     error="; ".join(numerical_failures) or None,
                     progress={**saved_progress, "label": "Complete"},
                 )
+                return 1 if numerical_failures else 0
         except Exception as exc:
-            for row in saved_progress.get("steps", []):
-                if row["state"] == "running":
-                    row["state"] = "cancelled" if cancelled() else "failed"
-            store.update(identifier, progress=saved_progress)
             if isinstance(exc, StageError):
                 bundle = str(exc.output_dir)
-            store.finish(
-                identifier,
-                "cancelled" if cancelled() else "failed",
-                error=str(exc),
-                bundle=bundle,
+            store.update(
+                identifier, progress=saved_progress, error=str(exc), bundle=bundle
             )
-        finally:
-            store.update(identifier, bytes=directory_bytes(run_dir))
+            return 1
 
 
 if __name__ == "__main__":
-    execute(Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve())
+    sys.exit(
+        execute(Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]).resolve())
+    )

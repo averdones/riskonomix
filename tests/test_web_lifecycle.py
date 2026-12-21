@@ -60,11 +60,8 @@ def test_single_worker_cancel_and_shutdown_keep_settings(tmp_path):
         assert client.post("/api/storage/cleanup").status_code == 409
         assert client.post(f"/api/runs/{identifier}/cancel").status_code == 200
         assert wait_for(client, identifier, {"cancelled"})["config"] == config
-        # Wait for process reaping, rather than leaving a zombie between jobs.
-        end = time.monotonic() + 20
-        while app.state.manager.processes and time.monotonic() < end:
-            time.sleep(0.05)
-        assert not app.state.manager.processes
+        with app.state.manager.mutex:
+            assert not app.state.manager.processes
         # Even a killed writer with an invalid partial bundle can rerun settings.
         partial = tmp_path / "runs" / identifier / "partial"
         partial.mkdir()
@@ -80,7 +77,8 @@ def test_single_worker_cancel_and_shutdown_keep_settings(tmp_path):
 
 def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
     config = small_config()
-    with TestClient(create_app(tmp_path)) as client:
+    app = create_app(tmp_path)
+    with TestClient(app) as client:
         unused = client.post(
             "/api/inputs?kind=roc",
             files={"file": ("roc.csv", b"fpr,tpr\n0,0\n0.5,0.8\n1,1\n")},
@@ -92,6 +90,12 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
         response = client.post("/api/runs", json={"configuration": config})
         assert response.status_code == 201, response.text
         identifier = response.json()["id"]
+        # Hold the job slot after worker exit. A client seeing "completed"
+        # must be able to start its next job immediately.
+        with app.state.manager.mutex:
+            worker = app.state.manager.processes[identifier]
+            assert worker.wait(timeout=60) == 0
+            assert app.state.store.get(identifier)["status"] == "running"
         record = wait_for(client, identifier, {"completed", "failed"}, timeout=60)
         assert record["status"] == "completed", record
         assert record["has_results"] and record["has_report"]
@@ -181,6 +185,15 @@ def test_completed_run_download_reanalysis_reload_and_input_cleanup(tmp_path):
     with TestClient(create_app(tmp_path)) as client:
         assert len(client.get("/api/runs").json()) == 2
         assert client.delete(f"/api/runs/{identifier}").status_code == 200
+        assert client.get(f"/api/runs/{outcome['id']}/results").status_code == 200
+        invalid = client.post(
+            f"/api/runs/{outcome['id']}/reanalyze",
+            json={"overrides": {"reference": "missing"}},
+        )
+        assert invalid.status_code == 201
+        failed = wait_for(client, invalid.json()["id"], {"failed"})
+        assert "selected reference" in failed["error"]
+        assert failed["bytes"] > 0
         assert client.get(f"/api/runs/{outcome['id']}/results").status_code == 200
 
 
