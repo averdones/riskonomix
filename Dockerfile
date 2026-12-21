@@ -13,7 +13,7 @@ FROM python:3.15.2-slim AS engine
 COPY --from=ghcr.io/astral-sh/uv:0.12.3 /uv /usr/local/bin/uv
 ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
 WORKDIR /build
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
 COPY src/ src/
 COPY config/ config/
 COPY --from=frontend /build/src/riskonomix/web/static/ src/riskonomix/web/static/

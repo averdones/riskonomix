@@ -30,3 +30,9 @@ docker compose up --build -d
 ```
 
 Open `localhost:8000` in your browser.
+
+---
+
+All versions of the Riskonomix source code, including earlier releases, are
+licensed under the GNU Affero General Public License, version 3 only
+(`AGPL-3.0-only`).
