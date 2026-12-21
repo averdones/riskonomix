@@ -4,6 +4,14 @@
 
 <p align="center"><em>Synthetic risk scores for cost-effectiveness analysis</em></p>
 
+---
+
+**Live demo** · [riskonomix.app](https://riskonomix.app)
+
+**Source code** · [averdones/riskonomix](https://github.com/averdones/riskonomix)
+
+---
+
 Riskonomix is a framework for generating synthetic breast cancer risk scores.
 All you need from the prediction model is its reported ROC curve, AUC or
 Harrell's C-index. You don't need access to the model itself or its
