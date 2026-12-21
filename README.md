@@ -4,20 +4,20 @@
 
 <p align="center"><em>Synthetic risk scores for cost-effectiveness analysis</em></p>
 
-Riskonomix is a framework for generating synthetic risk scores in decision
-models. It lets you evaluate the cost-effectiveness of using a prediction
-model to guide care even when the original patient-level predictions are
-unavailable.
+Riskonomix is a framework for generating synthetic breast cancer risk scores.
+All you need from the prediction model is its reported ROC curve, AUC or
+Harrell's C-index. You don't need access to the model itself or its
+patient-level predictions.
 
-Start with a target AUC or Harrell's C-index, a full ROC curve, or observed
-scores for cases and controls. You can compare risk models under the same
-decision rule or vary the threshold while keeping each person's score fixed.
+Each woman's score is linked to her simulated cancer outcome. You can choose
+how scores are distributed among women who remain cancer-free. If a study
+reports only the AUC, you can also specify the shape of the ROC curve.
 
-In the breast cancer screening application, Riskonomix links each woman's
-score to her simulated cancer outcome. The score determines how often she
-is offered a mammogram. A discrete-event simulation follows the same women
-under different screening schedules to compare lifetime costs, quality-adjusted
-life-years (QALYs), false positives and breast cancer deaths.
+A discrete-event microsimulation then uses the scores to set screening
+intervals and estimate lifetime costs and quality-adjusted life-years (QALYs)
+for each strategy. These estimates help screening programs assess whether
+a more accurate risk model is worth its higher price and how that decision
+depends on the screening schedule.
 
 ## Quick start
 
