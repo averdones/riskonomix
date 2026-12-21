@@ -466,10 +466,9 @@ function DemoBadge({ demo, onEnded }: { demo: Demo; onEnded: () => void }) {
             application.
           </p>
           <p>
-            If you have the source, run <code>docker compose up</code> in the
-            Riskonomix folder.{" "}
+            From the Riskonomix folder, run <code>docker compose up --build -d</code>.{" "}
             <a
-              href="https://github.com/averdones/riskonomix#open-the-application"
+              href="https://github.com/averdones/riskonomix#quick-start"
               target="_blank"
               rel="noreferrer"
             >

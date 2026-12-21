@@ -100,7 +100,7 @@ test("anonymous workspaces, busy state, CEAC and session termination", async ({
   await page.getByRole("button", { name: "Demo", exact: true }).click();
   await expect(
     page.getByRole("link", { name: /unrestricted/ }),
-  ).toHaveAttribute("href", /github.com\/averdones\/riskonomix/);
+  ).toHaveAttribute("href", "https://github.com/averdones/riskonomix#quick-start");
   await page.getByRole("button", { name: "End session" }).click();
   await page
     .getByRole("alertdialog")
