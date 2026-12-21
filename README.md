@@ -6,9 +6,9 @@
 
 ---
 
-**Live demo** · [riskonomix.app](https://riskonomix.app)
+**Live demo** · [https://riskonomix.app](https://riskonomix.app)
 
-**Source code** · [averdones/riskonomix](https://github.com/averdones/riskonomix)
+**Source code** · [https://github.com/averdones/riskonomix](https://github.com/averdones/riskonomix)
 
 ---
 
