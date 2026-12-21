@@ -1,17 +1,25 @@
 # User guide
 
-[Install Riskonomix](../README.md#first-run) · [Run an experiment from a file](#experiment-files) · [Python](#python) · [Methods](methods.md)
+[Start the app](../README.md#quick-start) · [Command line](#command-line) · [Experiment files](#experiment-files) · [Python](#python) · [Methods](methods.md)
 
-## Compare two screening schedules
+## The example experiment
 
-In the opening experiment, Model A offers annual mammograms to women whose
-scores reach the 85th percentile. What if the cutoff were the 75th percentile?
-Women between those two cutoffs would have a mammogram every year instead of
-every two years.
+The local app opens with [three screening strategies](../config/browser.toml)
+for the same 10,000 women. **Standard of care** offers a mammogram every two
+years from ages 50 to 74. **Model A** and **Model B** each use a risk score to
+set the interval between mammograms, from one to four years.
 
-Model B already uses the 75th percentile, but it also changes the risk model,
-the assessment price and another cutoff. To see the effect of moving just one
-cutoff, use Model A twice.
+Select **Run simulation** to compare all three, or change a schedule first.
+
+### Change one screening cutoff
+
+Under Schedule A, a woman with a score at the 80th percentile is offered a
+mammogram every two years. Lower the cutoff for annual screening from the
+85th to the 75th percentile and she gets an invitation every year.
+
+Schedule B already uses the 75th percentile. Switching to Model B would
+also change the risk score, the assessment price and the lowest cutoff.
+To see the effect of changing just one cutoff, duplicate Model A.
 
 1. In the local app, open the menu at the end of the **Model A** row and choose **Duplicate**.
 2. In the new row, select the screening schedule and choose **Edit Schedule A**.
@@ -28,10 +36,10 @@ and edit it before starting Docker Compose.
 
 ## Read the results
 
-Start with **Health**. For every 1,000 women, how many extra mammograms did the
-lower cutoff lead to? Look at false positives, stage at diagnosis and breast
-cancer deaths alongside that number. One woman can have several mammograms
-and more than one false positive.
+Start with **Health**. Compare mammograms, false positives and breast cancer
+deaths per 1,000 women. One woman can have several mammograms and more than
+one false positive. If you lowered the cutoff, check whether the extra
+exams changed the stage at which cancers were diagnosed.
 
 **Summary** shows average lifetime cost and quality-adjusted life-years (QALYs)
 per woman. A year in full health counts as one QALY. To get the difference,
@@ -58,12 +66,25 @@ Use **Export** to download the offline report or the full **Reproducibility
 bundle**. To try a different schedule, choose **More actions** → **Open as new
 experiment**.
 
+## Command line
+
+To run the [example experiment](#the-example-experiment) without Docker,
+install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run
+these commands from the repository root.
+
+```sh
+uv sync --locked
+uv run --locked riskonomix run --config config/browser.toml
+```
+
+The command prints a summary and the path to `report.html`. Open the report
+in a browser or [read the saved tables in Python](#open-saved-results).
+
 ## Experiment files
 
-The [opening experiment](../config/browser.toml) is a TOML file. If you prefer
-to see all the settings in one place, `init` writes an editable copy to
-`riskonomix.json`. Run these commands from the repository root with
-[uv](https://docs.astral.sh/uv/getting-started/installation/).
+The [example experiment](../config/browser.toml) is a TOML file. To see all
+the settings in one place, use `init` to write an editable copy to
+`riskonomix.json`.
 
 ```sh
 uv run --locked riskonomix init
@@ -248,9 +269,38 @@ cutoffs, and multiples of half a year for ages and intervals.
 
 ## Python
 
-To explore a run you already made on the command line, open its folder with
-`StudyResults.load`. The tables are [Polars](https://pola.rs/) data frames.
-This example reads the results of the [first run](../README.md#from-the-command-line).
+If you already ran the example from the [command line](#command-line),
+you can [open the saved results](#open-saved-results) directly.
+
+To run it from Python, save this as `example.py` next to `pyproject.toml`
+and run `uv run --locked python example.py` with
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
+Keep the simulation inside the main guard because worker processes import
+the script when they start.
+
+```python
+from riskonomix import Study
+
+if __name__ == "__main__":
+    study = Study.from_toml("config/browser.toml")
+    results = study.run()
+    print(results.summary().select("strategy", "cost", "qaly"))
+```
+
+To run [your own experiment](#experiment-files) with four workers, replace
+the `Study.from_toml` call with
+`Study.from_toml("my_study.toml", overrides={"execution.workers": 4})`.
+Use `study.validate()` to check the inputs before running.
+
+Use `Study.from_config(settings)` for a dictionary of resolved settings.
+To separate preparation from simulation, call `prepared = study.prepare()`
+and then `prepared.run()`. You can pass your own `analysis` and `renderer`
+functions to `run()`.
+
+### Open saved results
+
+`StudyResults.load` reads the results folder without running the simulation
+again. The tables are [Polars](https://pola.rs/) data frames.
 
 ```python
 from riskonomix import StudyResults
@@ -258,25 +308,8 @@ from riskonomix import StudyResults
 results = StudyResults.load("results/v0.7.2/screening_comparison")
 print(results.summary().select("strategy", "cost", "qaly"))
 print(results.table("incremental_outcomes"))
+print(results.table("ceac"))
 ```
-
-To run `my_study.toml` from a script, keep the work inside the main guard.
-Worker processes import the script when they start.
-
-```python
-from riskonomix import Study
-
-if __name__ == "__main__":
-    study = Study.from_toml("my_study.toml", overrides={"execution.workers": 4})
-    study.validate()
-    results = study.run()
-    print(results.table("ceac"))
-```
-
-Use `Study.from_config(settings)` for a dictionary of resolved settings.
-To separate preparation from simulation, call `prepared = study.prepare()`
-and then `prepared.run()`. You can pass your own `analysis` and `renderer`
-functions to `run()`.
 
 On a saved result, `results.render_report()` rebuilds the report and
 `results.reanalyze({"reference": "model_a"})` changes the baseline for the
