@@ -1,43 +1,45 @@
 # Methods
 
-Riskonomix is an individual-level simulation of breast cancer screening. It creates women one by one, gives each a cancer history, and then replays that history under every screening strategy you want to compare. The disease model is adapted from the CISNET Model W breast cancer model [[1]](#references), [[2]](#references) and uses published CISNET inputs [[3]](#references).
+Suppose a woman develops a tumor at 51. With screening every two years from age 50, her next mammogram is due at 52. With a three-year interval it is due at 53. In the meantime, symptoms might lead to a diagnosis. The extra year can change the size and stage at detection, the treatment she receives and the cost of her care.
 
-![How Riskonomix compares screening strategies](images/how-it-works.svg)
+Riskonomix simulates both schedules for the same woman, then repeats the comparison across a population. The disease model draws primarily on the 2018 description of CISNET Model W [[1]](#references). The July 2013 Wisconsin profile [[2]](#references) supplies additional equations and historical parameters. The [input tables](#input-data) identify which release supplies each series.
+
+- [Population and timing](#overview) · [Tumor onset](#tumor-onset) · [Growth and spread](#tumor-growth-and-spread)
+- [Prediction scores](#prediction-scores) · [Screening schedules](#from-score-to-screening) · [Detection](#detection) · [Treatment and survival](#treatment-and-survival)
+- [Costs and health](#costs-and-health) · [Comparing strategies](#comparing-strategies) · [Uncertainty](#uncertainty)
+- [Scope](#scope) · [Input data](#input-data) · [References](#references)
 
 ## Overview
 
-A **strategy** is a screening schedule, optionally guided by a risk model. Every strategy is applied to the same women, with the same tumors, the same other causes of death and the same chance events. Differences in outcomes therefore come from the strategies, not from who happened to be simulated.
+A strategy pairs a screening schedule with an optional risk model. Before applying any strategy, Riskonomix generates each woman's potential tumor history, breast density and time of death from other causes. Each strategy starts from that history with a fresh record of screening, diagnosis and treatment. A risk score affects the timing of screening. It cannot cause a tumor to appear.
 
-1. **Histories.** Simulate when tumors start, how they grow, and when each woman would die of other causes.
-2. **Scores.** Give each woman a risk score with the accuracy you chose.
-3. **Screening.** Turn the score into a screening interval, and simulate mammograms, symptoms, diagnosis, treatment and survival.
-4. **Economics.** Attach costs and quality of life to what happened, then compare strategies.
-
-A risk score never changes whether a woman gets cancer. It only changes when she is screened.
+When two strategies offer the same woman an exam at the same age, they use the same random draws for attendance and test results. Detection probabilities can still differ if the time since her last mammogram differs. Strategies that use the same model also share her score.
 
 ### Groups of simulated women
 
 | Group | Default size | Used for |
 |---|---|---|
 | Evaluation | 100,000 (20 replications of 5,000) | All reported health and cost results |
-| Calibration | 2,000 | Fitting C-index models; setting percentile cutoffs |
+| Calibration | 2,000 | Fit C-index models and set percentile cutoffs |
 | Validation | 2,000 | Checking fitted C-index models on new women |
 
-Calibration and validation women are created only when a method needs them. Treatment cure and mammography curves are prepared with their own separate reference samples. These are research defaults; the app starts with a smaller population.
+The table gives the research defaults. The local app evaluates 10,000 women. Only the evaluation group contributes to the reported health and economic outcomes. The counts exclude candidates who died or received a diagnosis before entry.
+
+Riskonomix draws a calibration group for C-index fitting or whenever a strategy uses percentile cutoffs. It draws an independent validation group only for C-index models. Screening by age alone requires neither group. Separate samples provide the reference data for [mammography](#mammography) and [treatment](#cure).
 
 ### A simulated life
 
-Histories start at age 20. Women who are alive and undiagnosed enter the comparison at 50, possibly with a tumor nobody has found yet. Screening runs from 50 through 74, including an exam due at 74. Follow-up continues until death or age 100, so tumors can still appear, cause symptoms and be treated after screening stops. Costs and health count from entry.
+By default, simulation starts at age 20. Women alive and undiagnosed at 50 enter the comparison in January 2020. Some already have an undetected tumor. Costs and health accrue from entry until death or age 100. The last routine mammogram can fall on the 74th birthday. Diagnosis and treatment can still occur after screening ends.
 
-Time moves in six-month steps. At each step:
+The clinical cycle lasts six months. At each boundary the order matters.
 
-1. End follow-up if the woman reaches the maximum age or dies of another cause.
-2. If a mammogram is due, simulate it. If it finds cancer, diagnose and treat, and skip step 3 until the next boundary.
-3. Check for death from breast cancer. If the cancer was never diagnosed, record the diagnosis at death, without treatment.
-4. Check whether symptoms lead to diagnosis and treatment.
-5. Grow existing tumors over the next six months. A new tumor appears at the end of the interval and starts growing in the next one.
+1. End follow-up at the maximum age. Otherwise check for death from other causes.
+2. If an exam is due, check attendance and the test result. A true positive leads directly to diagnosis and treatment, skipping the breast cancer death check at this boundary.
+3. On all other paths, check for breast cancer death before symptoms. If the cancer is still undiagnosed, record the diagnosis at death without treatment or a new survival draw.
+4. Check whether symptoms reveal any remaining undiagnosed tumor.
+5. During the next six months, existing uncured disease progresses. A new onset enters at the end of the interval and first grows in the following interval.
 
-Routine screening stops after any diagnosis.
+Routine screening stops at diagnosis.
 
 ## Tumor onset
 
@@ -48,17 +50,17 @@ r(a,y) = \frac{\mathrm{APC}(a+L,\,y+L)}{100\,000} \times \frac{\rho}{1-f}
 ```
 
 - $`\mathrm{APC}`$ is no-screening incidence per 100,000 woman-years [[7]](#references), for ages 20–84 and years 1975–2010. Values are interpolated, and held at the nearest edge outside that range.
-- $`L = 3`$ years is the lag from onset to clinical incidence. The source prints the lag in the opposite direction; Riskonomix treats this as a typographical error.
+- $`L = 3`$ years is the lag from onset to clinical incidence. Riskonomix treats the reversed lag in the source equation as a typographical error.
 - $`\rho = 0.90`$ scales incidence to onset of tumors that can progress.
 - $`f = 0.42`$ is the share of tumors with limited malignant potential (LMP). Dividing by $`1-f`$ adds them to the total.
 
-Breast density multiplies this rate by a relative risk $`R`$ for the woman's age and density category $`D_i(a)`$:
+For a woman with breast density $`D_i(a)`$ at age $`a`$, the relative risk $`R`$ multiplies the onset rate to give
 
 ```math
 \lambda_i(a,y) = r(a,y) \times R\bigl(a, D_i(a)\bigr)
 ```
 
-The rate becomes a probability for one cycle of length $`\Delta = 0.5`$ years:
+The probability of onset over $`\Delta = 0.5`$ years is
 
 ```math
 p_i(a,y) = 1 - \exp\bigl(-\lambda_i(a,y)\,\Delta\bigr)
@@ -68,15 +70,9 @@ A new tumor can start only when no earlier one is active. If an undetected tumor
 
 ### Breast density
 
-Each woman gets a BI-RADS category (A to D) at age 40. At 50 and 65 she either keeps it or drops one level [[14]](#references). Density affects tumor onset and mammography performance. It does not affect growth, symptoms, treatment or survival.
+At age 40 each woman draws a BI-RADS category from A to D. At ages 50 and 65 she either stays in that category or drops one level [[14]](#references). The model uses her current density for both onset and mammography. A change on her 50th birthday affects the exam that day and the following six months of onset risk.
 
-| Age | A | B | C | D |
-|---|---|---|---|---|
-| 40–49 | 0.05 | 0.35 | 0.46 | 0.13 |
-| 50–64 | 0.09 | 0.46 | 0.38 | 0.07 |
-| 65–74 | 0.13 | 0.53 | 0.31 | 0.03 |
-
-Frequencies and relative risks come from the 2018 CISNET inputs, Table 2 [[3]](#references). Each row is rescaled to sum to one. With $`p`$ and $`q`$ the category frequencies before and after a change, the probability of dropping from category $`k`$ is
+The [age-specific proportions](../src/riskonomix/data/processed/cisnet/density_prevalence.csv) and [relative risks](../src/riskonomix/data/processed/cisnet/density_relative_risk.csv) come from Table 2 of the 2018 CISNET inputs [[3]](#references). The proportions in each age group sum to one after normalization. Given frequencies $`p`$ before a change and $`q`$ after it, the probability of dropping from category $`k`$ is
 
 ```math
 t_k = \frac{\sum_{j<k}(q_j - p_j)}{p_k} \quad (k = B, C, D), \qquad t_A = 0
@@ -84,11 +80,11 @@ t_k = \frac{\sum_{j<k}(q_j - p_j)}{p_k} \quad (k = B, C, D), \qquad t_A = 0
 
 This reproduces the next age group's frequencies while allowing one-level drops only. The transition probabilities are derived by Riskonomix.
 
-The model applies the published relative risks, measured for invasive cancer, to all tumors including LMP. It does not rescale them, so average onset shifts by 0.4% to 1.8% depending on age. Before 40 the multiplier is one; after 74 the 65–74 values are held. Density can be turned off, which uses the population-average rate $`r(a,y)`$.
+Riskonomix applies the published invasive cancer relative risks to all tumors, including LMP. Without rescaling, average onset shifts by 0.4% to 1.8% depending on age. The multiplier is one before age 40 and stays at the 65–74 value after age 74. Disabling density uses the population-average rate $`r(a,y)`$.
 
 ### Death from other causes
 
-Mortality tables [[8]](#references) give an annual death probability $`q`$ by age and birth cohort, converted to one cycle by assuming a constant hazard within the year:
+The [mortality table](../src/riskonomix/data/processed/cisnet/mortality.csv) gives the annual death probability $`q`$ by age and birth cohort [[8]](#references). Assuming a constant hazard within the year, the probability over $`\Delta`$ years is
 
 ```math
 p_\Delta = 1 - (1-q)^{\Delta}, \qquad p_{0.5} = 1 - \sqrt{1-q}
@@ -98,7 +94,7 @@ Each woman has one age of death from other causes, shared by all strategies.
 
 ## Tumor growth and spread
 
-Tumor diameter in centimeters follows a Gompertz curve, with $`t`$ in **months** since onset:
+At $`t`$ **months** after onset, the Gompertz curve gives the tumor diameter in centimeters.
 
 ```math
 d(t) = d_0 \exp\left[\log\left(\frac{d_\infty}{d_0}\right)\left(1 - e^{-\alpha t}\right)\right]
@@ -121,7 +117,7 @@ V(u) &= \frac{\pi}{6}\bigl[0.75\,d(u)\bigr]^3
 \end{aligned}
 ```
 
-with $`b = (0.0058,\ 0.0053,\ 0.0002)`$. This is the integrated form from the 2013 Model W profile [[2]](#references). The profile does not state the time unit; Riskonomix uses months, matching the growth curve. The integral uses five-point Gauss–Legendre quadrature.
+Here $`b = (0.0058,\ 0.0053,\ 0.0002)`$. The equation integrates the nodal spread model in the July 2013 profile [[2]](#references). The profile leaves the time unit unspecified, so Riskonomix uses months to match the growth curve. The integral uses five-point Gauss–Legendre quadrature.
 
 | Stage | Rule |
 |---|---|
@@ -132,9 +128,9 @@ with $`b = (0.0058,\ 0.0053,\ 0.0002)`$. This is the integrated form from the 20
 
 ## Prediction scores
 
-Riskonomix does not run a real risk model. It builds a score with the accuracy you specify, using the cancer history it has already simulated. The default target is **tumor onset within ten years of entry, before death from another cause**. Women with that outcome are *cases*. Women who finish the ten years without onset, or die of another cause first, are *controls*.
+By default, a *case* is a woman who develops a new tumor within ten years of entry, before death from another cause. A *control* reaches ten years without onset or dies of another cause first. A tumor that regressed before entry leaves a woman eligible for a later onset.
 
-A score is a ranking, not a probability of cancer. It is assigned once at entry and stays fixed.
+Riskonomix uses those outcomes and the model card to generate scores with the specified discrimination. Each woman keeps her entry score throughout follow-up. The score ranks women for screening. Its numerical value alone does not tell us her probability of cancer.
 
 | Method | You supply | How scores are built |
 |---|---|---|
@@ -143,24 +139,24 @@ A score is a ranking, not a probability of cancer. It is assigned once at entry 
 | ROC curve | Points on a curve | Directly, from the curve |
 | Empirical | Scores of cases and controls | By sampling your scores |
 
-AUC and ROC methods treat early and late cases alike. The C-index method gives earlier cancers higher scores. The same number under two methods does not mean the same screening assignments.
+For the AUC and supplied ROC methods, two cases have the same score distribution whether onset is in the first or last year. For the C-index method, earlier onset gives a larger signal on average. An AUC of 0.75 and a C-index of 0.75 therefore describe different comparisons.
 
 ### AUC
 
-The default assumes case and control scores are both Gaussian with the same standard deviation $`\sigma`$. With $`Y=1`$ for cases, $`Y=0`$ for controls and $`\varepsilon \sim N(0,\sigma^2)`$:
+The area under the receiver operating characteristic curve (AUC) measures how often a randomly chosen case ranks above a randomly chosen control, with half credit for ties. The default model uses Gaussian scores with common standard deviation $`\sigma`$. Write $`Y=1`$ for cases and $`Y=0`$ for controls. With noise $`\varepsilon \sim N(\mu,\sigma^2)`$ (default $`\mu=0,\ \sigma=1`$),
 
 ```math
 Z = b\left(Y - \tfrac{1}{2}\right) + \varepsilon, \qquad
 \mathrm{AUC} = \Phi\left(\frac{b}{\sqrt{2}\,\sigma}\right)
 ```
 
-Solving for the separation gives $`b`$ directly, with no fitting:
+The card supplies the target AUC. Riskonomix computes the separation $`b`$ directly using the standard normal quantile function $`\Phi^{-1}`$.
 
 ```math
 b = \sqrt{2}\,\sigma\,\Phi^{-1}(\mathrm{AUC})
 ```
 
-For example, an AUC of 0.75 with $`\sigma = 1`$ needs $`b \approx 0.954`$. The AUC measured in a finite group of women will vary around the target.
+For example, an AUC of 0.75 with $`\sigma = 1`$ gives $`b \approx 0.954`$. This is a population calculation. The AUC in a finite evaluation group will vary around the target, and Riskonomix leaves the separation fixed.
 
 ### ROC families
 
@@ -174,7 +170,7 @@ Many curves share the same AUC but differ in sensitivity at the false-positive r
 | Reverse Lehmann | $`R(u) = 1-(1-u)^{\gamma}`$, $`\gamma = A/(1-A)`$ | None |
 | Bilogistic | $`\mathrm{logit}\,R(u) = \mathrm{logit}\,u + \delta`$, solved for $`\delta`$ | None |
 | Beta | Beta CDF with $`\alpha = (1-A)c`$, $`\beta = Ac`$ | Concentration $`c`$, default 2, with $`1/A \le c \le 1/(1-A)`$ |
-| Proper binormal | Likelihood-ratio ranking: controls $`\chi^2_1(\theta)`$, cases $`\lambda\chi^2_1(\lambda\theta)`$, solved for $`\lambda`$ | Noncentrality $`\theta`$, default 1; wider or narrower cases |
+| Proper binormal | Likelihood-ratio ranking with controls $`\chi^2_1(\theta)`$ and cases $`\lambda\chi^2_1(\lambda\theta)`$, solved for $`\lambda`$ | Noncentrality $`\theta`$ (default 1) and wider or narrower cases |
 
 The choice matters. At AUC 0.75, the two proper binormal branches have sensitivities of about 0.376 and 0.123 at a 5% false-positive rate. Beta and proper binormal need an AUC of at least 0.5. The unequal binormal can dip below the chance line near one end. See Hillis [[17]](#references), Gneiting and Vogel [[18]](#references), and Sewak and Hothorn [[19]](#references).
 
@@ -186,15 +182,15 @@ Q_1(v) = Q_0\bigl(1 - R^{-1}(1-v)\bigr)
 
 ### C-index
 
-The C-index asks whether women whose cancer starts earlier get higher scores. If the horizon has $`K`$ half-year cycles and woman $`i`$ has onset in cycle $`k_i`$:
+The C-index asks whether women whose cancer starts earlier get higher scores. For onset in cycle $`k_i`$ of $`K`$ half-year cycles, the signal $`g_i`$ and score $`Z_i`$ are
 
 ```math
 g_i = \frac{K+1-k_i}{K+1}, \qquad Z_i = b\,g_i + \varepsilon_i, \qquad \varepsilon_i \sim N(\mu,\sigma^2)
 ```
 
-Controls have $`g_i = 0`$. With $`b = 0`$ the score is pure noise; a larger $`b`$ makes the ranking more accurate. There is no simple formula for $`b`$, so Riskonomix searches for it by bisection between 0 and 128, holding the calibration women and their noise fixed, until the measured C-index is within 0.002 of the target. The run stops if it cannot get there. The fitted model is then measured on separate validation women, without refitting.
+Women without an observed onset have $`g_i = 0`$. At $`b = 0`$ the score is pure noise. How much a larger $`b`$ improves the ranking depends on the observed onset and censoring times. Riskonomix holds the calibration histories and noise fixed and bisects the interval from 0 to 128. The fit must reach the target within 0.002 in at most 64 iterations or preparation stops. The independent validation group receives the fitted coefficient unchanged.
 
-**Harrell's C-index** [[9]](#references) is measured on comparable pairs. Let $`u_i`$ be observed time, capped at the horizon, and $`\delta_i = 1`$ for onset:
+**Harrell's C-index** [[9]](#references) uses comparable pairs. For observed time $`u_i`$ capped at the horizon and onset indicator $`\delta_i`$, the set of pairs is
 
 ```math
 \Omega = \bigl\{(i,j) : \delta_i = 1 \text{ and } [\,u_i < u_j \text{ or } (u_i = u_j \text{ and } \delta_j = 0)\,]\bigr\}
@@ -206,18 +202,18 @@ Controls have $`g_i = 0`$. With $`b = 0`$ the score is pure noise; a larger $`b`
 
 Here $`I(\cdot)`$ is 1 when the condition holds and 0 otherwise. Scores within $`\tau = 10^{-8}`$ count as ties. Death from another cause is censoring. AUC uses the same half credit for exact ties ($`\tau = 0`$), over all case–control pairs [[10]](#references).
 
-Averaged over the noise, the probability of ranking a pair correctly, and the expected C-index over $`M`$ comparable pairs, are as follows for $`\sigma = 1`$. This explains how $`b`$ behaves; the fit itself uses the actual scores.
+For $`\sigma = 1`$, averaging over the noise gives the probability of ranking a pair correctly and the expected C-index over $`M`$ comparable pairs. The fit uses the observed scores.
 
 ```math
 P(Z_i > Z_j) = \Phi\left(\frac{b(g_i-g_j)}{\sqrt{2}}\right), \qquad
 C_{\text{expected}}(b) = \frac{1}{M}\sum_{\text{pairs}} \Phi\left(\frac{b(g_i-g_j)}{\sqrt{2}}\right)
 ```
 
-Confidence intervals for prediction accuracy resample validation women with replacement (500 times by default) and take percentiles. Scores are not refitted.
+For a validation interval, Riskonomix resamples the validation women with replacement 500 times and takes the 2.5th and 97.5th percentiles of the C-index estimates. The calculation uses NumPy grouped cumulative counts, including each woman's bootstrap multiplicity. Resampling leaves her score fixed.
 
 ### Supplied ROC curve
 
-You can supply the full curve as points from (0,0) to (1,1), joined by straight lines. For consecutive points $`(x_j, y_j)`$, scores fall in intervals with boundaries $`c_j`$, and controls and cases land in interval $`j`$ with probabilities $`w_{0j}`$ and $`w_{1j}`$:
+Riskonomix joins consecutive points $`(x_j,y_j)`$ on the supplied ROC curve from (0,0) to (1,1) with straight lines. The interval boundaries $`c_j`$ and probabilities for controls $`w_{0j}`$ and cases $`w_{1j}`$ are
 
 ```math
 c_j = 1 - \frac{x_j + y_j}{2}, \qquad w_{0j} = x_j - x_{j-1}, \qquad w_{1j} = y_j - y_{j-1}
@@ -229,51 +225,57 @@ Scores are uniform within each interval. The resulting population curve is exact
 A = \sum_{j=1}^{J} (x_j - x_{j-1})\,\frac{y_j + y_{j-1}}{2}
 ```
 
-Nothing is smoothed, sorted or repaired. The original score cutoffs cannot be recovered from a curve, so this scale is only a ranking.
+A curve specifies rates at successive thresholds. It cannot recover the original numerical score cutoffs.
 
 ### Empirical scores
 
-You can supply scores for cases and controls, with counts. Each simulated woman draws a score from the group matching her simulated outcome. If the file includes age and density, draws come from the matching density category, weighted by a Gaussian kernel around her age. An empty group is an error. Drawing by age and density can change the overall accuracy.
+Each woman draws from the supplied scores for her outcome. If score $`j`$ occurs $`n_j`$ times, its sampling probability is proportional to $`n_j`$. With age and density sampling, only records in the matching density category contribute. For age $`a`$, record age $`a_j`$ and bandwidth $`h`$ in years, the probability becomes
+
+```math
+w_j=n_j\exp\left[-\frac{(a_j-a)^2}{2h^2}\right],\qquad P(j)=\frac{w_j}{\sum_k w_k}
+```
+
+An empty outcome and density group stops preparation. Weighting by age and density can change the AUC relative to the pooled file.
 
 ### Women outside the accuracy calculation
 
-Women who enter with an undetected tumor are neither cases nor controls, but they still need a score because they are still screened. Their scores are an assumption, set by method:
+An undetected tumor at entry is called *occult*. These women still receive a score and count toward screening percentiles, but the tumor is already present, so they are outside the incident-onset accuracy calculation. Each method makes an explicit assumption about their scores before rescaling.
 
 | Method | Score for a woman with an undetected tumor at entry |
 |---|---|
 | C-index | Noise only, $`b\,g_i = 0`$ |
-| AUC | Noise only, midway between control and case means |
-| AUC (optional) | $`(1-w)\,Q_0(v) + w\,Q_1(v)`$: a point between the control and case quantiles, $`w = 0.5`$ by default |
+| AUC | Gaussian noise, centered midway between the two means for the equal binormal family |
+| AUC (optional) | $`(1-w)\,Q_0(v) + w\,Q_1(v)`$ using the same percentile $`v`$ in both distributions, with $`w = 0.5`$ by default |
 | ROC curve | Uniform between 0 and 1 |
 | Empirical | Equal mix of case and control scores |
 
-These women count when percentile cutoffs are set. Women whose follow-up ends before the horizon are treated as censored in the C-index and left out of the AUC. This does not happen with the default ages.
+If follow-up ends before the prediction horizon without an event or competing death, the C-index treats that observation as censored and the AUC excludes it. The default follow-up extends beyond the prediction horizon.
 
 ### Score scales
 
-You can put scores on a familiar numerical scale by choosing the distribution of control scores: uniform, normal, log-normal, logit-normal, or a mixture of up to four logit-normals. If $`G_0`$ is the original control CDF and $`F_0`$ the chosen one,
+The chosen distribution of control scores can be uniform, normal, log-normal, logit-normal or a mixture of up to four logit-normals. With original control CDF $`G_0`$ and chosen CDF $`F_0`$, the transformed score is
 
 ```math
 S = F_0^{-1}\bigl(G_0(Z)\bigr), \qquad
 F_0(s) = \sum_{k=1}^{K} w_k\,\Phi\left(\frac{\mathrm{logit}(s)-\mu_k}{\sigma_k}\right) \text{ for a mixture}
 ```
 
-The same transformation applies to every woman, so ranking and AUC are preserved. For a supplied ROC curve, case scores follow $`F_1(s) = 1 - R(1 - F_0(s))`$, and vertical segments become ties. A new scale does not turn scores into calibrated probabilities.
+A strictly increasing transformation preserves ranking and AUC. For a supplied ROC curve, a vertical segment creates a range of case scores with the same control percentile. Transforming those scores creates ties and can change time-based concordance. The case distribution follows $`F_1(s) = 1 - R(1 - F_0(s))`$ with the corresponding jumps. Finite ties stay together. A transformation that produces an infinite score stops preparation.
 
 ### Age and density allocation
 
-This option is off by default. It reassigns the existing scores so that they also depend on age and density. Each woman gets an ordering value from her age $`a_i`$, density $`D_i`$ and independent noise:
+Optional allocation reassigns the existing scores according to entry age $`a_i`$, density $`D_i`$ and independent noise. Each woman receives an ordering value
 
 ```math
 h_i = \beta_{\text{age}}(a_i - a_{\text{ref}}) + \delta(D_i), \qquad
 \eta_i = b\,g_i + h_i + \sigma_{\text{ordering}}\,\varepsilon_i, \quad \varepsilon_i \sim N(0,1)
 ```
 
-For AUC, ROC and empirical models the $`b\,g_i`$ term is left out. Scores are re-dealt in order of $`\eta`$ within cases and within controls, so the AUC does not change. For C-index models, scores are re-dealt across all eligible women and $`b`$ is tuned again to hit the target. It is tuned once on calibration women, and once within each evaluation replication. All women are scored at the same entry age, so only density changes the order.
+For AUC, ROC and pooled empirical models, the ordering omits $`b\,g_i`$. Reassigning scores within cases and within controls preserves the AUC. For C-index models, the ordering spans all eligible women. Riskonomix tunes the ordering coefficient on the calibration group and separately within each evaluation replication. Independent validation uses the calibration coefficient unchanged. Because everyone enters at the same age, the age term is constant within a group.
 
 ## From score to screening
 
-A schedule splits women into two to six risk bands, each with its own screening interval. By default:
+A risk-based schedule assigns a screening interval to each of two to six bands. The research baseline uses three.
 
 | Score | Screening |
 |---|---|
@@ -281,7 +283,7 @@ A schedule splits women into two to six risk bands, each with its own screening 
 | 80th to below the 95th | Every 2 years |
 | 95th and above | Every year |
 
-- **Percentile cutoffs** are computed from all calibration women, separately for each model, and then frozen. The quantile $`p`$ of $`n`$ sorted scores sits at position $`(n-1)p`$, counting from zero, with linear interpolation.
+- **Percentile cutoffs** come from each model's calibration scores. The quantile $`p`$ of $`n`$ sorted native scores sits at position $`(n-1)p`$, counting from zero, with linear interpolation. The score transformation also applies to these cutoffs, which stay fixed for follow-up.
 - **Hard cutoffs** are fixed score values that you supply.
 - With cutoffs $`q_1 < \dots < q_{k-1}`$, a score belongs to band $`1 + \sum_j I(s \ge q_j)`$. A score equal to a cutoff goes to the more intensive band.
 
@@ -291,23 +293,32 @@ A strategy without a risk model screens everyone at one interval, two years by d
 
 ### Mammography
 
-Every due exam is attended by default. When an active tumor is present, the exam finds it with a probability that depends on tumor size, age, density and time since the last exam. Without a tumor, the exam is falsely positive with probability one minus specificity.
+Attendance is a separate draw at each scheduled exam. The default attendance probability is one. At an attended exam, sensitivity gives the probability of finding an existing tumor. In the absence of a tumor the probability of a false positive is one minus specificity. Both are probabilities per exam.
 
-Sensitivity is zero up to 0.2 cm, 0.99 at 5 cm and 1 at 8 cm. Between those, two parameters per curve set the values at 0.5, 0.75, 1.5 and 2 cm as an increasing logistic function of log diameter, capped at 0.99. Other sizes are interpolated linearly:
+For digital mammography, sensitivity is zero at diameters up to 0.2 cm, 0.99 at 5 cm and 1 at 8 cm. The four interior knots at 0.5, 0.75, 1.5 and 2 cm use a logistic curve with nonnegative slope.
+
+```math
+q(d) = \min\left(0.99, \frac{1}{1 + \exp[-(\alpha+\beta\log d)]}\right),\qquad \beta\geq 0
+```
+
+Between successive knots $`(d_0,q_0)`$ and $`(d_1,q_1)`$, starting at 0.5 cm, sensitivity is linear in diameter.
 
 ```math
 q(d) = q_0 + \frac{d - d_0}{d_1 - d_0}(q_1 - q_0)
 ```
 
-From just above 0.2 cm to 0.5 cm, sensitivity is held at the 0.5 cm value. There are 32 curves: ages 50–64 and 65+, four density categories, and first, annual, biennial or triennial exams. Without density there are 16, for four age groups and four intervals.
+Between 0.2 and 0.5 cm, excluding 0.2, sensitivity takes the 0.5 cm value. The default fit uses 32 curves for two age groups (50–64 and 65+), four density categories and four intervals since the last attended exam. With density disabled, the model uses 16 curves for four age groups (25–39, 40–49, 50–64 and 65+) and the same four intervals.
 
-Curves are **fitted** to 64 published sensitivities [[11]](#references), one for invasive and one for in situ cancer per curve, by least squares on 10,000 simulated histories:
+For each curve, the two parameters minimize the squared differences between simulated and published sensitivities for invasive and in situ cancer [[11]](#references). Both cancer types use the same curve.
 
 ```math
-J(v) = \sum_{c=1}^{64}\left[\hat{s}_c(v) - s_c^{\text{source}}\right]^2
+J(\alpha,\beta) = \sum_{c\,\in\,\{\text{invasive},\ \text{in situ}\}}
+       \left[\hat{s}_c(\alpha,\beta) - s_c^{\text{source}}\right]^2
 ```
 
-Sensitivity is measured as in the source data: of the cancers diagnosed within 12 months of an exam, the share where that exam was positive. An exam exactly 12 months later takes over the diagnoses at its date. The curves are then checked on another 10,000 histories. The report shows every difference and flags those above two percentage points.
+The denominator counts cancers diagnosed from the exam date up to, but excluding, the first anniversary. The numerator counts those detected by that exam. On the six-month grid this window includes the exam and the following six-month boundary. A new attended exam owns diagnoses on its date. Age and density are those at the exam.
+
+The fit uses 10,000 weighted histories, including women who develop a new tumor after an earlier one regresses. Another 10,000 histories provide an independent check. The report flags differences above two percentage points. An undefined sensitivity or failed fit stops preparation. A converged fit can still miss a target.
 
 Specificity comes from the same source, by age, density and time since the last exam. Gaps up to 1.5 years use annual values, up to 2.5 biennial, up to 4 triennial, and longer gaps count as a first exam. A false positive leads to immediate workup, with a biopsy in 10.6% of cases.
 
@@ -315,12 +326,7 @@ A historical film option uses the 1984 and 2000 Model W curves, blended by year,
 
 ### Symptoms
 
-Every six months, an undiagnosed tumor can be found through symptoms, including between screens and after screening stops. The annual probability depends on size and calendar year [[2]](#references):
-
-| Diameter (cm) | 0.3 | 1 | 1.5 | 2 | 3 | 4 | 5 | 8 |
-|---|---|---|---|---|---|---|---|---|
-| 1990 | 0% | 6% | 7% | 15% | 40% | 70% | 80% | 100% |
-| 2000 onward | 0% | 6% | 7% | 30% | 55% | 75% | 80% | 100% |
+Symptoms can lead to diagnosis between screens and after screening ends. The [annual detection probabilities](../src/riskonomix/data/processed/cisnet/symptoms.csv) come from the July 2013 profile [[2]](#references). Riskonomix interpolates by diameter in centimeters, blends the 1990 and 2000 curves by calendar year and converts the result to a six-month probability.
 
 ```math
 \begin{aligned}
@@ -330,13 +336,13 @@ p_{\text{symptom}} &= 1 - \sqrt{1-q(d,y)}
 \end{aligned}
 ```
 
-For example, a 2 cm tumor today has a 30% annual and a 16.3% six-month probability.
+For a 2 cm tumor in 2000 or later, the annual probability is 30%. The corresponding six-month probability is about 16.3%.
 
 ## Treatment and survival
 
 ### Subtype
 
-ER and HER2 status is drawn at diagnosis from published proportions by stage and route of detection [[5]](#references), pooled over age. If an undiagnosed cancer reaches distant stage first, its subtype is fixed then. The proportions use source stages, mapped as follows:
+At diagnosis the model assigns estrogen receptor (ER) and HER2 status using stage and route of detection [[5]](#references). It pools the source proportions over age and approximates the source stage from diameter and involved nodes. If a tumor reaches distant stage before diagnosis, the model assigns its subtype then using the clinical proportions and keeps it fixed.
 
 | Involved nodes | Up to 2 cm | Over 2 to 5 cm | Over 5 cm |
 |---|---|---|---|
@@ -348,12 +354,12 @@ In situ cancers use stage I. Screen-detected cancers, and symptomatic ones withi
 
 ### Treatment effects
 
-All women receive the most effective treatment, with full adherence. Each component multiplies the cancer hazard. The values are rounded from the 2018 CISNET inputs, Table 5 [[3]](#references):
+The treatment scenario assumes full adherence to the most effective regimen for each stage and subtype. The hazard multipliers approximate the effects in Table 5 of the 2018 CISNET inputs [[3]](#references). They apply to cancer mortality only and stay constant across ages.
 
 | Component | Multiplier | Applies to |
 |---|---|---|
 | Chemotherapy | 0.67 | Localized and regional |
-| Hormonal therapy | 0.70 | ER-positive localized and regional, and in situ |
+| Hormonal therapy | 0.70 | ER-positive in situ, localized and regional |
 | Trastuzumab | 0.78 | HER2-positive localized and regional |
 | HER2 treatment | 0.80 | HER2-positive distant |
 
@@ -361,47 +367,53 @@ Effects combine by multiplication. For localized and regional disease this gives
 
 ### Cure
 
-Treatment either cures a woman or does not. Cure stops the cancer and cancels death from it; other causes of death remain. The cure probability is set so that ten-year survival matches published survival by age, stage, size and subtype [[4]](#references). For each group, let $`C`$ be survival if everyone were cured, $`U`$ if nobody were, $`B`$ the published baseline and $`e`$ the combined treatment multiplier:
+Cure stops tumor progression and cancels breast cancer death. The woman's time of death from other causes stays fixed. To estimate cure probabilities, the model groups diagnoses by age, stage, diameter and subtype [[4]](#references).
+
+Let $`C`$ be ten-year survival with cure and $`U`$ ten-year survival without cure. Both include mortality from other causes. For invasive cancers, $`B`$ is the published cancer survival multiplied by background survival. The model applies the combined treatment multiplier $`e`$ to the cancer component $`B/C`$ to obtain the treated target $`T`$.
 
 ```math
 p_0 = \frac{B-U}{C-U}, \qquad T = C\left(\frac{B}{C}\right)^{e}, \qquad p_{\text{raw}} = \frac{T-U}{C-U}
 ```
 
-Here $`p_0`$ is the baseline cure probability and $`T`$ the survival target with treatment. In situ cancers use $`B = 0.99\,C + 0.01\,U`$. The probability is limited to between 0 and 1, which gives the achieved survival $`A`$ and its difference from the target:
+Here $`p_0`$ is the baseline cure probability. For in situ cancers, $`B = 0.99\,C + 0.01\,U`$. Bounding the cure probability between 0 and 1 gives the achieved survival $`A`$ and residual
 
 ```math
 p = \min\bigl(1, \max(0, p_{\text{raw}})\bigr), \qquad A = pC + (1-p)U, \qquad e_{\text{residual}} = A - T
 ```
 
-$`C`$ and $`U`$ come from 4,000 separate unscreened reference tumors, weighted by the chance of each onset age. When clipping prevents an exact match, the report shows the difference. If $`C`$ and $`U`$ are too close to separate, the run stops. With $`w_j`$ the diagnosis weight of reference tumor $`j`$, the effective sample size of a group is $`(\sum_j w_j)^2 / \sum_j w_j^2`$.
+The fit uses 4,000 independent unscreened reference tumors, weighted across possible onset ages. Only women who could receive treatment contribute to the fit. A diagnosis at death is counted separately and has zero chance of cure. For diagnosis weights $`w_j`$ summed within each reference tumor, the effective sample size is $`(\sum_j w_j)^2 / \sum_j w_j^2`$.
+
+The saved tables distinguish a defined calculation, a probability at a boundary and a matched survival target. If $`C-U\leq 10^{-12}`$ or a group has no support, preparation stops. Otherwise the raw and applied probabilities and residual show whether the fit reached its target within $`10^{-8}`$.
 
 ### Death from breast cancer
 
-For uncured women, the survival clock starts when the cancer **first reaches distant stage**, not at diagnosis. Finding a distant cancer later does not add survival time.
+The survival clock starts at **first distant progression**. Diagnosis can occur later without restarting the clock.
 
-Published distant survival curves include long-term survivors, so each of the eight curves (four subtypes, under 50 and 50 or older) is split with a Weibull mixture. The uncured part drives cancer death:
+For each of four subtypes and two age groups at distant progression (under 50 and 50 or older), Riskonomix fits a Weibull mixture to 20 annual points on the published distant survival curve. The mixture separates an assumed long-term survivor fraction $`\pi`$ from the survival curve $`S`$ for uncured disease.
 
 ```math
-S(t) = \pi + (1-\pi)\exp\left(-(t/\lambda)^k\right)
+S_{\mathrm{mixture}}(t) = \pi + (1-\pi)\,S(t),\qquad S(t) = \exp\left(-(t/\lambda)^k\right)
 ```
 
-Survival is interpolated on the log scale between the yearly points $`k`$ and $`k+1`$, with $`t = k + w`$ and $`S(0) = 1`$. After the last year, $`K = 20`$, the final yearly hazard continues:
+The fit minimizes the sum of squared errors over years 1–20. The fraction $`\pi`$ lies between zero and published survival at year 20. The model uses only the uncured component for the death draw. The original published curves remain the survival targets for [cure](#cure).
+
+Between years $`j`$ and $`j+1`$, the model interpolates log survival with $`t = j+w`$ and $`S(0)=1`$. Beyond the last observation at $`K=20`$ years, it holds the final annual hazard constant.
 
 ```math
-S(t) = \exp\bigl[(1-w)\log S(k) + w\log S(k+1)\bigr]
+S(t) = \exp\bigl[(1-w)\log S(j) + w\log S(j+1)\bigr]
 ```
 
 ```math
 h_K = -\log\frac{S(K)}{S(K-1)}, \qquad S(t) = S(K)\exp\bigl[-h_K(t-K)\bigr]
 ```
 
-One random draw gives a survival time $`T_d`$. Death falls on the next six-month boundary, at least one cycle after distant progression at age $`a_d`$:
+A single survival draw $`T_d`$ places death on a six-month boundary at least one cycle after first distant progression at age $`a_d`$.
 
 ```math
 a_{\text{cancer death}} = a_d + \Delta \max\bigl(1, \lceil T_d/\Delta \rceil\bigr)
 ```
 
-If distant progression happened $`t`$ years before diagnosis, the cure calculation uses survival given that she is still alive:
+For a woman who survives $`t`$ years from distant progression to diagnosis, the cure calculation uses the conditional probability of surviving another $`h`$ years.
 
 ```math
 \Pr(\text{alive after another } h \mid \text{alive at } t) = \frac{S(t+h)}{S(t)}
@@ -413,7 +425,7 @@ Survival tables use the 25–39 group for younger women and the 70+ group for ol
 
 ### Costs
 
-Costs are in 2018 US dollars from a federal payer perspective. Most come from Lowry and colleagues, Table 1 [[6]](#references). Prediction and yearly follow-up costs are placeholders for you to replace.
+The model approximates a federal payer perspective in 2018 US dollars. Most prices come from Lowry and colleagues, Table 1 [[6]](#references). The cost of a risk assessment and the annual follow-up prices are illustrative. Each strategy pays for its risk assessment once at entry. An age-only strategy has no assessment charge.
 
 | Item | Cost (USD) |
 |---|---|
@@ -434,13 +446,7 @@ Costs are in 2018 US dollars from a federal payer perspective. Most come from Lo
 
 ### Quality of life
 
-A life-year is one year alive. A quality-adjusted life-year (QALY) weights that year by health, from 0 to 1. The starting weight depends on age [[5]](#references):
-
-| Age | 40–49 | 50–59 | 60–69 | 70–79 | 80+ |
-|---|---|---|---|---|---|
-| Utility | 0.863 | 0.837 | 0.811 | 0.771 | 0.724 |
-
-Screening and cancer reduce it for a time [[6]](#references):
+A quality-adjusted life-year (QALY) weights time alive by health on a scale of 0 to 1. The [baseline utility](../src/riskonomix/data/processed/cisnet/baseline_utilities.csv) changes in steps at ages 40, 50, 60, 70 and 80 [[5]](#references). Below 40 the model uses the youngest available value. Screening, diagnostic workup and cancer reduce utility over the following periods [[6]](#references).
 
 | Event | Reduction | Duration |
 |---|---|---|
@@ -450,7 +456,7 @@ Screening and cancer reduce it for a time [[6]](#references):
 | Regional cancer | 0.25 | 2 years |
 | Distant cancer | 0.40 | Until death |
 
-Reductions add up. With $`u_0`$ the age weight, $`d_c`$ the cancer reduction and $`d_h`$ the temporary ones:
+Each reduction applies only while the woman is alive and the event's effect is still present. Overlapping effects add together. For age-specific utility $`u_0`$, cancer reduction $`d_c`$ and temporary reductions $`d_h`$, the model bounds the result between 0 and 1.
 
 ```math
 u(t) = \min\Bigl(u_{\max},\ \max\bigl(u_{\min},\ u_0(a(t)) - d_c(t) - \textstyle\sum_h d_h(t)\bigr)\Bigr)
@@ -460,14 +466,14 @@ For example, a woman aged 55 in localized treatment has utility 0.837 − 0.10 =
 
 ### Discounting
 
-Costs and health are discounted at 3% per year from entry: an amount $`x`$ received after $`t`$ years is worth $`x / 1.03^t`$ today. Events are discounted at the time they happen; ongoing costs and health at the midpoint $`m_j`$ of each interval $`[t_j, t_{j+1}]`$. For health rate $`r_h`$:
+The default annual discount rate is 3% for both costs and health. An amount $`x`$ at time $`t`$ years after entry is worth $`x / 1.03^t`$ at entry. Events use the time they occur. Ongoing costs and health use the midpoint $`m_j`$ of interval $`[t_j, t_{j+1}]`$, with no further half-cycle adjustment. For health discount rate $`r_h`$,
 
 ```math
 \mathrm{LY} = \sum_j \frac{t_{j+1}-t_j}{(1+r_h)^{m_j}}, \qquad
 Q = \sum_j \frac{\int_{t_j}^{t_{j+1}} u(t)\,dt}{(1+r_h)^{m_j}}
 ```
 
-For cost rate $`r_c`$, events with quantity $`v_k`$ and price $`c_k`$, and ongoing yearly prices $`f_j`$ over durations $`\ell_j`$:
+For cost discount rate $`r_c`$, event quantities $`v_k`$ at price $`c_k`$ and annual prices $`f_j`$ over durations $`\ell_j`$, the total discounted cost is
 
 ```math
 \mathrm{Cost} = \sum_k \frac{v_k c_k}{(1+r_c)^{t_k}} + \sum_j \frac{f_j \ell_j}{(1+r_c)^{m_j}}
@@ -475,7 +481,7 @@ For cost rate $`r_c`$, events with quantity $`v_k`$ and price $`c_k`$, and ongoi
 
 ## Comparing strategies
 
-For woman $`i`$, replication $`r`$ and strategy $`s`$, outcomes are averaged within each replication and then across the $`R`$ replications. Differences from the reference strategy $`s_0`$ are taken within a replication:
+Riskonomix averages outcomes $`x_{irs}`$ for women $`i`$ within each replication $`r`$, then averages across the $`R`$ replications. It compares strategy $`s`$ with the reference $`s_0`$ within each replication.
 
 ```math
 \bar{x}_{rs} = \frac{1}{n_r}\sum_i x_{irs}, \qquad
@@ -483,7 +489,7 @@ For woman $`i`$, replication $`r`$ and strategy $`s`$, outcomes are averaged wit
 \Delta x_{rs} = \bar{x}_{rs} - \bar{x}_{rs_0}
 ```
 
-The incremental cost-effectiveness ratio (ICER) is the extra cost per QALY gained. Net monetary benefit (NMB) puts health and cost in dollars, at a willingness to pay of $`\lambda`$ per QALY:
+The incremental cost-effectiveness ratio (ICER) divides the change in cost by the change in QALYs. Net monetary benefit (NMB) values each QALY at the willingness to pay $`\lambda`$ and subtracts costs.
 
 ```math
 \mathrm{ICER} = \frac{\Delta C}{\Delta Q}, \qquad \mathrm{NMB}_s(\lambda) = \lambda Q_s - C_s
@@ -495,9 +501,9 @@ For example, a strategy that costs 1,000 USD more and adds 0.02 QALYs has an ICE
 |---|---|
 | More QALYs, same or lower cost | Dominant |
 | Fewer QALYs, same or higher cost | Dominated |
-| More QALYs, higher cost | ICER: cost per QALY gained |
-| Fewer QALYs, lower cost | ICER: savings per QALY lost |
-| Same QALYs | No ratio; compare costs |
+| More QALYs, higher cost | Cost per QALY gained |
+| Fewer QALYs, lower cost | Savings per QALY lost |
+| Same QALYs | Compare costs directly because the ratio is undefined |
 
 The **efficiency frontier** keeps the strategies that no other strategy, or combination of strategies, beats. Its ICERs compare each strategy with the next cheaper one on the frontier.
 
@@ -505,7 +511,7 @@ The **efficiency frontier** keeps the strategies that no other strategy, or comb
 
 ### Simulation precision
 
-Replications show how much results vary by chance. For paired differences $`d_r`$ with mean $`\bar{d}`$:
+The Monte Carlo standard error (MCSE) measures how precisely the simulation estimates a difference. For paired replication differences $`d_r`$ with mean $`\bar{d}`$, the model uses a Student's $`t`$ interval.
 
 ```math
 s_d^2 = \frac{1}{R-1}\sum_r (d_r-\bar{d})^2, \qquad
@@ -517,24 +523,24 @@ At least two replications are needed for an interval. These intervals reflect th
 
 ### Price uncertainty
 
-The price analysis redraws the screening and prediction prices and keeps everything else fixed. Each draw multiplies a price by a log-normal factor $`M`$ with mean one and standard deviation $`v`$ (0.20 for screening, 0.40 for prediction):
+The price analysis reuses the same clinical outcomes for every draw. It varies mammography and risk assessment prices, sharing each pair of multipliers across strategies. Each multiplier $`M`$ is log-normal with mean one and standard deviation $`v`$ (0.20 for screening and 0.40 for risk assessment).
 
 ```math
 \sigma_{\log}^2 = \log(1+v^2), \qquad \mu_{\log} = -\frac{\sigma_{\log}^2}{2}, \qquad
 M = \exp(\mu_{\log} + \sigma_{\log} X), \quad X \sim N(0,1)
 ```
 
-The cost-effectiveness acceptability curve (CEAC) is the share of the $`D`$ draws in which a strategy has the highest NMB. $`W_d`$ is the set of winners in draw $`d`$, and ties are split equally:
+The cost-effectiveness acceptability curve (CEAC) shows how often a strategy has the highest NMB in $`D`$ price draws. Strategies tied for the highest value in draw $`d`$ form the set $`W_d`$ and share credit equally.
 
 ```math
 \mathrm{CEAC}_s(\lambda) = \frac{1}{D}\sum_{d=1}^{D} \frac{I(s \in W_d)}{|W_d|}
 ```
 
-The strategy that wins most often is not always the one with the highest average NMB. Defaults are 200 draws and 2,001 willingness-to-pay values from 0 to 200,000 USD.
+The strategy with the highest average NMB can differ from the one that wins most often. The research default is 200 price draws. The browser example uses 500. Each draw contributes to every willingness-to-pay value. The default grid has 2,001 points from 0 to 200,000 USD and always includes the thresholds in the summary tables.
 
 ### Sensitivity scenarios
 
-Sensitivity analysis reruns the experiment with one assumption changed at a time:
+Each scenario changes one assumption or a related group of assumptions and reruns the comparison. Percentages in the table are relative to the baseline value.
 
 | Area | What changes | Values |
 |---|---|---|
@@ -546,9 +552,9 @@ Sensitivity analysis reruns the experiment with one assumption changed at a time
 | Quality of life | All cancer losses together | 80%, 120% |
 | Accuracy | Each risk model except the reference | −0.05, +0.05 |
 
-That is 25 scenarios, plus two per risk model. Four optional stress scenarios change growth, treatment, quality of life and accuracy together. The ranges are choices for exploration, not confidence intervals.
+The default changes produce 25 alternatives plus two per eligible nonreference risk model. A change in accuracy applies to the target AUC, Harrell C-index or area under a supplied ROC curve. Empirical score files stay fixed. Four optional stress scenarios vary disease, treatment, quality of life and accuracy together. The ranges describe assumptions chosen for exploration.
 
-To change the AUC of a supplied ROC curve, midpoints are added to its segments and every point is transformed, with $`p`$ solved to reach the new area:
+For a supplied ROC curve, Riskonomix inserts a midpoint in every segment and transforms all points. It solves for $`p`$ to reach the requested area.
 
 ```math
 \mathrm{FPR}' = \mathrm{FPR}^{p}, \qquad \mathrm{TPR}' = 1 - (1-\mathrm{TPR})^{p}
@@ -556,12 +562,9 @@ To change the AUC of a supplied ROC curve, midpoints are added to its segments a
 
 ## Scope
 
-- Follow-up after diagnosis covers treatment, costs and survival. Recurrence and second cancers are not simulated.
-- Mammography is digital 2D or historical film. Tomosynthesis (DBT) is not simulated.
-- Overdiagnosis is not estimated.
-- Risk scores are fixed at entry and not updated.
-- Density depends on age only, not on BMI, family history or race.
-- Inputs come from CISNET releases and related publications from different years.
+Routine screening ends at diagnosis. Follow-up covers treatment, costs and survival, with no recurrence or second primary cancer. The model does not estimate overdiagnosis.
+
+The available modalities are digital 2D mammography and historical film. The tomosynthesis tables below are for reference only. Scores stay fixed at entry. The density model uses age alone, without BMI, family history or race.
 
 ## Input data
 
@@ -584,7 +587,7 @@ All inputs ship with the package as CSV files, with sources and checksums in [`i
 | [`survival_er.csv`](../src/riskonomix/data/processed/cisnet/survival_er.csv) | The same by ER status only; not used by default | [[4]](#references) |
 | [`baseline_utilities.csv`](../src/riskonomix/data/processed/cisnet/baseline_utilities.csv) | General health utility by age | [[5]](#references), Appendix A Table 4 |
 
-These extra tables are included for reference and are not used in simulations:
+The following tables are archived for reference. Simulations use only the inputs above.
 
 | Table | Source |
 |---|---|

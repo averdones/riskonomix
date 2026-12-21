@@ -8,22 +8,22 @@ const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: Users,
     title: "Simulated women",
-    text: "A population of women is simulated once: when cancers start, how they grow, and when women die of other causes.",
+    text: "Each woman has one underlying history, including when tumors appear, how they grow and when she would die of other causes. Every strategy starts from that same history.",
   },
   {
     icon: Gauge,
     title: "Risk model",
-    text: "A strategy's risk model gives every woman a score at the start. Models are simulated to a chosen accuracy, such as an AUC, or from a supplied ROC curve or scores.",
+    text: "Riskonomix gives each woman a score at the start, using the accuracy, ROC curve or score distribution you supply. Strategies that share a model use the same scores.",
   },
   {
     icon: CalendarClock,
     title: "Screening schedule",
-    text: "The schedule turns scores into screening: women with higher scores can be screened more often. A strategy without a model screens by age only.",
+    text: "The schedule sets the time between mammograms for each score band. With age-based screening, everyone follows the same schedule.",
   },
   {
     icon: Scale,
     title: "Outcomes and costs",
-    text: "Every strategy is applied to the same women, so differences in cancers, deaths, quality-adjusted life-years and costs reflect the strategies rather than chance differences between women.",
+    text: "Compare mammograms, false positives and breast cancer deaths per 1,000 women. Lifetime costs and quality-adjusted life-years are averages per woman.",
   },
 ];
 
@@ -40,7 +40,7 @@ export function HowItWorksSheet({
       open
       close={close}
       title="How Riskonomix works"
-      description="Riskonomix estimates the health outcomes and costs of breast cancer screening strategies in a simulated population."
+      description="How would the same women fare under different breast cancer screening schedules?"
       footer={
         <Button variant="primary" onClick={close}>
           Got it
@@ -69,8 +69,8 @@ export function HowItWorksSheet({
           <h3>Start from an example</h3>
         </div>
         <p className="muted small">
-          An experiment can be any set of strategies. These starting points
-          only fill in the strategies; everything stays editable.
+          Choose a set of strategies to edit. Your population and analysis
+          settings stay the same.
         </p>
         <div className="template-list">
           {TEMPLATES.map((t) => (
@@ -87,8 +87,6 @@ export function HowItWorksSheet({
         </div>
       </section>
       <p className="muted small">
-        A research simulation, not clinical advice or a validated reproduction
-        of CISNET Model W.{" "}
         <a href="/methods.html" target="_blank" rel="noreferrer">
           Methods and limitations
         </a>

@@ -1,7 +1,9 @@
 """The README and guides: working links, complete input list and valid examples."""
 
 import re
+import runpy
 import tomllib
+from importlib.metadata import version
 
 from helpers import ROOT
 
@@ -26,13 +28,34 @@ def anchors(path):
 
 def test_links_resolve():
     for page in PAGES:
-        for link in re.findall(r"\]\(([^)\s]+)\)", page.read_text()):
-            if link.startswith("https://"):
+        text = page.read_text()
+        links = re.findall(r"\]\(([^)\s]+)\)", text)
+        links.extend(re.findall(r'<(?:img|a)\b[^>]*\b(?:href|src)="([^"]+)"', text))
+        for link in links:
+            if link.startswith("https://") or link == "http://localhost:8000":
                 continue
             target, _, anchor = link.partition("#")
             path = (page.parent / target).resolve() if target else page
             assert path.exists(), f"{page.name}: {link}"
             assert not anchor or anchor in anchors(path), f"{page.name}: {link}"
+
+
+def test_documented_simulations_are_safe_to_import(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for page in PAGES:
+        for example in blocks(page, "python"):
+            if "study.run(" in example:
+                script = tmp_path / "example.py"
+                script.write_text(example)
+                runpy.run_path(str(script), run_name="__mp_main__")
+
+
+def test_guide_uses_current_result_paths():
+    guide = (ROOT / "docs/guide.md").read_text()
+    browser, _ = load_settings(ROOT / "config/browser.toml")
+    root = f"results/v{version('riskonomix')}"
+    assert f"{root}/{browser.study_name}" in guide
+    assert f"{root}/my_study" in guide
 
 
 def test_configuration_and_sources_point_to_existing_sections():

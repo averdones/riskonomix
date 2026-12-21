@@ -16,7 +16,7 @@ test("the methods page works offline and has no dead links", () => {
 });
 
 test("invalid equations fail the build", () => {
-  expect(() => renderMethods("```math\n\\frac{1\n```", () => "")).toThrow();
+  expect(() => renderMethods("```math\n\\frac{1\n```")).toThrow();
 });
 
 test("heading anchors match GitHub", () => {

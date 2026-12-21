@@ -57,6 +57,25 @@ test("local and demo open on the same experiment with different limits", async (
   await demo.close();
 });
 
+test("the methods page links to the model equations and input data", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Scientific methods" }).click();
+  const methods = await opened;
+  await methods.setViewportSize({ width: 375, height: 800 });
+  await expect(methods.getByRole("heading", { level: 1 })).toHaveText("Methods");
+  await methods.getByRole("link", { name: "Prediction scores" }).click();
+  await expect(methods.locator("#prediction-scores")).toBeInViewport();
+  await expect(methods.locator(".equation math").first()).toBeVisible();
+  expect(await horizontalOverflow(methods)).toEqual([]);
+  const downloaded = methods.waitForEvent("download");
+  await methods.getByRole("link", { name: "apc.csv" }).click();
+  expect((await downloaded).suggestedFilename()).toBe("apc.csv");
+  await methods.close();
+});
+
 test("mixed models, schedule variants, real simulation, results and reanalysis", async ({
   page,
   request,

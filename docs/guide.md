@@ -1,41 +1,83 @@
-# Guide
+# User guide
 
-How to build an experiment, run it and read the results. For the science behind it, see [Methods](methods.md).
+[Install Riskonomix](../README.md#first-run) · [Run an experiment from a file](#experiment-files) · [Python](#python) · [Methods](methods.md)
 
-- [The app](#the-app)
-- [Experiments](#experiments)
-- [Risk models](#risk-models)
-- [Screening schedules](#screening-schedules)
-- [Common settings](#common-settings)
-- [Results](#results)
-- [Command line](#command-line)
-- [Python](#python)
-- [Demo mode](#demo-mode)
+## Compare two screening schedules
 
-## The app
+In the opening experiment, Model A offers annual mammograms to women whose
+scores reach the 85th percentile. What if the cutoff were the 75th percentile?
+Women between those two cutoffs would have a mammogram every year instead of
+every two years.
+
+Model B already uses the 75th percentile, but it also changes the risk model,
+the assessment price and another cutoff. To see the effect of moving just one
+cutoff, use Model A twice.
+
+1. In the local app, open the menu at the end of the **Model A** row and choose **Duplicate**.
+2. In the new row, select the screening schedule and choose **Edit Schedule A**.
+3. Name the schedule `Annual from the 75th percentile`. Change **Cutoff 3** from 85 to 75 and select **Only this strategy**.
+4. Select **Run simulation**. When the results appear, set **Compare with** to **Model A · Schedule A**.
+
+Both rows now use the same score for each woman. **Independent copy** in the
+risk model menu would give her a new score, even with the same target accuracy.
+
+The app runs one job at a time. You can close the tab and return to **Results**
+while the server is running. Docker stores your runs in `./riskonomix-data`.
+To change the folder or port, copy [`.env.example`](../.env.example) to `.env`
+and edit it before starting Docker Compose.
+
+## Read the results
+
+Start with **Health**. For every 1,000 women, how many extra mammograms did the
+lower cutoff lead to? Look at false positives, stage at diagnosis and breast
+cancer deaths alongside that number. One woman can have several mammograms
+and more than one false positive.
+
+**Summary** shows average lifetime cost and quality-adjusted life-years (QALYs)
+per woman. A year in full health counts as one QALY. To get the difference,
+subtract the baseline from the strategy you're interested in. You can switch
+the baseline without running the simulation again.
+
+In **Costs and value**, read the changes in cost and QALYs together. Suppose a
+schedule costs $100 more per woman and adds 0.002 QALYs. Its incremental
+cost-effectiveness ratio (ICER) is $100 ÷ 0.002, or $50,000 per QALY gained.
+At a willingness to pay of $75,000 per QALY, its extra health is worth $150,
+leaving $50 in incremental net monetary benefit per woman.
+
+If a schedule improves health at the same or lower cost, the report calls it
+*dominant*. If QALYs are unchanged, compare costs directly. An unavailable
+ratio appears as a dash.
+
+In **Uncertainty**, look at what happens when mammography and risk assessment
+prices vary. How often does each strategy have the highest net monetary benefit?
+The [acceptability curve](methods.md#price-uncertainty) gives that share at each
+willingness to pay. The confidence intervals on differences describe variation
+across simulated groups of women at fixed prices.
+
+Use **Export** to download the offline report or the full **Reproducibility
+bundle**. To try a different schedule, choose **More actions** → **Open as new
+experiment**.
+
+## Experiment files
+
+The [opening experiment](../config/browser.toml) is a TOML file. If you prefer
+to see all the settings in one place, `init` writes an editable copy to
+`riskonomix.json`. Run these commands from the repository root with
+[uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```sh
-docker compose up
+uv run --locked riskonomix init
+uv run --locked riskonomix validate --config riskonomix.json
+uv run --locked riskonomix run --config riskonomix.json
 ```
 
-Open **http://localhost:8000**. After changing the code, use `docker compose up --build`.
-
-1. **Build** the experiment as a table of strategies. Each row pairs a screening schedule with a risk model, or with no model for age-based screening. One row is the baseline that the others are compared with.
-2. **Choose** the population size. *Quick* (1,000 women) is for trying things out, *Standard* is 10,000 and *Research* is 100,000.
-3. **Run** it. You can close the browser while it works. One run happens at a time.
-4. **Read** the results, download the report, or open the run as a new experiment to change it.
-
-**How it works** has example experiments to start from. **Advanced settings** holds every other parameter.
-
-Runs are stored in `./riskonomix-data` and stay there until you delete them. To change the folder, port or upload limit, copy [`.env.example`](../.env.example) to `.env`.
-
-## Experiments
-
-Outside the app, an experiment is a TOML file. This one compares a risk model with screening every two years:
+For a shorter file, keep only the choices that define your experiment.
+Save the following as `my_study.toml` beside the `config` directory. It compares
+one risk-based schedule with a mammogram every two years.
 
 ```toml
 id = "my_study"
-title = "Risk-based vs. usual screening"
+title = "Risk-based or biennial screening?"
 defaults = "config/baseline.toml"
 method = "auc"
 model_cards = ["config/models/illustrative_auc_070/model.toml"]
@@ -46,6 +88,7 @@ comparators = ["conventional"]
 analyses = ["valuation_psa"]
 
 [overrides.models.illustrative_auc_070.definition]
+label = "Risk-based screening"
 target = 0.75
 
 [overrides.population]
@@ -57,60 +100,99 @@ percentiles = [0.25, 0.50, 0.75]
 intervals_years = [4.0, 3.0, 2.0, 1.0]
 ```
 
-Save it as `my_study.toml` in the repository folder, then run it:
+Here `conventional` means screening by age alone. The example uses the same
+10,000 women for both strategies and varies prices after the simulation.
+The [model card](#risk-models) specifies an area under the ROC curve (AUC)
+of 0.70. The override sets it to 0.75 for this experiment alone.
 
 ```sh
-uv run riskonomix run --config my_study.toml
+uv run --locked riskonomix validate --config my_study.toml
+uv run --locked riskonomix run --config my_study.toml
 ```
 
-- Paths are relative to the file.
-- `conventional` is age-based screening without a risk model.
-- Anything you don't set comes from [`config/baseline.toml`](../config/baseline.toml), which lists and explains every setting.
-- Misspelled or invalid settings are errors, never ignored.
+`validate` checks the settings and input files. To see exactly what the run
+will use, including [shared defaults](../config/baseline.toml), use
+`uv run --locked riskonomix config show --config my_study.toml`. Paths to
+defaults and cards are relative to the experiment file. A card's data files
+are relative to the card.
 
-To give each strategy its own model and schedule, use `conditions`, `strategy_specs` and `policies`, as in [`config/browser.toml`](../config/browser.toml).
+For a one-off change, pass `--set` once per setting. Values use JSON syntax.
+
+```sh
+uv run --locked riskonomix run --config my_study.toml --set 'execution.workers=4'
+```
+
+### Saved results
+
+Open `results/v0.7.2/my_study/report.html` in a browser. The folder also holds
+Parquet files in `tables/` and the settings, inputs and run history in `metadata/`.
+The standard report embeds its figures. Detailed output also saves individual
+histories and event records, which can take gigabytes of disk space.
+
+Each successful run replaces the previous result with the same experiment ID.
+Change `id` before rerunning if you want to keep both. If a run fails, the
+previous result stays in place. The error gives the folder containing the
+partial results and `metadata/stage_statuses.json` explains which step failed.
+
+`inspect` checks the saved files without changing them. `report` rebuilds the
+offline report from those files.
+
+```sh
+uv run --locked riskonomix inspect results/v0.7.2/my_study
+uv run --locked riskonomix report results/v0.7.2/my_study
+```
+
+To make the risk-based schedule the reference, use `reanalyze`. This command
+writes a new comparison to `reanalysis/my_study/` and preserves the original.
+
+```sh
+uv run --locked riskonomix reanalyze results/v0.7.2/my_study \
+  --output reanalysis --set 'reference="illustrative_auc_070"'
+```
+
+You can also change willingness to pay, the confidence level or the title, or
+drop strategies. Reanalysis reuses the original outcomes and price draws.
+Changing the prices themselves, the model or the schedule requires a new run.
 
 ## Risk models
 
-Each model has a **card**: a `model.toml` file describing how accurate it is. Copy one from [`config/models/`](../config/models/) and change it. The experiment's `method` chooses which section of the card to use.
+A model card describes how to simulate scores. Choose a card by the information
+you have and copy its whole directory so any data files come with it.
 
-| You have | Section | Main setting | Example card |
-|---|---|---|---|
-| An AUC | `[auc]` | `target` | [`illustrative_auc_070`](../config/models/illustrative_auc_070/model.toml) |
-| A Harrell C-index | `[cindex]` | `target` | [`model_a_cindex_070`](../config/models/model_a_cindex_070/model.toml) |
-| A full ROC curve | `[roc]` | `curve_path` | [`model_c_roc_low_fpr`](../config/models/model_c_roc_low_fpr/model.toml) |
-| Scores of cases and controls | `[empirical]` | `scores_path` | Use the upload in the app |
+| Available evidence | Method | Example |
+|---|---|---|
+| Area under the ROC curve (AUC) | `auc` | [AUC card](../config/models/illustrative_auc_070/model.toml) |
+| Harrell's concordance index | `cindex` | [C-index card](../config/models/model_a_cindex_070/model.toml) |
+| Sensitivity at several false-positive rates | `roc` | [ROC card](../config/models/model_c_roc_low_fpr/model.toml) and [curve](../config/models/model_c_roc_low_fpr/roc.csv) |
+| Scores for cases and controls | `empirical` | [Pooled scores](../src/riskonomix/data/templates/empirical_pooled.csv) or [scores by age and density](../src/riskonomix/data/templates/empirical_age_density.csv) |
 
-Give each model its own `id` and `noise_identity`. Two models with the same `noise_identity` make the same random errors.
+Give each independent model its own `id` and `noise_identity`. To compare
+schedules with identical scores, refer to the same `model_id` in two
+`strategy_specs` and give each a different `policy_id`. See
+[the opening experiment](../config/browser.toml) for how conditions, strategies
+and policies fit together.
 
-The `source` section records where the accuracy came from: citation, population, and how cases and controls were defined. If the source predicts something other than tumor onset, such as diagnosis, set `acknowledge_transport = true` and explain why in `transport_rationale`.
+Record the population, endpoint and case and control definitions in the
+card's source section. The prediction and evaluation horizons must match the
+experiment. If the published endpoint is diagnosis and you apply it to tumor
+onset, set `acknowledge_transport = true` and explain the assumption in
+`transport_rationale`.
 
-### ROC and score files
+### ROC curves and score files
 
-A ROC file has the columns `fpr` and `tpr`, as proportions from 0 to 1. It must start at `0,0` and end at `1,1`:
-
-```csv
-fpr,tpr
-0,0
-0.2,0.6
-1,1
-```
-
-A score file lists scores with how many people had each:
-
-```csv
-outcome,score,count
-control,0.005,4200
-control,0.020,1800
-case,0.005,20
-case,0.020,45
-```
-
-To sample scores by age and density, add `age` and `density` (A to D) columns, and set `sampling = "age_density"` and `age_bandwidth_years`. Full examples are in [`src/riskonomix/data/templates/`](../src/riskonomix/data/templates/).
+The local app accepts CSV uploads under **New risk model**. For a ROC curve,
+use `fpr,tpr` in increasing order from `0,0` to `1,1`. Either coordinate may
+stay constant over a segment. For scores, use `outcome,score,count`, with
+`case` or `control` in the first column and the frequency of each score in the
+last. For age and density sampling, include `age` and `density` (A–D) and
+specify the age bandwidth in years.
 
 ### Shape of the ROC curve
 
-An AUC does not say what the curve looks like. The default is the equal-variance binormal. To choose another [family](methods.md#roc-families), add this to the card:
+Two models with the same AUC can identify different numbers of cases in the
+highest risk band. To explore that difference, append a
+[ROC family](methods.md#roc-families) to an AUC card. This example uses a
+beta curve.
 
 ```toml
 [auc.roc_family]
@@ -118,11 +200,15 @@ kind = "beta"
 concentration = 2.0
 ```
 
-The options are `binormal_equal`, `binormal_unequal`, `proper_binormal`, `lehmann`, `lehmann_reverse`, `bilogistic` and `beta`.
-
 ### Score scale
 
-By default, scores are arbitrary numbers. If you know how your model's scores are distributed among women without cancer, set a [scale](methods.md#score-scales). This makes fixed cutoffs such as 1.7% meaningful. Replace the card's `score_scale` with, for example:
+If the screening rule uses a fixed threshold, check the units of the scores
+first. For example, the number `0.017` represents 1.7% on a probability
+scale. Rescaling a ranking by itself does not establish that interpretation.
+
+To try a [mixture of two logit-normal distributions](methods.md#score-scales)
+for control scores, remove the inline `score_scale` line from the
+[ROC card](../config/models/model_c_roc_low_fpr/model.toml) and append this block.
 
 ```toml
 [roc.score_scale]
@@ -133,11 +219,13 @@ components = [
 ]
 ```
 
-The other kinds are `native`, `uniform` (`lower`, `upper`), `normal` (`mean`, `sd`), `lognormal` (`log_mean`, `log_sd`) and `logitnormal` (`logit_mean`, `logit_sd`).
+Cards that use `score_scale_path` keep the scale in a separate file instead.
 
 ## Screening schedules
 
-A schedule splits women into two to six risk bands and gives each band a screening interval, lowest risk first:
+The experiment above assigns intervals of four, three, two and one year, in
+order of increasing score. For three bands, replace its `[overrides.screening]`
+section with the following.
 
 ```toml
 [overrides.screening]
@@ -149,123 +237,66 @@ intervals_years = [3.0, 2.0, 1.0]
 conventional_interval_years = 2.0
 ```
 
-There is always one more interval than cutoffs. Intervals are in steps of half a year.
+A score at the 80th percentile gets a two-year interval. A score at the 95th
+gets a one-year interval. Riskonomix sets the cutoffs once in a separate
+calibration group. Tied scores stay together, so the share of women in the
+annual band can differ from 5%.
 
-- `percentile` cutoffs split women by rank. Here, the top 5% are screened every year.
-- `hard` cutoffs use fixed score values from `hard_cutoffs`. Set a [score scale](#score-scale) first.
-
-## Common settings
-
-| Setting | What it does | Default |
-|---|---|---|
-| `population.cohort_n`, `population.replications` | Women per replication, and number of replications | 5,000 × 20 |
-| `analyses` | `"valuation_psa"` (price uncertainty), `"sensitivity"` (scenarios), or `[]` for neither | Both |
-| `economics.prediction_cost` | Cost of one risk assessment | 25 USD |
-| `economics.screening_cost` | Cost of one mammogram | 140.40 USD |
-| `economics.willingness_to_pay` | Values of a QALY to report | 0 to 200,000 USD |
-| `economics.cost_discount_rate`, `economics.health_discount_rate` | Yearly discount rates | 3% |
-| `prediction.horizon_years` | How far ahead the risk model predicts | 10 years |
-| `sensitivity.areas` | Which scenarios to run | All four |
-| `density.mechanism` | `"none"` turns breast density off | On |
-| `execution.workers` | Parallel processes | 2 |
-| `execution.seed` | Same seed, same results | 20200914 |
-| `execution.artifacts` | `"detailed"` also saves every woman's history; this can take gigabytes | `"standard"` |
-| `execution.output_root` | Where results go | `results/v0.7.1` |
-
-Changing `prediction.horizon_years` also requires matching horizons in each model card. Sensitivity analysis runs the experiment again for each scenario, so it takes much longer. To use your own input tables, set `inputs.directory` to a folder with the same files as [`processed/cisnet/`](../src/riskonomix/data/processed/cisnet/), including the manifest.
-
-## Results
-
-Each experiment has a folder, `results/v0.7.1/<id>/`, which a new run of the same experiment replaces. Open `report.html` in any browser. You can move or share the whole folder.
-
-| Folder | Contents |
-|---|---|
-| `report.html` | The full report, readable offline |
-| `tables/` | All results as Parquet files |
-| `figures/` | Figures as PNG files |
-| `metadata/` | Settings, inputs, software versions and the status of each stage |
-
-### Reading them
-
-- **Cost and QALYs** are averages per woman from age 50 until death or age 100, discounted to today.
-- **Incremental** values are differences from the reference strategy.
-- **ICER** is the extra cost per QALY gained. *Dominant* means better health at no extra cost; *dominated* means the opposite.
-- **Net monetary benefit** turns health into money at a chosen value per QALY and subtracts costs. Higher is better.
-- **The acceptability curve** shows how often each strategy is best when prices vary.
-- **Confidence intervals** show how much results vary between simulated groups of women. Use more replications to narrow them.
-- **Calibration tables** show how closely the fitted cure rates and mammography sensitivity match published values.
-
-A dash or "unavailable" means that a value could not be calculated. It does not mean zero.
-
-### Change the analysis without simulating again
-
-`reanalyze` changes the reference, willingness-to-pay values, confidence level or title of a finished run, or drops strategies:
-
-```sh
-uv run riskonomix reanalyze results/v0.7.1/my_study --output reanalysis --set 'reference="illustrative_auc_070"'
-```
-
-Changing prices, screening or anything clinical needs a new run. So does reanalyzing a run made with a different version of the code.
-
-### If a run fails
-
-The error message gives the folder with everything finished so far. The reason is in `metadata/stage_statuses.json`. The previous successful result is kept.
-
-## Command line
-
-| Command | What it does |
-|---|---|
-| `riskonomix init` | Write a starting experiment to `riskonomix.json` |
-| `riskonomix validate --config FILE` | Check settings and input files |
-| `riskonomix config show --config FILE` | Print every setting, including defaults |
-| `riskonomix run --config FILE` | Run the experiment |
-| `riskonomix inspect FOLDER` | Check a saved result for consistency |
-| `riskonomix report FOLDER` | Rebuild the report |
-| `riskonomix reanalyze FOLDER` | Compare strategies differently, without simulating |
-
-Put `uv run` in front of each. Change any setting for one run with `--set`, using JSON values:
-
-```sh
-uv run riskonomix run --config my_study.toml --set 'population.cohort_n=500' --set 'execution.workers=4'
-```
+For fixed thresholds, set `cutoff_mode = "hard"` and supply `hard_cutoffs` in
+the model's final score units. Use two to six bands, one more interval than
+cutoffs, and multiples of half a year for ages and intervals.
 
 ## Python
 
+To explore a run you already made on the command line, open its folder with
+`StudyResults.load`. The tables are [Polars](https://pola.rs/) data frames.
+This example reads the results of the [first run](../README.md#from-the-command-line).
+
 ```python
-from riskonomix import Study, StudyResults
+from riskonomix import StudyResults
+
+results = StudyResults.load("results/v0.7.2/screening_comparison")
+print(results.summary().select("strategy", "cost", "qaly"))
+print(results.table("incremental_outcomes"))
+```
+
+To run `my_study.toml` from a script, keep the work inside the main guard.
+Worker processes import the script when they start.
+
+```python
+from riskonomix import Study
 
 if __name__ == "__main__":
     study = Study.from_toml("my_study.toml", overrides={"execution.workers": 4})
+    study.validate()
     results = study.run()
-
-    print(results.summary())
-    print(results.table("incremental_outcomes"))
-
-saved = StudyResults.load("results/v0.7.1/my_study")
-print(saved.table("ceac"))
+    print(results.table("ceac"))
 ```
 
-Keep the `if __name__ == "__main__":` line in scripts: the simulation starts extra processes that import your file. Results are [Polars](https://pola.rs) data frames, and `table(name)` reads any file in `tables/`.
+Use `Study.from_config(settings)` for a dictionary of resolved settings.
+To separate preparation from simulation, call `prepared = study.prepare()`
+and then `prepared.run()`. You can pass your own `analysis` and `renderer`
+functions to `run()`.
 
-| Call | What it does |
-|---|---|
-| `Study.from_toml(path, overrides=...)` | Load an experiment |
-| `Study.from_config(settings)` | The same, from a dictionary or settings object |
-| `study.validate()` | Check settings and input files |
-| `study.prepare()`, then `.run()` | Prepare once and run several times |
-| `StudyResults.load(folder)` | Open a saved result |
-| `results.reanalyze({...})` | Compare strategies differently, without simulating |
-| `results.render_report()` | Rebuild the report |
-
-`study.run()` also accepts `analysis` and `renderer` functions, to add your own calculations and report.
+On a saved result, `results.render_report()` rebuilds the report and
+`results.reanalyze({"reference": "model_a"})` changes the baseline for the
+opening experiment.
 
 ## Demo mode
 
-Demo mode lets several visitors share one server, each with a temporary workspace and a smaller simulation:
+For a temporary workspace per visitor, start the demo locally with Docker.
 
 ```sh
 docker build -t riskonomix:demo .
 docker run --rm -p 127.0.0.1:8000:8000 -e RISKONOMIX_DEMO=1 riskonomix:demo
 ```
 
-Workspaces are deleted after 30 minutes without activity. Uploads, detailed output and sensitivity analysis are turned off. To change the limits, set `RISKONOMIX_DEMO_LIMITS` to a JSON object such as `{"runtime_seconds": 120, "sessions": 12}`; the names are in [`demo.py`](../src/riskonomix/web/demo.py). On a public server, use HTTPS and set `RISKONOMIX_ALLOWED_HOSTS` to its hostname.
+Open [localhost:8000](http://localhost:8000). The demo uses the same strategies
+as the local app with a [smaller population](../config/demo.toml). Visitors
+share one job slot. Download results before leaving. Workspaces expire after
+30 minutes of inactivity.
+
+The demo disables uploads, detailed output, scientific caching and general
+sensitivity analysis. Configure the [resource limits](../src/riskonomix/web/demo.py)
+through `RISKONOMIX_DEMO_LIMITS`, for example `{"runtime_seconds": 120, "sessions": 12}`.
+For a public host, use HTTPS and set `RISKONOMIX_ALLOWED_HOSTS` to its hostname.
